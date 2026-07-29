@@ -15,6 +15,11 @@ if ($LASTEXITCODE -eq 0) { $isGitRepository = $true }
 function Test-Ignored([string]$Path) {
     if ($isGitRepository) {
         & git -C $workspace check-ignore --quiet --no-index -- $Path
+        if ($LASTEXITCODE -eq 0) { return $true }
+        # A directory-only rule such as /runs/ does not match a nonexistent
+        # directory path. Probe a child without creating anything on disk.
+        $probe = Join-Path $Path '.workflow-arena-ignore-probe'
+        & git -C $workspace check-ignore --quiet --no-index -- $probe
         return $LASTEXITCODE -eq 0
     }
     $relative = [IO.Path]::GetRelativePath($workspace, $Path).Replace('\','/')
