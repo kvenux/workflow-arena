@@ -1,0 +1,45 @@
+# External pinned checkouts. Restore them with scripts/bootstrap-inputs.ps1.
+/candidates/
+/tools/
+
+# Generated and frozen experiment state. Campaign protocol scripts, prompts,
+# Ground Truth text, and compact reports remain publishable; bulky run state does not.
+/campaigns/**/runs/
+/campaigns/**/state/
+/campaigns/**/fixtures/
+/campaigns/**/.matspec-cli/
+/campaigns/**/aborted-runs/
+/campaigns/**/invalidated/
+/campaigns/**/evaluation/candidates*/
+/campaigns/**/evaluation/results*/
+/campaigns/**/evaluation/.judge-homes*/
+/campaigns/**/evaluation/stale-*/
+/campaigns/**/evaluation/rejected/
+/campaigns/**/ground-truth/reference/
+/runs/
+/state/
+/.scratch/
+/ground-truth/
+/fixtures/
+/invalid-baseline-*/
+/evaluation/.judge-homes*/
+/evaluation/candidates*/
+/evaluation/results*/
+
+# Actor and judge homes may contain copied Codex credentials and raw sessions.
+**/.judge-homes/
+**/codex-homes/
+auth.json
+*.private.json
+
+# Reproduction bundles belong in a GitHub release, not in Git history.
+*.bundle
+/reproduction-bundles/
+
+# Local/editor/runtime files.
+.env
+.env.*
+*.tmp
+node_modules/
+.venv/
+.pytest_cache/

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "eslint-bare-rejudge-v1",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/eslint-preserve-caught-error/task.json",
+  "capabilities": {},
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 3,
+  "driver": "../../packs/tasks/eslint-preserve-caught-error/hooks/ponytail-driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/eslint-bare-rejudge-v1",
+    "blindJudgeReplicates": 2
+  },
+  "stateRoot": "state/framework/eslint-bare-rejudge-v1",
+  "arms": [
+    {
+      "id": "B",
+      "runIdPattern": "b-r{replicate}",
+      "trajectoryPattern": "historical-bare-r{replicate}",
+      "stage": "final",
+      "prompt": "task",
+      "factors": {"ponytail": false}
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+colorama==0.4.6
+greenlet==3.5.4
+iniconfig==2.3.0
+mypy==0.971
+mypy-extensions==1.1.0
+packaging==26.2
+pluggy==1.6.0
+pydantic==1.10.26
+pytest==7.4.4
+sqlalchemy==1.4.54
+sqlalchemy2-stubs==0.0.2a38
+typing-extensions==4.16.0

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "pytest-addini-type-expressions-bare-v1",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/pytest-addini-type-expressions/task.json",
+  "capabilities": {},
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 3,
+  "driver": "../../packs/tasks/pytest-addini-type-expressions/hooks/bare-driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/pytest-addini-type-expressions-bare-v1",
+    "multiAgent": true,
+    "subagentModel": "gpt-5.6-terra",
+    "subagentReasoningEffort": "high",
+    "maxSubagentsPerRun": 4,
+    "maxParallel": 3,
+    "wallClockMinutes": 120,
+    "maxTurns": 30,
+    "softTokenCap": 100000000,
+    "blindJudgeReplicates": 2
+  },
+  "stateRoot": "state/framework/pytest-addini-type-expressions-bare-v1",
+  "arms": [
+    {"id":"B","runIdPattern":"b-r{replicate}","trajectoryPattern":"bare-r{replicate}","stage":"final","prompt":"task","factors":{"tool":"bare"}}
+  ]
+}

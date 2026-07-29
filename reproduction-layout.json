@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "junctions": [
+    {"target": "fixtures/cli-baseline", "source": "campaigns/forced-bootstrap-v9/fixtures/cli-baseline"},
+    {"target": "ground-truth/reference", "source": "candidates/cli-oracle"},
+    {"target": "campaigns/critical-skills-ablation-v1/fixtures/cli-baseline", "source": "campaigns/forced-bootstrap-v9/fixtures/cli-baseline"},
+    {"target": "campaigns/critical-skills-ablation-v1/ground-truth/reference", "source": "candidates/cli-oracle"},
+    {"target": "campaigns/detailed-bare-v1/fixtures/cli-baseline", "source": "campaigns/forced-bootstrap-v9/fixtures/cli-baseline"},
+    {"target": "campaigns/detailed-bare-v1/ground-truth/reference", "source": "candidates/cli-oracle"},
+    {"target": "campaigns/forced-bootstrap-v9/ground-truth/reference", "source": "candidates/cli-oracle"},
+    {"target": "campaigns/grill-me-v1/fixtures/cli-baseline", "source": "campaigns/forced-bootstrap-v9/fixtures/cli-baseline"},
+    {"target": "campaigns/grill-me-v1/ground-truth/reference", "source": "candidates/cli-oracle"},
+    {"target": "campaigns/openspec-v1/fixtures/cli-baseline", "source": "campaigns/forced-bootstrap-v9/fixtures/cli-baseline"},
+    {"target": "campaigns/openspec-v1/ground-truth/reference", "source": "candidates/cli-oracle"},
+    {"target": "campaigns/eslint-error-class-names-6arm-v1/ground-truth/reference", "source": "candidates/eslint-oracle"}
+  ]
+}

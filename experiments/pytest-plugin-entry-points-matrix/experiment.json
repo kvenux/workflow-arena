@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "pytest-plugin-entry-points-matrix-v1",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/pytest-plugin-entry-points/task.json",
+  "capabilities": {
+    "superpowers": "../../packs/capabilities/superpowers-6.1.1/capability.json",
+    "openspec": "../../packs/capabilities/openspec/capability.json",
+    "grill-me": "../../packs/capabilities/mattpocock-grill-me/capability.json",
+    "ponytail": "../../packs/capabilities/ponytail-16f2980/capability.json",
+    "matrixspec": "../../packs/capabilities/matrixspec-a93d0b8/capability.json"
+  },
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 3,
+  "driver": "../../packs/tasks/pytest-plugin-entry-points/hooks/matrix-driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/pytest-plugin-entry-points-matrix-v1",
+    "multiAgent": true,
+    "subagentModel": "gpt-5.6-terra",
+    "subagentReasoningEffort": "high",
+    "maxSubagentsPerRun": 4,
+    "maxParallel": 3,
+    "wallClockMinutes": 120,
+    "maxTurns": 30,
+    "softTokenCap": 100000000,
+    "blindJudgeReplicates": 2
+  },
+  "stateRoot": "state/framework/pytest-plugin-entry-points-matrix-v1",
+  "arms": [
+    {"id":"B","runIdPattern":"b-r{replicate}","trajectoryPattern":"bare-r{replicate}","stage":"final","prompt":"task","factors":{"tool":"bare"}},
+    {"id":"S","runIdPattern":"s-r{replicate}","trajectoryPattern":"superpowers-r{replicate}","stage":"final","prompt":"task","capability":"superpowers","treatment":"full","factors":{"tool":"superpowers"}},
+    {"id":"O","runIdPattern":"o-r{replicate}","trajectoryPattern":"openspec-r{replicate}","stage":"final","prompt":"task","capability":"openspec","treatment":"core-propose-apply","factors":{"tool":"openspec"}},
+    {"id":"G","runIdPattern":"g-r{replicate}","trajectoryPattern":"grill-me-r{replicate}","stage":"final","prompt":"task","capability":"grill-me","treatment":"grill-me","factors":{"tool":"grill-me"}},
+    {"id":"P","runIdPattern":"p-r{replicate}","trajectoryPattern":"ponytail-r{replicate}","stage":"final","prompt":"task","capability":"ponytail","treatment":"full","factors":{"tool":"ponytail"}},
+    {"id":"M0","runIdPattern":"m0-r{replicate}","trajectoryPattern":"matrixspec-no-baseline-r{replicate}","stage":"final","prompt":"task","capability":"matrixspec","treatment":"no-full-baseline","factors":{"tool":"matrixspec","fullBaseline":false}},
+    {"id":"M1","runIdPattern":"m1-r{replicate}","trajectoryPattern":"matrixspec-full-baseline-r{replicate}","stage":"final","prompt":"task","capability":"matrixspec","treatment":"full-baseline","factors":{"tool":"matrixspec","fullBaseline":true}}
+  ]
+}

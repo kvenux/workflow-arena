@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "axum-custom-executor",
+  "classification": {
+    "complexity": "complex",
+    "rationale": "The public generic API must carry an executor through serve, graceful shutdown, connection spawning, and Hyper HTTP/2 internals without breaking default behavior."
+  },
+  "repository": "tokio-rs/axum",
+  "source": {
+    "checkout": "candidates/axum-custom-executor",
+    "commit": "309d1bd9530eec2217134cb262760af1df42ee3b",
+    "pullRequest": "https://github.com/tokio-rs/axum/pull/3704"
+  },
+  "baseline": {
+    "checkout": "campaigns/axum-custom-executor-5arm-v1/fixtures/axum-baseline",
+    "sourceCommit": "309d1bd9530eec2217134cb262760af1df42ee3b",
+    "commit": "318e77625925990f1035b5400ccbc3b14ff9bdde"
+  },
+  "reference": {
+    "commit": "aa51de89c86ac57511cb49dd73878810cb7c98a0",
+    "tree": "04adb9428453861b392c68a4962cab947995066a"
+  },
+  "assets": {
+    "task": "packs/tasks/axum-custom-executor/task.md",
+    "contract": "packs/tasks/axum-custom-executor/ground-truth/contract.md",
+    "rubric": "packs/tasks/axum-custom-executor/ground-truth/rubric.md",
+    "operatorGuide": "packs/tasks/axum-custom-executor/ground-truth/operator-guide.md",
+    "reference": "candidates/axum-custom-executor-oracle",
+    "judgePrompt": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-prompt.md",
+    "judgeSchema": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-output.schema.json"
+  },
+  "validation": {
+    "focusedTests": [
+      "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"..\\..\\..\\..\\..\\packs\\tasks\\axum-custom-executor\\hooks\\verify.ps1\" -Repository ."
+    ],
+    "productDiffPaths": [
+      "axum/src/serve/mod.rs",
+      "axum/tests",
+      "axum/CHANGELOG.md"
+    ],
+    "judgeContextPaths": [
+      "axum/src/serve/mod.rs",
+      "axum/tests"
+    ]
+  },
+  "runtime": {
+    "exclusions": ["/target/"],
+    "links": []
+  },
+  "isolation": {
+    "requireSingleCommit": true,
+    "requireNoRemotes": true,
+    "networkDuringRun": false,
+    "hideSiblingRuns": true,
+    "hideGroundTruthFromCandidate": true
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "cli-fields-superpowers-critical-skills-v1",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/cli-item-list-fields/task.json",
+  "capabilities": {
+    "superpowers": "../../packs/capabilities/superpowers-6.1.1/capability.json"
+  },
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 3,
+  "driver": "../../packs/tasks/cli-item-list-fields/hooks/critical-ablation-driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/critical-skills-ablation-v1"
+  },
+  "stateRoot": "state/framework/cli-fields-superpowers-critical-skills-v1",
+  "arms": [
+    {
+      "id": "C00",
+      "runIdPattern": "c00-r{replicate}",
+      "trajectoryPattern": "terse-r{replicate}",
+      "stage": "pre_review",
+      "prompt": "terse",
+      "factors": {"brainstorming": false, "codeReview": false}
+    },
+    {
+      "id": "C01",
+      "runIdPattern": "c01-r{replicate}",
+      "trajectoryPattern": "terse-r{replicate}",
+      "stage": "post_review",
+      "prompt": "terse",
+      "capability": "superpowers",
+      "treatment": "code-review",
+      "factors": {"brainstorming": false, "codeReview": true}
+    },
+    {
+      "id": "C10",
+      "runIdPattern": "c10-r{replicate}",
+      "trajectoryPattern": "spec-r{replicate}",
+      "stage": "pre_review",
+      "prompt": "operator-approved-spec",
+      "capability": "superpowers",
+      "treatment": "brainstorming",
+      "factors": {"brainstorming": true, "codeReview": false}
+    },
+    {
+      "id": "C11",
+      "runIdPattern": "c11-r{replicate}",
+      "trajectoryPattern": "spec-r{replicate}",
+      "stage": "post_review",
+      "prompt": "operator-approved-spec",
+      "capability": "superpowers",
+      "treatment": "brainstorming-code-review",
+      "factors": {"brainstorming": true, "codeReview": true}
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "matrixspec-a93d0b8",
+  "scope": "workflow-treatment",
+  "source": {
+    "repository": "OpenMatrix/MatrixSpec",
+    "checkout": "tools/matrixspec",
+    "commit": "a93d0b8d804db4b7864159f8b04234a457c18f1e",
+    "version": "0.4.1-beta.3"
+  },
+  "installer": "install.ps1",
+  "installRoot": ".agents/skills",
+  "treatments": {
+    "no-full-baseline": {
+      "fullBaseline": false,
+      "integration": "codex",
+      "entrySkill": "matspec"
+    },
+    "full-baseline": {
+      "fullBaseline": true,
+      "integration": "codex",
+      "entrySkill": "matspec"
+    }
+  },
+  "audit": {
+    "requireEntrySkillRead": true,
+    "requireSevenStageArtifacts": true,
+    "sourceOfTruth": "raw-session-jsonl-and-matspec-state"
+  }
+}

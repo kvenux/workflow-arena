@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "mattpocock-grill-me",
+  "source": {
+    "repository": "mattpocock/skills",
+    "checkout": "tools/mattpocock-skills",
+    "commit": "ed37663cc5fbef691ddfecd080dff42f7e7e350d",
+    "acquire": "gh repo clone mattpocock/skills tools/mattpocock-skills"
+  },
+  "installer": "install.ps1",
+  "installRoot": ".experiment-skills",
+  "treatments": {
+    "grill-me": {
+      "activation": ["developer-instructions", "explicit-first-read"],
+      "copy": [
+        {"source": "skills/productivity/grill-me", "target": "grill-me"},
+        {"source": "skills/productivity/grilling", "target": "grilling"}
+      ],
+      "bootstrap": "skills/productivity/grill-me/SKILL.md",
+      "adoption": ["grill-me", "grilling"]
+    }
+  },
+  "audit": {
+    "requireDeclaredSkillRead": true,
+    "forbidUndeclaredSkills": true,
+    "sourceOfTruth": "raw-session-jsonl"
+  }
+}

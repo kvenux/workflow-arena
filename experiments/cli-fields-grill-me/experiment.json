@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "cli-fields-grill-me-v1",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/cli-item-list-fields/task.json",
+  "capabilities": {
+    "grillMe": "../../packs/capabilities/mattpocock-grill-me/capability.json"
+  },
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 3,
+  "driver": "../../packs/tasks/cli-item-list-fields/hooks/grill-me-driver.ps1",
+  "driverConfig": {"campaignRoot": "campaigns/grill-me-v1"},
+  "stateRoot": "state/framework/cli-fields-grill-me-v1",
+  "arms": [
+    {
+      "id": "G",
+      "runIdPattern": "g-r{replicate}",
+      "trajectoryPattern": "g-r{replicate}",
+      "stage": "final",
+      "prompt": "terse-plus-grill-me",
+      "capability": "grillMe",
+      "treatment": "grill-me",
+      "factors": {"grillMe": true}
+    }
+  ]
+}

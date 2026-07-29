@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "fission-openspec",
+  "source": {
+    "repository": "Fission-AI/OpenSpec",
+    "checkout": "tools/openspec",
+    "commit": "19d41714c8b790488732687443713e406ef5aeef",
+    "version": "1.6.0"
+  },
+  "installer": "install.ps1",
+  "installRoot": ".codex/skills",
+  "treatments": {
+    "core-propose-apply": {
+      "profile": "core",
+      "tool": "codex",
+      "installedSkills": [
+        "openspec-apply-change",
+        "openspec-archive-change",
+        "openspec-explore",
+        "openspec-propose",
+        "openspec-sync-specs",
+        "openspec-update-change"
+      ],
+      "requiredReads": ["openspec-propose", "openspec-apply-change"]
+    }
+  },
+  "audit": {
+    "requireDeclaredSkillRead": true,
+    "forbidOtherOpenSpecSkillReads": true,
+    "sourceOfTruth": "raw-session-jsonl"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "cli-fields-openspec-v1",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/cli-item-list-fields/task.json",
+  "capabilities": {
+    "openSpec": "../../packs/capabilities/openspec/capability.json"
+  },
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 3,
+  "driver": "../../packs/tasks/cli-item-list-fields/hooks/openspec-driver.ps1",
+  "driverConfig": {"campaignRoot": "campaigns/openspec-v1"},
+  "stateRoot": "state/framework/cli-fields-openspec-v1",
+  "arms": [
+    {
+      "id": "O",
+      "runIdPattern": "os-r{replicate}",
+      "trajectoryPattern": "os-r{replicate}",
+      "stage": "final",
+      "prompt": "terse-plus-openspec-core",
+      "capability": "openSpec",
+      "treatment": "core-propose-apply",
+      "factors": {"openSpec": true}
+    }
+  ]
+}

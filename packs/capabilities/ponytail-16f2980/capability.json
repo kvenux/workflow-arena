@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "ponytail-16f2980",
+  "scope": "instruction-treatment",
+  "source": {
+    "repository": "DietrichGebert/ponytail",
+    "checkout": "tools/ponytail",
+    "commit": "16f29800fd2681bdf24f3eb4ccffe38be3baec6b",
+    "declaredVersion": "4.8.4",
+    "acquire": "gh repo clone DietrichGebert/ponytail tools/ponytail; git -C tools/ponytail checkout --detach 16f29800fd2681bdf24f3eb4ccffe38be3baec6b"
+  },
+  "installer": "install.ps1",
+  "installRoot": ".experiment-skills",
+  "treatments": {
+    "full": {
+      "activation": ["developer-instructions", "explicit-first-read"],
+      "copy": [{"source": "skills/ponytail", "target": "ponytail"}],
+      "bootstrap": "skills/ponytail/SKILL.md",
+      "adoption": ["ponytail"],
+      "intensity": "full"
+    }
+  },
+  "audit": {
+    "requireDeclaredSkillRead": true,
+    "forbidUndeclaredSkills": true,
+    "sourceOfTruth": "raw-session-jsonl"
+  }
+}

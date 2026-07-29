@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "bat-sanitize",
+  "classification": {
+    "complexity": "complex",
+    "rationale": "The feature crosses CLI parsing, terminal-sequence parsing, byte and Unicode safety rules, rendering-mode precedence, a public builder API, documentation, completions, and regression tests."
+  },
+  "repository": "sharkdp/bat",
+  "source": {
+    "checkout": "candidates/bat-sanitize",
+    "commit": "971f9679dafac7fb9246c2f8a43118873a446b3a"
+  },
+  "baseline": {
+    "checkout": "campaigns/bat-sanitize-5arm-v1/fixtures/bat-baseline",
+    "sourceCommit": "971f9679dafac7fb9246c2f8a43118873a446b3a",
+    "commit": "f2f82e06e31cce42855d6c81d9922112b7695e8b"
+  },
+  "reference": {
+    "commit": "0a52e4321f808f57a91174a98daeab84e7f7de2a",
+    "tree": "e0bd84ad176e90e6134ec178e6ebaf6bddfa93af"
+  },
+  "assets": {
+    "task": "packs/tasks/bat-sanitize/task.md",
+    "contract": "packs/tasks/bat-sanitize/ground-truth/contract.md",
+    "rubric": "packs/tasks/bat-sanitize/ground-truth/rubric.md",
+    "operatorGuide": "packs/tasks/bat-sanitize/ground-truth/operator-guide.md",
+    "reference": "candidates/bat-sanitize-oracle",
+    "judgePrompt": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-prompt.md",
+    "judgeSchema": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-output.schema.json"
+  },
+  "validation": {
+    "focusedTests": [
+      "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"..\\..\\..\\..\\..\\packs\\tasks\\bat-sanitize\\hooks\\verify-sanitize.ps1\" -Repository ."
+    ],
+    "productDiffPaths": [
+      "src/bin/bat/app.rs",
+      "src/bin/bat/clap_app.rs",
+      "src/config.rs",
+      "src/preprocessor.rs",
+      "src/pretty_printer.rs",
+      "src/printer.rs",
+      "src/vscreen.rs",
+      "tests/integration_tests.rs",
+      "README.md",
+      "CHANGELOG.md",
+      "doc/long-help.txt",
+      "assets/completions"
+    ],
+    "judgeContextPaths": [
+      "src/bin/bat/app.rs",
+      "src/bin/bat/clap_app.rs",
+      "src/config.rs",
+      "src/preprocessor.rs",
+      "src/pretty_printer.rs",
+      "src/printer.rs",
+      "src/vscreen.rs"
+    ]
+  },
+  "isolation": {
+    "requireSingleCommit": true,
+    "requireNoRemotes": true,
+    "networkDuringRun": false,
+    "hideSiblingRuns": true,
+    "hideGroundTruthFromCandidate": true
+  }
+}

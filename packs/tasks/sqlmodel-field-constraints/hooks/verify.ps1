@@ -1,0 +1,22 @@
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$Repository)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$repositoryPath = [IO.Path]::GetFullPath($Repository)
+$source = Join-Path $PSScriptRoot '..\ground-truth\sdd_field_constraints_hidden.py'
+$target = Join-Path $repositoryPath 'tests\sdd_field_constraints_hidden.py'
+if (Test-Path -LiteralPath $target) { throw "Reserved hidden-test path already exists: $target" }
+
+Copy-Item -LiteralPath $source -Destination $target
+$oldPythonPath = $env:PYTHONPATH
+try {
+    $env:PYTHONPATH = $repositoryPath
+    & (Join-Path $repositoryPath '.venv\Scripts\python.exe') -m pytest -q $target
+    if ($LASTEXITCODE -ne 0) { throw "Hidden SQLModel tests failed with exit code $LASTEXITCODE." }
+}
+finally {
+    $env:PYTHONPATH = $oldPythonPath
+    Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
+}

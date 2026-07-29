@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "eslint-ponytail-full-v1",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/eslint-preserve-caught-error/task.json",
+  "capabilities": {
+    "ponytail": "../../packs/capabilities/ponytail-16f2980/capability.json"
+  },
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 3,
+  "driver": "../../packs/tasks/eslint-preserve-caught-error/hooks/ponytail-driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/eslint-ponytail-full-v1",
+    "multiAgent": true,
+    "subagentModel": "gpt-5.6-terra",
+    "subagentReasoningEffort": "high",
+    "maxSubagentsPerRun": 4,
+    "maxParallel": 3,
+    "wallClockMinutes": 120,
+    "maxTurns": 30,
+    "softTokenCap": 20000000,
+    "blindJudgeReplicates": 2,
+    "historicalControl": "campaigns/eslint-error-class-names-6arm-v1"
+  },
+  "stateRoot": "state/framework/eslint-ponytail-full-v1",
+  "arms": [
+    {
+      "id": "P1",
+      "runIdPattern": "p1-r{replicate}",
+      "trajectoryPattern": "ponytail-full-r{replicate}",
+      "stage": "final",
+      "prompt": "task",
+      "capability": "ponytail",
+      "treatment": "full",
+      "factors": {"ponytail": true, "intensity": "full"}
+    }
+  ]
+}

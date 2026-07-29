@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "sqlmodel-field-constraints",
+  "classification": {
+    "complexity": "medium",
+    "rationale": "The change coordinates runtime sentinel semantics, SQLAlchemy column derivation, public typing overloads, and compatibility tests around ORM field declarations."
+  },
+  "repository": "fastapi/sqlmodel",
+  "source": {
+    "checkout": "candidates/sqlmodel-field-constraints",
+    "commit": "e4e1385eedc700ad8c4e079841a85c32a29f1cff",
+    "pullRequest": "https://github.com/fastapi/sqlmodel/pull/681"
+  },
+  "baseline": {
+    "checkout": "campaigns/sqlmodel-field-constraints-5arm-v1/fixtures/sqlmodel-baseline",
+    "sourceCommit": "e4e1385eedc700ad8c4e079841a85c32a29f1cff",
+    "commit": "fa585af9d032c602bc95a1e5ed8a805cdf89996e"
+  },
+  "reference": {
+    "commit": "306f202b3e9c35b8f1a6668d2718bfac086fca06",
+    "tree": "f5443e192a3af27f817500be3b156edcd395d484"
+  },
+  "assets": {
+    "task": "packs/tasks/sqlmodel-field-constraints/task.md",
+    "contract": "packs/tasks/sqlmodel-field-constraints/ground-truth/contract.md",
+    "rubric": "packs/tasks/sqlmodel-field-constraints/ground-truth/rubric.md",
+    "operatorGuide": "packs/tasks/sqlmodel-field-constraints/ground-truth/operator-guide.md",
+    "reference": "candidates/sqlmodel-field-constraints-oracle",
+    "judgePrompt": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-prompt.md",
+    "judgeSchema": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-output.schema.json"
+  },
+  "validation": {
+    "focusedTests": [
+      "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"..\\..\\..\\..\\..\\packs\\tasks\\sqlmodel-field-constraints\\hooks\\verify.ps1\" -Repository ."
+    ],
+    "productDiffPaths": [
+      "sqlmodel/main.py",
+      "tests/test_field_sa_args_kwargs.py",
+      "tests/test_field_sa_column.py",
+      "tests/test_field_sa_relationship.py"
+    ],
+    "judgeContextPaths": [
+      "sqlmodel/main.py",
+      "tests/test_main.py",
+      "tests/test_nullable.py",
+      "tests/test_default.py"
+    ]
+  },
+  "runtime": {
+    "exclusions": ["/.venv/"],
+    "python": {
+      "version": "3.11",
+      "target": ".scratch/sqlmodel-runtime",
+      "requirements": "packs/tasks/sqlmodel-field-constraints/runtime-lock.txt"
+    },
+    "links": [
+      {"path": ".venv", "target": ".scratch/sqlmodel-runtime"}
+    ]
+  },
+  "isolation": {
+    "requireSingleCommit": true,
+    "requireNoRemotes": true,
+    "networkDuringRun": false,
+    "hideSiblingRuns": true,
+    "hideGroundTruthFromCandidate": true
+  }
+}

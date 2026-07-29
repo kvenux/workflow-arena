@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "bat-sanitize-superpowers-ablation-v1",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/bat-sanitize/task.json",
+  "capabilities": {
+    "superpowers": "../../packs/capabilities/superpowers-6.1.1/capability.json"
+  },
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 2,
+  "driver": "../../packs/tasks/bat-sanitize/hooks/five-arm-driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/bat-sanitize-superpowers-ablation-v1",
+    "multiAgent": true,
+    "subagentModel": "gpt-5.6-terra",
+    "subagentReasoningEffort": "high",
+    "maxSubagentsPerRun": 2,
+    "maxParallel": 4,
+    "wallClockMinutes": 120,
+    "maxTurns": 30,
+    "softTokenCap": 100000000,
+    "blindJudgeReplicates": 2
+  },
+  "stateRoot": "state/framework/bat-sanitize-superpowers-ablation-v1",
+  "arms": [
+    {"id":"D","runIdPattern":"d-r{replicate}","trajectoryPattern":"brainstorm-r{replicate}","stage":"final","prompt":"task","capability":"superpowers","treatment":"brainstorming","factors":{"brainstorming":true,"codeReview":false,"full":false}},
+    {"id":"E","runIdPattern":"e-r{replicate}","trajectoryPattern":"brainstorm-review-r{replicate}","stage":"final","prompt":"task","capability":"superpowers","treatment":"brainstorming-code-review","factors":{"brainstorming":true,"codeReview":true,"full":false}}
+  ]
+}
