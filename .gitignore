@@ -33,7 +33,7 @@
 auth.json
 *.private.json
 
-# Reproduction bundles belong in a GitHub release, not in Git history.
+# Local or legacy binary artifacts do not belong in Git history.
 *.bundle
 /reproduction-bundles/
 

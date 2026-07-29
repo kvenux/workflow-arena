@@ -8,12 +8,12 @@ All non-MatrixSpec inputs now have a reproducible acquisition path:
 
 - eight upstream task commits and four capability commits are publicly available on GitHub;
 - task baselines are isolated depth-one checkouts of pinned public upstream commits;
-- Ground Truth references are sealed as one-commit bundles and verified by Git tree hash;
+- Ground Truth references are fetched from pinned public commits and verified by Git tree hash;
 - Python environments are rebuilt from pack-local version locks;
 - ESLint dependencies are installed with the recorded Node.js and npm versions;
 - legacy campaign paths are reconstructed from `reproduction-layout.json`.
 
-A clone becomes runnable after its generated bundle set is uploaded to a GitHub Release and restored with `scripts/bootstrap-inputs.ps1`. MatrixSpec remains the only source-availability exception: commits `a93d0b8` and `8a6f159` must be published before those arms are externally reproducible.
+A clone becomes runnable through `scripts/bootstrap-inputs.ps1`; no source repositories or Git trees are redistributed. MatrixSpec remains the only source-availability exception: commits `a93d0b8` and `8a6f159` must be published before those arms are externally reproducible.
 
 Reproduction is protocol-level, not byte-for-byte model output. Hosted model sampling and service changes can produce different patches or scores even when inputs, model configuration, repetitions, tests, and rubric match.
 
@@ -25,7 +25,7 @@ Reproduction is protocol-level, not byte-for-byte model output. Hosted model sam
 - `experiments/`: arms, repetitions, models, and campaign paths.
 - `campaigns/`: publishable protocol capsules and compact reports; generated fixtures, runs, state, judge packages, and oracle checkouts are ignored.
 - `reports/`: aggregate score, time, token, and dollar-cost outputs.
-- `scripts/`: bootstrap, release export, publish preflight, and historical reporting utilities.
+- `scripts/`: bootstrap, publish preflight, and historical reporting utilities.
 
 See [`engine/README.md`](engine/README.md) for the lifecycle and [`protocol.md`](protocol.md) for the original preregistered CLI experiment.
 
@@ -37,21 +37,13 @@ Real runs copy `$env:USERPROFILE\.codex\auth.json` into ignored per-actor homes.
 
 ## Bootstrap a Clone
 
-First acquire all public task and capability checkouts at their manifest pins. MatrixSpec is skipped by default:
+Acquire public task sources, isolated baselines, Ground Truth references, and capability checkouts at their manifest pins. MatrixSpec is skipped by default:
 
 ```powershell
-.\scripts\bootstrap-inputs.ps1 -Scope Public
+.\scripts\bootstrap-inputs.ps1 -Scope All
 ```
 
-Download `bundles.json` and every accompanying bundle/archive from the matching GitHub Release into one directory. Then perform the complete setup:
-
-```powershell
-.\scripts\bootstrap-inputs.ps1 `
-    -Scope All `
-    -BundleDirectory .\reproduction-bundles
-```
-
-The command verifies SHA-256 values, creates isolated baselines from public commits, restores sealed references, recreates legacy junctions, builds OpenSpec, installs task dependencies, and prefetches Cargo and Go dependencies. Do not use `-IncludeMatrixSpec` until its declared commits are available from the manifest repository.
+The command verifies commit and tree identities, creates isolated baselines, recreates legacy junctions, builds OpenSpec, installs task dependencies, and prefetches Cargo and Go dependencies. Do not use `-IncludeMatrixSpec` until its declared commits are available from the manifest repository.
 
 ## Validate Without Spending Tokens
 
@@ -72,20 +64,6 @@ $exp = '.\experiments\cli-fields-superpowers\experiment.json'
 ```
 
 Review arm count, repetitions, model, timeouts, and expected API cost first. A campaign invokes candidate, operator, reviewer, and judge actors and can consume substantial time and quota.
-
-## Create Release Assets
-
-Run this only from the complete trusted experiment workspace:
-
-```powershell
-.\scripts\export-reproduction-bundles.ps1 `
-    -OutputDirectory .\.scratch\reproduction-bundles `
-    -IncludeGroundTruth
-
-.\scripts\publish-preflight.ps1
-```
-
-Upload only the generated `bundles.json` and Ground Truth `*.bundle` files as GitHub Release assets. Baseline source repositories and dependency directories are not bundled: bootstrap fetches recorded public commits and installs dependencies locally. Keep Ground Truth bundles private while a benchmark is active; publish them when releasing a retired benchmark for full independent judging reproduction.
 
 ## Publishing Safely
 

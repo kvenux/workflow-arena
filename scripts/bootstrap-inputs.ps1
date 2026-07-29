@@ -1,7 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Public','Bundles','All')][string]$Scope = 'Public',
-    [string]$BundleDirectory,
+    [ValidateSet('Public','All')][string]$Scope = 'Public',
     [switch]$IncludeMatrixSpec,
     [switch]$SkipOpenSpecBuild,
     [switch]$SkipRuntimeSetup,
@@ -80,65 +79,22 @@ function Set-IsolatedBaseline($Task) {
     [pscustomobject]@{ kind='baseline'; checkout=([string]$Task.baseline.checkout).Replace('\','/'); commit=$head }
 }
 
-function Restore-Bundles([string]$Directory) {
-    if ([string]::IsNullOrWhiteSpace($Directory)) { throw '-BundleDirectory is required when -Scope All is used.' }
-    $root = if ([IO.Path]::IsPathRooted($Directory)) { [IO.Path]::GetFullPath($Directory) } else { [IO.Path]::GetFullPath((Join-Path $workspace $Directory)) }
-    $manifestPath = Join-Path $root 'bundles.json'
-    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Missing bundle manifest: $manifestPath" }
-    $manifest = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json
-    $restored = @()
-    foreach ($entry in @($manifest.entries)) {
-        $artifact = Join-Path $root ([string]$entry.file)
-        if (-not (Test-Path -LiteralPath $artifact -PathType Leaf)) { throw "Missing reproduction artifact: $artifact" }
-        $hash = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
-        if ($hash -ne [string]$entry.sha256) { throw "Artifact checksum mismatch: $artifact" }
-
-        $formatProperty = $entry.PSObject.Properties['format']
-        if ($null -ne $formatProperty -and [string]$formatProperty.Value -eq 'zip') {
-            $target = [IO.Path]::GetFullPath((Join-Path $workspace ([string]$entry.target)))
-            $marker = Join-Path $target '.workflow-arena-runtime.sha256'
-            if (Test-Path -LiteralPath $target) {
-                if (-not (Test-Path -LiteralPath $marker) -or (Get-Content -Raw -LiteralPath $marker).Trim() -ne $hash) {
-                    throw "Runtime target already exists without the matching checksum marker: $target"
-                }
-            }
-            else {
-                [IO.Directory]::CreateDirectory($target) | Out-Null
-                Expand-Archive -LiteralPath $artifact -DestinationPath $target
-                if (-not (Test-Path -LiteralPath $target -PathType Container)) { throw "Runtime restore failed: $target" }
-                $junctionsProperty = $entry.PSObject.Properties['junctions']
-                if ($null -ne $junctionsProperty) {
-                    foreach ($junction in @($junctionsProperty.Value)) {
-                        $junctionPath = [IO.Path]::GetFullPath((Join-Path $target ([string]$junction.path)))
-                        $junctionTarget = [IO.Path]::GetFullPath((Join-Path $target ([string]$junction.target)))
-                        if (-not (Test-Path -LiteralPath $junctionTarget -PathType Container)) { throw "Missing runtime junction target: $junctionTarget" }
-                        [IO.Directory]::CreateDirectory((Split-Path -Parent $junctionPath)) | Out-Null
-                        New-Item -ItemType Junction -Path $junctionPath -Target $junctionTarget | Out-Null
-                    }
-                }
-                [IO.File]::WriteAllText($marker, ($hash + "`n"), [Text.UTF8Encoding]::new($false))
-            }
-            $restored += [pscustomobject]@{ kind='runtime'; checkout=[string]$entry.target; commit='' }
-            continue
-        }
-
-        $heads = @(& git bundle list-heads $artifact 2>$null)
-        if ($LASTEXITCODE -ne 0 -or -not ($heads -match "^$([string]$entry.commit) ")) { throw "Invalid Git bundle: $artifact" }
-
-        $target = [IO.Path]::GetFullPath((Join-Path $workspace ([string]$entry.checkout)))
-        if (-not (Test-Path -LiteralPath $target)) {
-            [IO.Directory]::CreateDirectory($target) | Out-Null
-            Invoke-Git @('-C',$target,'init','--quiet')
-            Invoke-Git @('-C',$target,'fetch','--quiet',$artifact,([string]$entry.commit))
-            Invoke-Git @('-C',$target,'checkout','--quiet','--detach','FETCH_HEAD')
-        }
-        $head = (& git -C $target rev-parse HEAD 2>$null | Out-String).Trim()
-        $tree = (& git -C $target rev-parse 'HEAD^{tree}' 2>$null | Out-String).Trim()
-        if ($head -ne [string]$entry.commit -or $tree -ne [string]$entry.tree) { throw "Restored checkout mismatch: $target" }
-        if (@(& git -C $target remote 2>$null).Count) { throw "Restored checkout has remotes: $target" }
-        $restored += [pscustomobject]@{ kind=[string]$entry.kind; checkout=[string]$entry.checkout; commit=$head }
+function Set-PinnedReference($Task) {
+    $target = [IO.Path]::GetFullPath((Join-Path $workspace ([string]$Task.assets.reference)))
+    $commit = [string]$Task.reference.commit
+    if (-not (Test-Path -LiteralPath $target)) {
+        [IO.Directory]::CreateDirectory($target) | Out-Null
+        Invoke-Git @('-C',$target,'init','--quiet')
+        Invoke-Git @('-C',$target,'fetch','--quiet','--depth','1',"https://github.com/$([string]$Task.repository).git",$commit)
+        Invoke-Git @('-C',$target,'checkout','--quiet','--detach','FETCH_HEAD')
     }
-    $restored
+    if (-not (Test-Path -LiteralPath (Join-Path $target '.git'))) { throw "Reference is not a Git checkout: $target" }
+    $head = (& git -C $target rev-parse HEAD 2>$null | Out-String).Trim()
+    $tree = (& git -C $target rev-parse 'HEAD^{tree}' 2>$null | Out-String).Trim()
+    if ($head -ne $commit) { throw "Reference commit mismatch at $target`: expected $commit, got $head" }
+    if ($tree -ne [string]$Task.reference.tree) { throw "Reference tree mismatch at $target" }
+    if (@(& git -C $target status --porcelain 2>$null).Count) { throw "Reference checkout is dirty: $target" }
+    [pscustomobject]@{ kind='reference'; checkout=([string]$Task.assets.reference).Replace('\','/'); commit=$head }
 }
 
 function Initialize-PythonRuntimes {
@@ -227,6 +183,7 @@ if ($Scope -in @('Public','All')) {
     foreach ($task in @(Read-Manifests 'packs\tasks' 'task.json' | Sort-Object id)) {
         $results += Set-PinnedCheckout ([string]$task.repository) ([string]$task.source.checkout) ([string]$task.source.commit)
         $results += Set-IsolatedBaseline $task
+        $results += Set-PinnedReference $task
     }
     foreach ($capability in @(Read-Manifests 'packs\capabilities' 'capability.json' | Sort-Object id)) {
         if (-not $IncludeMatrixSpec -and [string]$capability.id -like 'matrixspec-*') { continue }
@@ -246,9 +203,8 @@ if (-not $SkipOpenSpecBuild -and (Test-Path -LiteralPath $openSpec) -and -not (T
     if ($LASTEXITCODE -ne 0) { throw 'OpenSpec build failed.' }
 }
 
-if ($Scope -in @('Bundles','All')) { $results += Restore-Bundles $BundleDirectory }
-if ($Scope -in @('Bundles','All')) { Initialize-ReproductionLayout }
-if ($Scope -in @('Bundles','All') -and -not $SkipRuntimeSetup) {
+if ($Scope -eq 'All') { Initialize-ReproductionLayout }
+if ($Scope -eq 'All' -and -not $SkipRuntimeSetup) {
     Initialize-PythonRuntimes
     Initialize-NodeRuntimes
 }
