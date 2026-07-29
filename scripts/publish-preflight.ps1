@@ -9,8 +9,10 @@ $errors = [Collections.Generic.List[string]]::new()
 $ignorePath = Join-Path $workspace '.gitignore'
 $ignoreRules = if (Test-Path -LiteralPath $ignorePath) { @(Get-Content -LiteralPath $ignorePath | ForEach-Object { $_.Trim() }) } else { @() }
 $isGitRepository = $false
-& git -C $workspace rev-parse --is-inside-work-tree 2>$null | Out-Null
-if ($LASTEXITCODE -eq 0) { $isGitRepository = $true }
+$gitRoot = (& git -C $workspace rev-parse --show-toplevel 2>$null | Out-String).Trim()
+if ($LASTEXITCODE -eq 0 -and $gitRoot) {
+    $isGitRepository = [IO.Path]::GetFullPath($gitRoot) -eq [IO.Path]::GetFullPath($workspace)
+}
 
 function Test-Ignored([string]$Path) {
     if ($isGitRepository) {
@@ -75,10 +77,18 @@ foreach ($hit in $absolutePathHits) { $errors.Add("Machine-specific absolute pat
 
 # Scan exactly the files Git would publish. Report only the rule and location so
 # an accidental credential is never echoed into terminal logs.
-$publishableFiles = if ($isGitRepository) {
-    @(& git -C $workspace ls-files --cached --others --exclude-standard)
-}
-else { @() }
+$publishableFiles = @(
+    if ($isGitRepository) {
+        & git -C $workspace ls-files --cached --others --exclude-standard
+    }
+    else {
+        Get-ChildItem -LiteralPath $workspace -Recurse -Force -File |
+            ForEach-Object {
+                $relative = [IO.Path]::GetRelativePath($workspace, $_.FullName).Replace('\','/')
+                if (-not (Test-Ignored $_.FullName)) { $relative }
+            }
+    }
+)
 $secretPatterns = [ordered]@{
     'private-key' = '-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----'
     'github-token' = '\bgh[pousr]_[A-Za-z0-9_]{20,}\b'

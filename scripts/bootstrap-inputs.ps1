@@ -1,7 +1,6 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Public','All')][string]$Scope = 'Public',
-    [switch]$IncludeMatrixSpec,
     [switch]$SkipOpenSpecBuild,
     [switch]$SkipRuntimeSetup,
     [switch]$SkipTaskDependencyFetch
@@ -28,8 +27,15 @@ function Invoke-Git([string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "git failed: git $($Arguments -join ' ')`n$($output -join [Environment]::NewLine)" }
 }
 
+function Resolve-RepositoryUrl([string]$Repository) {
+    if ($Repository -match '^https://') { return $Repository }
+    if ($Repository -match '^[^/]+/[^/]+$') { return "https://github.com/$Repository.git" }
+    throw "Repository must be an HTTPS Git URL or a GitHub owner/name pair: $Repository"
+}
+
 function Set-PinnedCheckout([string]$Repository, [string]$Checkout, [string]$Commit) {
     $target = [IO.Path]::GetFullPath((Join-Path $workspace $Checkout))
+    $repositoryUrl = Resolve-RepositoryUrl $Repository
     if (Test-Path -LiteralPath $target) {
         if (-not (Test-Path -LiteralPath (Join-Path $target '.git'))) { throw "Checkout path is not a Git repository: $target" }
         if (@(& git -C $target status --porcelain 2>$null).Count) { throw "Refusing to change dirty checkout: $target" }
@@ -37,7 +43,14 @@ function Set-PinnedCheckout([string]$Repository, [string]$Checkout, [string]$Com
     else {
         [IO.Directory]::CreateDirectory($target) | Out-Null
         Invoke-Git @('-C',$target,'init','--quiet')
-        Invoke-Git @('-C',$target,'remote','add','origin',"https://github.com/$Repository.git")
+    }
+
+    $origin = (& git -C $target remote get-url origin 2>$null | Out-String).Trim()
+    if (-not $origin) {
+        Invoke-Git @('-C',$target,'remote','add','origin',$repositoryUrl)
+    }
+    elseif ($origin -ne $repositoryUrl) {
+        Invoke-Git @('-C',$target,'remote','set-url','origin',$repositoryUrl)
     }
 
     $head = (& git -C $target rev-parse HEAD 2>$null | Out-String).Trim()
@@ -97,6 +110,34 @@ function Set-PinnedReference($Task) {
     [pscustomobject]@{ kind='reference'; checkout=([string]$Task.assets.reference).Replace('\','/'); commit=$head }
 }
 
+function Initialize-CapabilityRuntimes {
+    foreach ($capability in @(Read-Manifests 'packs\capabilities' 'capability.json' | Sort-Object id)) {
+        $runtimeProperty = $capability.PSObject.Properties['runtime']
+        if ($null -eq $runtimeProperty) { continue }
+        $nodeProperty = $runtimeProperty.Value.PSObject.Properties['node']
+        if ($null -eq $nodeProperty) { continue }
+        $nodeRuntime = $nodeProperty.Value
+        $checkout = [IO.Path]::GetFullPath((Join-Path $workspace ([string]$capability.source.checkout)))
+        $requiredPaths = @($nodeRuntime.requiredPaths | ForEach-Object { Join-Path $checkout ([string]$_) })
+        if ($requiredPaths.Count -and @($requiredPaths | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) }).Count -eq 0) { continue }
+        if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npm -ErrorAction SilentlyContinue)) {
+            throw "Node.js and npm are required for $($capability.id)."
+        }
+        $lockfile = Join-Path $checkout ([string]$nodeRuntime.lockfile)
+        if (-not (Test-Path -LiteralPath $lockfile -PathType Leaf)) { throw "Missing capability runtime lockfile: $lockfile" }
+        Push-Location -LiteralPath $checkout
+        try {
+            & npm ci --ignore-scripts --no-audit --no-fund | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "npm ci failed for $($capability.id)." }
+        }
+        finally { Pop-Location }
+        foreach ($required in $requiredPaths) {
+            if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Capability runtime input is missing after install: $required" }
+        }
+        if (@(& git -C $checkout status --porcelain 2>$null).Count) { throw "Capability runtime setup dirtied checkout: $checkout" }
+    }
+}
+
 function Initialize-PythonRuntimes {
     $configured = @{}
     foreach ($task in @(Read-Manifests 'packs\tasks' 'task.json' | Sort-Object id)) {
@@ -138,12 +179,25 @@ function Initialize-NodeRuntimes {
         $npmVersion = (& npm --version | Out-String).Trim()
         if ($nodeVersion -ne [string]$nodeRuntime.version) { throw "$($task.id) requires Node.js $($nodeRuntime.version), got $nodeVersion." }
         if ($npmVersion -ne [string]$nodeRuntime.npmVersion) { throw "$($task.id) requires npm $($nodeRuntime.npmVersion), got $npmVersion." }
+        $lockfile = [IO.Path]::GetFullPath((Join-Path $workspace ([string]$nodeRuntime.lockfile)))
+        if (-not (Test-Path -LiteralPath $lockfile -PathType Leaf)) { throw "Missing Node runtime lockfile: $lockfile" }
+        $baselineLockfile = Join-Path $baseline 'package-lock.json'
+        $removeInjectedLock = -not (Test-Path -LiteralPath $baselineLockfile -PathType Leaf)
+        if (-not $removeInjectedLock -and (Get-FileHash -LiteralPath $baselineLockfile -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $lockfile -Algorithm SHA256).Hash) {
+            throw "Baseline lockfile conflicts with task runtime lock: $baselineLockfile"
+        }
+        if ($removeInjectedLock) { Copy-Item -LiteralPath $lockfile -Destination $baselineLockfile }
         Push-Location -LiteralPath $baseline
         try {
-            & npm install --ignore-scripts --no-audit --no-fund | Out-Host
-            if ($LASTEXITCODE -ne 0) { throw "npm install failed for $($task.id)." }
+            & npm ci --package-lock=true --ignore-scripts --no-audit --no-fund | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "npm ci failed for $($task.id)." }
         }
-        finally { Pop-Location }
+        finally {
+            Pop-Location
+            if ($removeInjectedLock -and (Test-Path -LiteralPath $baselineLockfile -PathType Leaf)) {
+                Remove-Item -LiteralPath $baselineLockfile -Force
+            }
+        }
         if (@(& git -C $baseline status --porcelain 2>$null).Count) { throw "Node dependency setup dirtied baseline: $baseline" }
     }
 }
@@ -186,7 +240,6 @@ if ($Scope -in @('Public','All')) {
         $results += Set-PinnedReference $task
     }
     foreach ($capability in @(Read-Manifests 'packs\capabilities' 'capability.json' | Sort-Object id)) {
-        if (-not $IncludeMatrixSpec -and [string]$capability.id -like 'matrixspec-*') { continue }
         $results += Set-PinnedCheckout ([string]$capability.source.repository) ([string]$capability.source.checkout) ([string]$capability.source.commit)
     }
 }
@@ -205,6 +258,7 @@ if (-not $SkipOpenSpecBuild -and (Test-Path -LiteralPath $openSpec) -and -not (T
 
 if ($Scope -eq 'All') { Initialize-ReproductionLayout }
 if ($Scope -eq 'All' -and -not $SkipRuntimeSetup) {
+    Initialize-CapabilityRuntimes
     Initialize-PythonRuntimes
     Initialize-NodeRuntimes
 }
@@ -214,6 +268,5 @@ if ($Scope -eq 'All' -and -not $SkipTaskDependencyFetch) { Initialize-LanguageCa
     valid = $true
     scope = $Scope
     checkouts = $results.Count
-    matrixSpecIncluded = $IncludeMatrixSpec.IsPresent
     entries = $results
 }

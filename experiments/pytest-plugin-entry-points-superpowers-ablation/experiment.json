@@ -9,7 +9,7 @@
   "model": "gpt-5.6-terra",
   "reasoningEffort": "high",
   "replicates": 2,
-  "driver": "../../packs/tasks/pytest-plugin-entry-points/hooks/matrix-driver.ps1",
+  "driver": "../../packs/tasks/pytest-plugin-entry-points/hooks/workflow-driver.ps1",
   "driverConfig": {
     "campaignRoot": "campaigns/pytest-plugin-entry-points-superpowers-ablation-v1",
     "multiAgent": true,

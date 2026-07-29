@@ -5,7 +5,7 @@
 > `using-superpowers` bootstrap or entered brainstorming, planning, TDD, or
 > review. Therefore this report is retained only as a `catalog-only` historical
 > result and must not be cited as Superpowers workflow With vs Without. The
-> corrected 3+3 campaign lives in `campaigns/forced-bootstrap-v1/`.
+> corrected 3+3 campaign lives in `campaigns/forced-bootstrap-v9/`.
 
 ## Historical catalog-only result
 

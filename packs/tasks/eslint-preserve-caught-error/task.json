@@ -46,7 +46,8 @@
   "runtime": {
     "node": {
       "version": "22.17.1",
-      "npmVersion": "10.9.2"
+      "npmVersion": "10.9.2",
+      "lockfile": "packs/tasks/eslint-preserve-caught-error/runtime/package-lock.json"
     }
   },
   "isolation": {

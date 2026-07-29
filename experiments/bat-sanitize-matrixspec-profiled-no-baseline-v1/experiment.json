@@ -3,7 +3,7 @@
   "id": "bat-sanitize-matrixspec-profiled-no-baseline-v1",
   "workspaceRoot": "../..",
   "taskPack": "../../packs/tasks/bat-sanitize/task.json",
-  "capabilities": {"matrixSpec": "../../packs/capabilities/matrixspec-profiled-8a6f159/capability.json"},
+  "capabilities": {"matrixSpec": "../../packs/capabilities/matrixspec-profiled-f7c4911/capability.json"},
   "model": "gpt-5.6-terra",
   "reasoningEffort": "high",
   "replicates": 3,

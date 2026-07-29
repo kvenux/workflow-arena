@@ -3,13 +3,19 @@
   "id": "matrixspec-a93d0b8",
   "scope": "workflow-treatment",
   "source": {
-    "repository": "OpenMatrix/MatrixSpec",
+    "repository": "https://gitcode.com/OpenMatrix/MatrixSpec.git",
     "checkout": "tools/matrixspec",
     "commit": "a93d0b8d804db4b7864159f8b04234a457c18f1e",
     "version": "0.4.1-beta.3"
   },
   "installer": "install.ps1",
   "installRoot": ".agents/skills",
+  "runtime": {
+    "node": {
+      "lockfile": "package-lock.json",
+      "requiredPaths": ["node_modules/yaml/package.json"]
+    }
+  },
   "treatments": {
     "no-full-baseline": {
       "fullBaseline": false,

@@ -639,9 +639,9 @@ MatrixSpec L0在当前面板呈现出更高连续评分和更低Token，但完�
 - [Superpowers代表性trajectory证据报告](./superpowers-trajectory-evidence-report.html)
 - [Superpowers必要性消融](./superpowers-necessity-ablation-supplement.md)
 - [能力×任务矩阵](./capability-task-score-matrix.md)
-- [MatrixSpec L0主要能力详细矩阵](./matrixspec-l0-major-capabilities-detailed-matrix.md)
-- [MatrixSpec完整8-task 2×2](./matrixspec-profiled-8task-2x2-full-report.md)
-- [MatrixSpec执行协议修订记录](./matrixspec-profiled-2x2-protocol-amendments.md)
+- [MatrixSpec L0主要能力详细矩阵](../archive/historical-matrixspec/aggregate-reports/matrixspec-l0-major-capabilities-detailed-matrix.md)
+- [MatrixSpec完整8-task 2×2](../archive/historical-matrixspec/aggregate-reports/matrixspec-profiled-8task-2x2-full-report.md)
+- [MatrixSpec执行协议修订记录](../archive/historical-matrixspec/aggregate-reports/matrixspec-profiled-2x2-protocol-amendments.md)
 
 ### B.2 调度与trajectory证据
 

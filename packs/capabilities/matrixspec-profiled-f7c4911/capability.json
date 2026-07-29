@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "matrixspec-profiled-f7c4911",
+  "scope": "workflow-treatment",
+  "source": {
+    "repository": "https://gitcode.com/OpenMatrix/MatrixSpec.git",
+    "checkout": "tools/matrixspec-profiled",
+    "commit": "f7c4911ecdc3892abfde216921e53d301c96f883",
+    "version": "0.4.1-beta.3"
+  },
+  "installer": "install.ps1",
+  "installRoot": ".agents/skills",
+  "runtime": {
+    "node": {
+      "lockfile": "package-lock.json",
+      "requiredPaths": ["node_modules/yaml/package.json"]
+    }
+  },
+  "treatments": {
+    "light-no-baseline": {
+      "profile": "light",
+      "fullBaseline": false,
+      "integration": "codex",
+      "entrySkill": "matspec"
+    },
+    "light-full-baseline": {
+      "profile": "light",
+      "fullBaseline": true,
+      "integration": "codex",
+      "entrySkill": "matspec"
+    },
+    "standard-no-baseline": {
+      "profile": "standard",
+      "fullBaseline": false,
+      "integration": "codex",
+      "entrySkill": "matspec"
+    },
+    "standard-full-baseline": {
+      "profile": "standard",
+      "fullBaseline": true,
+      "integration": "codex",
+      "entrySkill": "matspec"
+    }
+  },
+  "audit": {
+    "requireEntrySkillRead": true,
+    "requireProfileArtifacts": true,
+    "requirePreImplementationBaselineIsolation": true,
+    "sourceOfTruth": "raw-session-jsonl-and-matspec-state"
+  }
+}

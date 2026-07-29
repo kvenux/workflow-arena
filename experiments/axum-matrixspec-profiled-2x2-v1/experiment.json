@@ -3,7 +3,7 @@
   "id": "axum-matrixspec-profiled-2x2-v1",
   "workspaceRoot": "../..",
   "taskPack": "../../packs/tasks/axum-custom-executor/task.json",
-  "capabilities": {"matrixSpec": "../../packs/capabilities/matrixspec-profiled-8a6f159/capability.json"},
+  "capabilities": {"matrixSpec": "../../packs/capabilities/matrixspec-profiled-f7c4911/capability.json"},
   "model": "gpt-5.6-terra",
   "reasoningEffort": "high",
   "replicates": 3,

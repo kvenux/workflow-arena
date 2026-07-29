@@ -4,16 +4,16 @@ Workflow Arena is a reproducible Windows/PowerShell benchmark harness for contro
 
 ## Reproducibility Status
 
-All non-MatrixSpec inputs now have a reproducible acquisition path:
+All active inputs have a reproducible acquisition path:
 
-- eight upstream task commits and four capability commits are publicly available on GitHub;
+- eight upstream task commits and six capability commits are publicly available on GitHub or GitCode;
 - task baselines are isolated depth-one checkouts of pinned public upstream commits;
 - Ground Truth references are fetched from pinned public commits and verified by Git tree hash;
 - Python environments are rebuilt from pack-local version locks;
 - ESLint dependencies are installed with the recorded Node.js and npm versions;
 - legacy campaign paths are reconstructed from `reproduction-layout.json`.
 
-A clone becomes runnable through `scripts/bootstrap-inputs.ps1`; no source repositories or Git trees are redistributed. MatrixSpec remains the only source-availability exception: commits `a93d0b8` and `8a6f159` must be published before those arms are externally reproducible.
+A clone becomes runnable through `scripts/bootstrap-inputs.ps1`; no source repositories or Git trees are redistributed. MatrixSpec is fetched from its public GitCode repository. Historical results produced with the earlier local profiled snapshot remain under `archive/historical-matrixspec/` and are not attributed to the new public pin.
 
 Reproduction is protocol-level, not byte-for-byte model output. Hosted model sampling and service changes can produce different patches or scores even when inputs, model configuration, repetitions, tests, and rubric match.
 
@@ -25,6 +25,7 @@ Reproduction is protocol-level, not byte-for-byte model output. Hosted model sam
 - `experiments/`: arms, repetitions, models, and campaign paths.
 - `campaigns/`: publishable protocol capsules and compact reports; generated fixtures, runs, state, judge packages, and oracle checkouts are ignored.
 - `reports/`: aggregate score, time, token, and dollar-cost outputs.
+- `archive/`: historical evidence that is informative but not externally reproducible.
 - `scripts/`: bootstrap, publish preflight, and historical reporting utilities.
 
 See [`engine/README.md`](engine/README.md) for the lifecycle and [`protocol.md`](protocol.md) for the original preregistered CLI experiment.
@@ -37,13 +38,13 @@ Real runs copy `$env:USERPROFILE\.codex\auth.json` into ignored per-actor homes.
 
 ## Bootstrap a Clone
 
-Acquire public task sources, isolated baselines, Ground Truth references, and capability checkouts at their manifest pins. MatrixSpec is skipped by default:
+Acquire task sources, isolated baselines, Ground Truth references, and capability checkouts at their public manifest pins:
 
 ```powershell
 .\scripts\bootstrap-inputs.ps1 -Scope All
 ```
 
-The command verifies commit and tree identities, creates isolated baselines, recreates legacy junctions, builds OpenSpec, installs task dependencies, and prefetches Cargo and Go dependencies. Do not use `-IncludeMatrixSpec` until its declared commits are available from the manifest repository.
+The command verifies commit and tree identities, creates isolated baselines, recreates legacy junctions, builds OpenSpec, installs task dependencies, and prefetches Cargo and Go dependencies.
 
 ## Validate Without Spending Tokens
 
@@ -68,5 +69,7 @@ Review arm count, repetitions, model, timeouts, and expected API cost first. A c
 ## Publishing Safely
 
 The root `.gitignore` excludes external checkouts, credentials, raw sessions, worktrees, frozen fixtures, runtime state, judge packages, invalid baselines, and release binaries. Commit the harness, manifests, task packs, campaign protocol scripts/prompts, documentation, and reviewed reports. Never force-add `auth.json`, `*.private.json`, `.judge-homes`, `codex-homes`, `state/`, `runs/`, `candidates/`, or `tools/`.
+
+Ground Truth contracts, rubrics, public-upstream oracle diffs, and custom evaluator tests are intentionally published for auditability and reproduction. Lifecycle drivers do not copy them into candidate worktrees. Accordingly, Workflow Arena is a transparent workflow benchmark, not a secrecy-based held-out benchmark; do not describe these evaluator assets as undisclosed.
 
 Run `scripts/publish-preflight.ps1` immediately before the first commit and again before pushing. It checks required ignore boundaries, tracked-secret names when Git is initialized, and machine-specific absolute paths.

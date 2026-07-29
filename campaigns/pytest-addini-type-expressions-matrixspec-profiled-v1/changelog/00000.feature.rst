@@ -1,1 +1,0 @@
-``Parser.addini`` now accepts scalar types, string-valued ``Literal`` expressions, and supported unions for plugin configuration options.

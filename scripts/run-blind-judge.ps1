@@ -205,11 +205,26 @@ function Invoke-Judge {
 }
 
 function Invoke-SelfTest {
-    $map = Get-BlindMap (Join-Path $Root 'state\blind-map.json')
-    if (@($map.candidates).Count -ne 6) { throw 'Blind map self-test failed.' }
-    $schema = Get-Content -Raw -LiteralPath (Join-Path $Root 'evaluation\judge-output.schema.json') | ConvertFrom-Json
-    if ($schema.properties.totalScore.maximum -ne 100) { throw 'Judge schema self-test failed.' }
-    'blind judge self-test passed'
+    $temp = Join-Path ([IO.Path]::GetTempPath()) ("blind-judge-selftest-$([guid]::NewGuid().ToString('n'))")
+    New-Item -ItemType Directory -Path $temp | Out-Null
+    try {
+        $mapPath = Join-Path $temp 'blind-map.json'
+        $fixture = [ordered]@{
+            schemaVersion = 1
+            candidates = @(1..6 | ForEach-Object {
+                [ordered]@{ candidate = "Candidate-$([char](64 + $_))"; run = 'run-{0:d2}' -f $_ }
+            })
+        }
+        Write-JsonAtomic -Path $mapPath -Value $fixture
+        $map = Get-BlindMap $mapPath
+        if (@($map.candidates).Count -ne 6) { throw 'Blind map self-test failed.' }
+        $schema = Get-Content -Raw -LiteralPath (Join-Path $Root 'evaluation\judge-output.schema.json') | ConvertFrom-Json
+        if ($schema.properties.totalScore.maximum -ne 100) { throw 'Judge schema self-test failed.' }
+        'blind judge self-test passed'
+    }
+    finally {
+        Remove-Item -LiteralPath $temp -Recurse -Force
+    }
 }
 
 if ($SelfTest) { Invoke-SelfTest; exit 0 }

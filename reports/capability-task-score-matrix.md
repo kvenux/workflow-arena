@@ -2,7 +2,7 @@
 
 快照时间：2026-07-27（Asia/Shanghai）
 
-主能力包横向比较统一以 **MatrixSpec L0（Lite / 无全量基线）** 作为 MatrixSpec 代表；L1/S0/S1 仅保留为内部消融条件。详细横向分析见 `reports/matrixspec-l0-major-capabilities-detailed-matrix.md`。
+主能力包横向比较统一以 **MatrixSpec L0（Lite / 无全量基线）** 作为 MatrixSpec 代表；L1/S0/S1 仅保留为内部消融条件。这里记录的是旧 profiled 快照的历史结果，详细横向分析见 `archive/historical-matrixspec/aggregate-reports/matrixspec-l0-major-capabilities-detailed-matrix.md`。
 
 ## 口径
 
