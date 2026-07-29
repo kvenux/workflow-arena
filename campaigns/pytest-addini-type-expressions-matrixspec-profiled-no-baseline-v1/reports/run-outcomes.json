@@ -1,0 +1,35 @@
+{
+  "generatedAtUtc": "2026-07-27T10:30:18.3801201Z",
+  "outcomes": [
+    {
+      "runId": "pan-l0-r2",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "pan-l0-r3",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "pan-s0-r1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "",
+      "ok": false,
+      "error": "candidate-main turn timed out."
+    },
+    {
+      "runId": "",
+      "ok": false,
+      "error": "Unsupported validation repair target: proposal, delta-spec, tasks"
+    },
+    {
+      "runId": "pan-s0-r2",
+      "ok": true,
+      "error": null
+    }
+  ]
+}

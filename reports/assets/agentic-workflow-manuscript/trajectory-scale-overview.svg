@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" role="img" aria-labelledby="title desc">
+  <title id="title">四个代表性 Superpowers 轨迹与 Bare 的步骤规模</title>
+  <desc id="desc">比较 Bare control、Superpowers ROOT 和完整 Superpowers session tree 的解析步骤数量。</desc>
+  <style>
+    .bg{fill:#fbfaf6}.title{font:700 27px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#18242e}.sub{font:14px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#5d6975}.h{font:700 17px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#24313d}.lab{font:14px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#394653}.num{font:700 13px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#17212b}.grid{stroke:#ddd8ce;stroke-width:1}.bare{fill:#718096}.root{fill:#d2a73e}.tree{fill:#b8473e}.legend{font:13px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#53606c}.panel{fill:#fffdf9;stroke:#d8d2c7}.badge{fill:#e7eef4}.badgeText{font:700 12px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#355b79}
+  </style>
+  <rect class="bg" width="1200" height="690" rx="18"/>
+  <text class="title" x="55" y="48">Trajectory 规模：等尺 step 让“流程密度”可以直接比较</text>
+  <text class="sub" x="55" y="74">每个数字是 Return-aware parser 的解析 step；图不把 step 当 token，也不把“忙碌”当正确。</text>
+  <rect class="panel" x="45" y="100" width="1110" height="525" rx="14"/>
+  <g class="grid"><line x1="230" y1="140" x2="230" y2="585"/><line x1="430" y1="140" x2="430" y2="585"/><line x1="630" y1="140" x2="630" y2="585"/><line x1="830" y1="140" x2="830" y2="585"/><line x1="1030" y1="140" x2="1030" y2="585"/></g>
+  <g class="legend"><text x="220" y="610">0</text><text x="415" y="610">200</text><text x="615" y="610">400</text><text x="815" y="610">600</text><text x="1015" y="610">800</text></g>
+
+  <text class="h" x="70" y="175">CLI</text>
+  <text class="lab" x="130" y="155">Bare</text><rect class="bare" x="230" y="143" width="30" height="16" rx="3"/><text class="num" x="267" y="156">30</text>
+  <text class="lab" x="130" y="181">ROOT</text><rect class="root" x="230" y="169" width="187" height="16" rx="3"/><text class="num" x="424" y="182">187</text>
+  <text class="lab" x="130" y="207">完整 tree</text><rect class="tree" x="230" y="195" width="364" height="16" rx="3"/><text class="num" x="601" y="208">364</text><rect class="badge" x="700" y="160" width="220" height="42" rx="8"/><text class="badgeText" x="715" y="178">10 sessions · 9 Spawn</text><text class="badgeText" x="715" y="195">9 Return · depth 2</text>
+
+  <text class="h" x="70" y="285">pytest</text>
+  <text class="lab" x="130" y="265">Bare</text><rect class="bare" x="230" y="253" width="24" height="16" rx="3"/><text class="num" x="261" y="266">24</text>
+  <text class="lab" x="130" y="291">ROOT</text><rect class="root" x="230" y="279" width="105" height="16" rx="3"/><text class="num" x="342" y="292">105</text>
+  <text class="lab" x="130" y="317">完整 tree</text><rect class="tree" x="230" y="305" width="121" height="16" rx="3"/><text class="num" x="358" y="318">121</text><rect class="badge" x="700" y="270" width="220" height="42" rx="8"/><text class="badgeText" x="715" y="288">2 sessions · 1 Spawn</text><text class="badgeText" x="715" y="305">1 Return · depth 1</text>
+
+  <text class="h" x="70" y="395">bat</text>
+  <text class="lab" x="130" y="375">Bare</text><rect class="bare" x="230" y="363" width="45" height="16" rx="3"/><text class="num" x="282" y="376">45</text>
+  <text class="lab" x="130" y="401">ROOT</text><rect class="root" x="230" y="389" width="344" height="16" rx="3"/><text class="num" x="581" y="402">344</text>
+  <text class="lab" x="130" y="427">完整 tree</text><rect class="tree" x="230" y="415" width="900" height="16" rx="3"/><text x="1080" y="428" style="font:700 13px 'Segoe UI','Microsoft YaHei',sans-serif;fill:white">900</text><rect class="badge" x="700" y="380" width="220" height="42" rx="8"/><text class="badgeText" x="715" y="398">14 sessions · 13 Spawn</text><text class="badgeText" x="715" y="415">16 Return · depth 2</text>
+
+  <text class="h" x="70" y="505">Prometheus</text>
+  <text class="lab" x="130" y="485">Bare</text><rect class="bare" x="230" y="473" width="26" height="16" rx="3"/><text class="num" x="263" y="486">26</text>
+  <text class="lab" x="130" y="511">ROOT</text><rect class="root" x="230" y="499" width="160" height="16" rx="3"/><text class="num" x="397" y="512">160</text>
+  <text class="lab" x="130" y="537">完整 tree</text><rect class="tree" x="230" y="525" width="236" height="16" rx="3"/><text class="num" x="473" y="538">236</text><rect class="badge" x="700" y="490" width="220" height="42" rx="8"/><text class="badgeText" x="715" y="508">6 sessions · 5 Spawn</text><text class="badgeText" x="715" y="525">5 Return · depth 1</text>
+
+  <g class="legend"><rect class="bare" x="70" y="650" width="20" height="12" rx="2"/><text x="98" y="661">Bare control</text><rect class="root" x="230" y="650" width="20" height="12" rx="2"/><text x="258" y="661">Superpowers ROOT</text><rect class="tree" x="440" y="650" width="20" height="12" rx="2"/><text x="468" y="661">完整 Superpowers tree</text><text x="725" y="661">ROOT、subagent 与 Bare 的单步宽度一致</text></g>
+</svg>

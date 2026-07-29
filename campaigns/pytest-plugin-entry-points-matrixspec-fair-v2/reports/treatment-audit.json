@@ -1,0 +1,62 @@
+{
+  "generatedAtUtc": "2026-07-25T13:27:06.8348643Z",
+  "runs": [
+    {
+      "runId": "ppmf-r1",
+      "arm": "M1",
+      "fullBaseline": true,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "delta-design.md",
+        "tasks.md",
+        "validation.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": true,
+      "productDiffSha256": "4a14614b375ad741cb523c8da49b27972ecd8fba1601d42f6683f1d01989874d"
+    },
+    {
+      "runId": "ppmf-r2",
+      "arm": "M1",
+      "fullBaseline": true,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "delta-design.md",
+        "tasks.md",
+        "validation.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": true,
+      "productDiffSha256": "012216c1f024e86d78b9610000c69f4c6962423c9a6359edf4119e04f638b8f9"
+    },
+    {
+      "runId": "ppmf-r3",
+      "arm": "M1",
+      "fullBaseline": true,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "delta-design.md",
+        "tasks.md",
+        "validation.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": true,
+      "productDiffSha256": "1b968db84283361276f6eee9588906a1c7b25d38e31cbece32e27a658b22fe4e"
+    }
+  ]
+}

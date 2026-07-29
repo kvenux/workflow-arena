@@ -1,0 +1,366 @@
+{
+  "schema_version": 1,
+  "description": "Editable high-level session annotations; step ranges are 1-based and inclusive.",
+  "annotations": [
+    {
+      "thread_id": "019f99d3-de74-77e0-9256-b3c1088d187c",
+      "start_step": 1,
+      "end_step": 15,
+      "kind": "review",
+      "label": "调查/审查：统筹终端输出 ANSI 与控制字符清洗",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-15"
+      ]
+    },
+    {
+      "thread_id": "019f99d3-de74-77e0-9256-b3c1088d187c",
+      "start_step": 16,
+      "end_step": 335,
+      "kind": "verify",
+      "label": "验证：统筹终端输出 ANSI 与控制字符清洗",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 16-335"
+      ]
+    },
+    {
+      "thread_id": "019f9a4f-b515-71c2-b803-792c38f3460c",
+      "start_step": 1,
+      "end_step": 11,
+      "kind": "explore",
+      "label": "探索：实现 ANSI/C1 控制序列清洗器",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-11"
+      ]
+    },
+    {
+      "thread_id": "019f9a4f-b515-71c2-b803-792c38f3460c",
+      "start_step": 12,
+      "end_step": 18,
+      "kind": "implement",
+      "label": "改码：实现 ANSI/C1 控制序列清洗器",
+      "status": "fail",
+      "source": "auto",
+      "evidence": [
+        "steps 12-18"
+      ]
+    },
+    {
+      "thread_id": "019f9a4f-b515-71c2-b803-792c38f3460c",
+      "start_step": 19,
+      "end_step": 117,
+      "kind": "verify",
+      "label": "验证：实现 ANSI/C1 控制序列清洗器",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 19-117"
+      ]
+    },
+    {
+      "thread_id": "019f9a55-8a3f-72e2-b826-c907ba6492fa",
+      "start_step": 1,
+      "end_step": 18,
+      "kind": "review",
+      "label": "审查：审查清洗器边界与 fail-closed 规则",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-18"
+      ]
+    },
+    {
+      "thread_id": "019f9a5b-51c2-78a3-b04e-4f98f37a925b",
+      "start_step": 1,
+      "end_step": 8,
+      "kind": "review",
+      "label": "审查：审查 Task 1 清洗器实现",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-8"
+      ]
+    },
+    {
+      "thread_id": "019f9a62-ac1c-7a73-b37b-86ddf5bc6abd",
+      "start_step": 1,
+      "end_step": 5,
+      "kind": "review",
+      "label": "调查/审查：复审 UTF-8 C1 与换行边界修复",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-5"
+      ]
+    },
+    {
+      "thread_id": "019f9a62-ac1c-7a73-b37b-86ddf5bc6abd",
+      "start_step": 6,
+      "end_step": 10,
+      "kind": "verify",
+      "label": "验证：复审 UTF-8 C1 与换行边界修复",
+      "status": "pass",
+      "source": "auto",
+      "evidence": [
+        "steps 6-10"
+      ]
+    },
+    {
+      "thread_id": "019f9a65-0f3f-7d01-a1b2-0ddded6df365",
+      "start_step": 1,
+      "end_step": 13,
+      "kind": "explore",
+      "label": "探索：实现 Auto/Always/Never 颜色模式",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-13"
+      ]
+    },
+    {
+      "thread_id": "019f9a65-0f3f-7d01-a1b2-0ddded6df365",
+      "start_step": 14,
+      "end_step": 81,
+      "kind": "implement",
+      "label": "改码：实现 Auto/Always/Never 颜色模式",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 14-81"
+      ]
+    },
+    {
+      "thread_id": "019f9a65-0f3f-7d01-a1b2-0ddded6df365",
+      "start_step": 82,
+      "end_step": 85,
+      "kind": "verify",
+      "label": "验证：实现 Auto/Always/Never 颜色模式",
+      "status": "fail",
+      "source": "auto",
+      "evidence": [
+        "steps 82-85"
+      ]
+    },
+    {
+      "thread_id": "019f9a6f-0fe0-73d3-9929-b449fc608b84",
+      "start_step": 1,
+      "end_step": 6,
+      "kind": "review",
+      "label": "调查/审查：审查颜色模式与检测逻辑",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-6"
+      ]
+    },
+    {
+      "thread_id": "019f9a6f-0fe0-73d3-9929-b449fc608b84",
+      "start_step": 7,
+      "end_step": 18,
+      "kind": "verify",
+      "label": "验证：审查颜色模式与检测逻辑",
+      "status": "pass",
+      "source": "auto",
+      "evidence": [
+        "steps 7-18"
+      ]
+    },
+    {
+      "thread_id": "019f9a74-0c2d-7301-a06f-d4c807f9eab5",
+      "start_step": 1,
+      "end_step": 6,
+      "kind": "review",
+      "label": "调查/审查：审查 Task 2 模式契约",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-6"
+      ]
+    },
+    {
+      "thread_id": "019f9a74-0c2d-7301-a06f-d4c807f9eab5",
+      "start_step": 7,
+      "end_step": 15,
+      "kind": "verify",
+      "label": "验证：审查 Task 2 模式契约",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 7-15"
+      ]
+    },
+    {
+      "thread_id": "019f9a76-cad3-73d1-92da-9fc823ce4b17",
+      "start_step": 1,
+      "end_step": 16,
+      "kind": "explore",
+      "label": "探索：把清洗选项接入 bat CLI",
+      "status": "fail",
+      "source": "auto",
+      "evidence": [
+        "steps 1-16"
+      ]
+    },
+    {
+      "thread_id": "019f9a76-cad3-73d1-92da-9fc823ce4b17",
+      "start_step": 17,
+      "end_step": 97,
+      "kind": "implement",
+      "label": "改码：把清洗选项接入 bat CLI",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 17-97"
+      ]
+    },
+    {
+      "thread_id": "019f9a76-cad3-73d1-92da-9fc823ce4b17",
+      "start_step": 98,
+      "end_step": 102,
+      "kind": "review",
+      "label": "复查：把清洗选项接入 bat CLI",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 98-102"
+      ]
+    },
+    {
+      "thread_id": "019f9a81-6e92-7443-8b10-79d977fb9352",
+      "start_step": 1,
+      "end_step": 10,
+      "kind": "review",
+      "label": "调查/审查：审查 CLI 接入与回归风险",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-10"
+      ]
+    },
+    {
+      "thread_id": "019f9a81-6e92-7443-8b10-79d977fb9352",
+      "start_step": 11,
+      "end_step": 18,
+      "kind": "verify",
+      "label": "验证：审查 CLI 接入与回归风险",
+      "status": "fail",
+      "source": "auto",
+      "evidence": [
+        "steps 11-18"
+      ]
+    },
+    {
+      "thread_id": "019f9a86-ad6d-7631-b9df-cab8d6076bb3",
+      "start_step": 1,
+      "end_step": 6,
+      "kind": "review",
+      "label": "调查/审查：审查 Task 3 命令行契约",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-6"
+      ]
+    },
+    {
+      "thread_id": "019f9a86-ad6d-7631-b9df-cab8d6076bb3",
+      "start_step": 7,
+      "end_step": 24,
+      "kind": "verify",
+      "label": "验证：审查 Task 3 命令行契约",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 7-24"
+      ]
+    },
+    {
+      "thread_id": "019f9a8a-c25b-7be2-9dca-e812e1bf4a0b",
+      "start_step": 1,
+      "end_step": 25,
+      "kind": "review",
+      "label": "调查/审查：全分支安全与回归审查",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-25"
+      ]
+    },
+    {
+      "thread_id": "019f9a8a-c25b-7be2-9dca-e812e1bf4a0b",
+      "start_step": 26,
+      "end_step": 46,
+      "kind": "verify",
+      "label": "验证：全分支安全与回归审查",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 26-46"
+      ]
+    },
+    {
+      "thread_id": "019f9a95-1902-7003-ab54-4a4f3b6ddac7",
+      "start_step": 1,
+      "end_step": 24,
+      "kind": "explore",
+      "label": "探索：修复终端清洗审查发现的问题",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-24"
+      ]
+    },
+    {
+      "thread_id": "019f9a95-1902-7003-ab54-4a4f3b6ddac7",
+      "start_step": 25,
+      "end_step": 48,
+      "kind": "implement",
+      "label": "改码：修复终端清洗审查发现的问题",
+      "status": "fail",
+      "source": "auto",
+      "evidence": [
+        "steps 25-48"
+      ]
+    },
+    {
+      "thread_id": "019f9a95-1902-7003-ab54-4a4f3b6ddac7",
+      "start_step": 49,
+      "end_step": 67,
+      "kind": "verify",
+      "label": "验证：修复终端清洗审查发现的问题",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 49-67"
+      ]
+    },
+    {
+      "thread_id": "019f9aa0-6339-7740-9c9a-45dae72c2ff2",
+      "start_step": 1,
+      "end_step": 6,
+      "kind": "review",
+      "label": "调查/审查：复核终端清洗安全边界",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-6"
+      ]
+    },
+    {
+      "thread_id": "019f9aa0-6339-7740-9c9a-45dae72c2ff2",
+      "start_step": 7,
+      "end_step": 21,
+      "kind": "verify",
+      "label": "验证：复核终端清洗安全边界",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 7-21"
+      ]
+    }
+  ]
+}

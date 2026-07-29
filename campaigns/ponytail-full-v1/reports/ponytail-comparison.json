@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-24T14:25:47.3040858Z",
+  "design": "fresh-ponytail-vs-historical-bare",
+  "task": "cli-item-list-fields",
+  "source": {
+    "repository": "DietrichGebert/ponytail",
+    "commit": "16f29800fd2681bdf24f3eb4ccffe38be3baec6b",
+    "treatment": "full"
+  },
+  "historicalControl": {
+    "campaign": "forced-bootstrap-v9",
+    "runs": [
+      "run-05",
+      "run-03",
+      "run-02"
+    ],
+    "boundary": "Historical control: product evidence is directly comparable; time, token, tool-call, and cost differences are not a same-batch causal estimate."
+  },
+  "groups": {
+    "historicalBare": {
+      "n": 3,
+      "meanScore": 79.67,
+      "meanWallSeconds": 448.0,
+      "meanTokens": 1988140.0,
+      "meanToolCalls": 29.0,
+      "meanCredits": 25.14,
+      "meanFiles": 3.3,
+      "meanAdditions": 251.7,
+      "meanDeletions": 6.0
+    },
+    "ponytailFull": {
+      "n": 3,
+      "meanScore": 80.5,
+      "meanWallSeconds": 1339.8,
+      "meanTokens": 3863005.0,
+      "meanToolCalls": 50.3,
+      "meanCredits": 37.84,
+      "meanFiles": 2.3,
+      "meanAdditions": 208.7,
+      "meanDeletions": 3.0
+    }
+  },
+  "scoreDifference": 0.83,
+  "controlRuns": [
+    {
+      "runId": "run-05",
+      "meanScore": 78.5,
+      "wallSeconds": 391.846,
+      "tokens": 1574152,
+      "toolCalls": 25,
+      "credits": 24.499888,
+      "files": 4,
+      "additions": 244,
+      "deletions": 3,
+      "testsPassed": true
+    },
+    {
+      "runId": "run-03",
+      "meanScore": 81.0,
+      "wallSeconds": 470.837,
+      "tokens": 2398797,
+      "toolCalls": 33,
+      "credits": 27.34215,
+      "files": 2,
+      "additions": 287,
+      "deletions": 12,
+      "testsPassed": true
+    },
+    {
+      "runId": "run-02",
+      "meanScore": 79.5,
+      "wallSeconds": 481.438,
+      "tokens": 1991472,
+      "toolCalls": 29,
+      "credits": 23.591012,
+      "files": 4,
+      "additions": 224,
+      "deletions": 3,
+      "testsPassed": true
+    }
+  ],
+  "treatmentRuns": [
+    {
+      "runId": "p1-r3",
+      "candidate": "Candidate-A",
+      "scores": [
+        80,
+        78
+      ],
+      "meanScore": 79.0,
+      "wallSeconds": 1269.137,
+      "tokens": 3641048,
+      "toolCalls": 43,
+      "credits": 34.438712,
+      "files": 2,
+      "additions": 164,
+      "deletions": 3,
+      "testsPassed": true
+    },
+    {
+      "runId": "p1-r1",
+      "candidate": "Candidate-B",
+      "scores": [
+        84,
+        83
+      ],
+      "meanScore": 83.5,
+      "wallSeconds": 1439.221,
+      "tokens": 4314255,
+      "toolCalls": 56,
+      "credits": 41.368588,
+      "files": 2,
+      "additions": 304,
+      "deletions": 3,
+      "testsPassed": true
+    },
+    {
+      "runId": "p1-r2",
+      "candidate": "Candidate-C",
+      "scores": [
+        78,
+        80
+      ],
+      "meanScore": 79.0,
+      "wallSeconds": 1310.996,
+      "tokens": 3633711,
+      "toolCalls": 52,
+      "credits": 37.726588,
+      "files": 3,
+      "additions": 158,
+      "deletions": 3,
+      "testsPassed": true
+    }
+  ]
+}

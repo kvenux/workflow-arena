@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "description": "Editable high-level session annotations; step ranges are 1-based and inclusive.",
+  "annotations": [
+    {
+      "thread_id": "019f91b3-3855-7371-8b6a-21e4839df098",
+      "start_step": 1,
+      "end_step": 14,
+      "kind": "review",
+      "label": "调查/审查：统筹 project item-list 字段筛选功能",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-14"
+      ]
+    },
+    {
+      "thread_id": "019f91b3-3855-7371-8b6a-21e4839df098",
+      "start_step": 15,
+      "end_step": 186,
+      "kind": "verify",
+      "label": "验证：统筹 project item-list 字段筛选功能",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 15-186"
+      ]
+    },
+    {
+      "thread_id": "019f91b3-3855-7371-8b6a-21e4839df098",
+      "start_step": 187,
+      "end_step": 187,
+      "kind": "conclude",
+      "label": "结论：统筹 project item-list 字段筛选功能",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 187-187"
+      ]
+    },
+    {
+      "thread_id": "019f91c4-6b7a-7700-ac6a-37d62bbf7cf1",
+      "start_step": 1,
+      "end_step": 10,
+      "kind": "review",
+      "label": "调查/审查：实现 ProjectFieldsAfter 分页查询",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-10"
+      ]
+    },
+    {
+      "thread_id": "019f91c4-6b7a-7700-ac6a-37d62bbf7cf1",
+      "start_step": 11,
+      "end_step": 25,
+      "kind": "verify",
+      "label": "验证：实现 ProjectFieldsAfter 分页查询",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 11-25"
+      ]
+    },
+    {
+      "thread_id": "019f91c8-8c7f-7a30-8feb-dcfdc4187400",
+      "start_step": 1,
+      "end_step": 3,
+      "kind": "review",
+      "label": "审查：审查 ProjectFieldsAfter 分页语义",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-3"
+      ]
+    },
+    {
+      "thread_id": "019f91c9-c13d-7122-8a21-579873266995",
+      "start_step": 1,
+      "end_step": 7,
+      "kind": "review",
+      "label": "调查/审查：实现字段选择与字段值解析 helpers",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-7"
+      ]
+    },
+    {
+      "thread_id": "019f91c9-c13d-7122-8a21-579873266995",
+      "start_step": 8,
+      "end_step": 20,
+      "kind": "verify",
+      "label": "验证：实现字段选择与字段值解析 helpers",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 8-20"
+      ]
+    },
+    {
+      "thread_id": "019f91cc-b249-70f1-937c-a5739d8198c0",
+      "start_step": 1,
+      "end_step": 2,
+      "kind": "review",
+      "label": "调查/审查：审查字段选择和值解析 helpers",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-2"
+      ]
+    },
+    {
+      "thread_id": "019f91cc-b249-70f1-937c-a5739d8198c0",
+      "start_step": 3,
+      "end_step": 6,
+      "kind": "verify",
+      "label": "验证：审查字段选择和值解析 helpers",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 3-6"
+      ]
+    },
+    {
+      "thread_id": "019f91cd-f6ff-7323-a1c3-72a46c4fd5c3",
+      "start_step": 1,
+      "end_step": 14,
+      "kind": "explore",
+      "label": "探索：把 --field 筛选接入 item-list CLI",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-14"
+      ]
+    },
+    {
+      "thread_id": "019f91cd-f6ff-7323-a1c3-72a46c4fd5c3",
+      "start_step": 15,
+      "end_step": 60,
+      "kind": "implement",
+      "label": "改码：把 --field 筛选接入 item-list CLI",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 15-60"
+      ]
+    },
+    {
+      "thread_id": "019f91cd-f6ff-7323-a1c3-72a46c4fd5c3",
+      "start_step": 61,
+      "end_step": 63,
+      "kind": "review",
+      "label": "复查：把 --field 筛选接入 item-list CLI",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 61-63"
+      ]
+    },
+    {
+      "thread_id": "019f91d5-c13e-7801-91d4-f3798ba0f8e8",
+      "start_step": 1,
+      "end_step": 2,
+      "kind": "review",
+      "label": "调查/审查：审查 item-list CLI 集成",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-2"
+      ]
+    },
+    {
+      "thread_id": "019f91d5-c13e-7801-91d4-f3798ba0f8e8",
+      "start_step": 3,
+      "end_step": 11,
+      "kind": "verify",
+      "label": "验证：审查 item-list CLI 集成",
+      "status": "fail",
+      "source": "auto",
+      "evidence": [
+        "steps 3-11"
+      ]
+    },
+    {
+      "thread_id": "019f91d9-e243-7851-9fdb-e4a89e51a2d5",
+      "start_step": 1,
+      "end_step": 7,
+      "kind": "review",
+      "label": "调查/审查：补齐行为测试并跑质量门禁",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-7"
+      ]
+    },
+    {
+      "thread_id": "019f91d9-e243-7851-9fdb-e4a89e51a2d5",
+      "start_step": 8,
+      "end_step": 19,
+      "kind": "verify",
+      "label": "验证：补齐行为测试并跑质量门禁",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 8-19"
+      ]
+    },
+    {
+      "thread_id": "019f91d9-e243-7851-9fdb-e4a89e51a2d5",
+      "start_step": 20,
+      "end_step": 20,
+      "kind": "conclude",
+      "label": "结论：补齐行为测试并跑质量门禁",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 20-20"
+      ]
+    },
+    {
+      "thread_id": "019f91dd-5588-7e12-9491-f36f87fb3d7d",
+      "start_step": 1,
+      "end_step": 10,
+      "kind": "review",
+      "label": "调查/审查：全量审查字段筛选实现",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-10"
+      ]
+    },
+    {
+      "thread_id": "019f91dd-5588-7e12-9491-f36f87fb3d7d",
+      "start_step": 11,
+      "end_step": 17,
+      "kind": "verify",
+      "label": "验证：全量审查字段筛选实现",
+      "status": "pass",
+      "source": "auto",
+      "evidence": [
+        "steps 11-17"
+      ]
+    },
+    {
+      "thread_id": "019f91df-afd8-74e1-ab41-f00f32ad47ae",
+      "start_step": 1,
+      "end_step": 4,
+      "kind": "review",
+      "label": "调查/审查：修复歧义字段 ID 的非确定排序",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-4"
+      ]
+    },
+    {
+      "thread_id": "019f91df-afd8-74e1-ab41-f00f32ad47ae",
+      "start_step": 5,
+      "end_step": 12,
+      "kind": "verify",
+      "label": "验证：修复歧义字段 ID 的非确定排序",
+      "status": "fail",
+      "source": "auto",
+      "evidence": [
+        "steps 5-12"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "auditedAtUtc": "2026-07-25T00:44:13.2831007Z",
+  "allAdopted": true,
+  "rows": [
+    {
+      "runId": "b-r1",
+      "arm": "B",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "b-r2",
+      "arm": "B",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "b-r3",
+      "arm": "B",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "generatedAtUtc": "2026-07-27T10:29:20.5885559Z",
+  "outcomes": [
+    {
+      "runId": "ppn-l0-r1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "ppn-l0-r2",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "ppn-l0-r3",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "",
+      "ok": false,
+      "error": "MatrixSpec command failed: accept --json; see C:\\Users\\kvenu\\playground\\sdd-exp\\campaigns\\pytest-plugin-entry-points-matrixspec-profiled-no-baseline-v1\\runs\\ppn-s0-r2\\accept-implementation.stdout.txt and C:\\Users\\kvenu\\playground\\sdd-exp\\campaigns\\pytest-plugin-entry-points-matrixspec-profiled-no-baseline-v1\\runs\\ppn-s0-r2\\accept-implementation.stderr.txt"
+    },
+    {
+      "runId": "ppn-s0-r3",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "",
+      "ok": false,
+      "error": "MatrixSpec review remained Changes Required after 4 attempts."
+    }
+  ]
+}

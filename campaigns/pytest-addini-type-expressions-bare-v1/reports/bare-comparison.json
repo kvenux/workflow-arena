@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-25T00:48:54.1248651Z",
+  "design": "fresh-bare-only-three-replicates",
+  "task": "pytest-addini-type-expressions",
+  "summary": {
+    "arm": "B",
+    "tool": "bare",
+    "n": 3,
+    "meanScore": 79.0,
+    "meanWallSeconds": 560.6,
+    "meanTokens": 2989616.0,
+    "meanToolCalls": 36.0,
+    "meanCredits": 34.75,
+    "meanFiles": 5.0,
+    "meanAdditions": 393.0,
+    "meanDeletions": 24.7,
+    "allTestsPassed": true
+  },
+  "runs": [
+    {
+      "runId": "b-r3",
+      "candidate": "Candidate-A",
+      "scores": [
+        78,
+        78
+      ],
+      "meanScore": 78.0,
+      "wallSeconds": 635.011,
+      "tokens": 3731554,
+      "toolCalls": 43,
+      "credits": 40.968975,
+      "files": 6,
+      "additions": 388,
+      "deletions": 27,
+      "testsPassed": true
+    },
+    {
+      "runId": "b-r1",
+      "candidate": "Candidate-B",
+      "scores": [
+        83,
+        80
+      ],
+      "meanScore": 81.5,
+      "wallSeconds": 538.462,
+      "tokens": 2654941,
+      "toolCalls": 34,
+      "credits": 32.039575,
+      "files": 5,
+      "additions": 413,
+      "deletions": 23,
+      "testsPassed": true
+    },
+    {
+      "runId": "b-r2",
+      "candidate": "Candidate-C",
+      "scores": [
+        79,
+        76
+      ],
+      "meanScore": 77.5,
+      "wallSeconds": 508.444,
+      "tokens": 2582352,
+      "toolCalls": 31,
+      "credits": 31.2486,
+      "files": 4,
+      "additions": 378,
+      "deletions": 24,
+      "testsPassed": true
+    }
+  ]
+}

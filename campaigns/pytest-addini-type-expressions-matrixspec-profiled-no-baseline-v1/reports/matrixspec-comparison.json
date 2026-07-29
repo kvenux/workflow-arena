@@ -1,0 +1,350 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-27T10:43:51.5832954Z",
+  "provenance": {
+    "matrixSpec": "fresh-current-run",
+    "operatorCost": "reported-separately-and-excluded-from-arm-cost",
+    "wallClock": "recomputed-from-process-intervals-with-operator-active-time-and-scheduler-gaps-over-300-seconds-reported-and-excluded"
+  },
+  "bareReferences": null,
+  "matrixSpecArms": [
+    {
+      "arm": "L0",
+      "treatment": "light-no-baseline",
+      "n": 3,
+      "profile": "light",
+      "fullBaseline": false,
+      "blindScore": 85.5,
+      "workflowCompleted": 2,
+      "completionRate": 0.6667,
+      "focusedTestsPassed": 0,
+      "activeMinutes": 26.67,
+      "operatorActiveMinutes": 1.85,
+      "wallClockMinutes": 26.74,
+      "totalAdjustedWallClockMinutes": 28.59,
+      "grossWallClockMinutes": 28.59,
+      "schedulerGapMinutes": 0.0,
+      "tokensPerRun": 8994570.0,
+      "toolCallsPerRun": 119.3,
+      "creditsPerRun": 112.54,
+      "operatorTokensPerRun": 276339.0,
+      "operatorToolCallsPerRun": 1.0,
+      "operatorCreditsPerRun": 4.98
+    },
+    {
+      "arm": "S0",
+      "treatment": "standard-no-baseline",
+      "n": 3,
+      "profile": "standard",
+      "fullBaseline": false,
+      "blindScore": 62.0,
+      "workflowCompleted": 2,
+      "completionRate": 0.6667,
+      "focusedTestsPassed": 1,
+      "activeMinutes": 34.46,
+      "operatorActiveMinutes": 2.96,
+      "wallClockMinutes": 34.52,
+      "totalAdjustedWallClockMinutes": 37.48,
+      "grossWallClockMinutes": 37.48,
+      "schedulerGapMinutes": 0.0,
+      "tokensPerRun": 9742417.0,
+      "toolCallsPerRun": 127.0,
+      "creditsPerRun": 127.25,
+      "operatorTokensPerRun": 757883.0,
+      "operatorToolCallsPerRun": 4.7,
+      "operatorCreditsPerRun": 9.64
+    }
+  ],
+  "runs": [
+    {
+      "runId": "pan-l0-r3",
+      "candidate": "Candidate-A",
+      "arm": "L0",
+      "treatment": "light-no-baseline",
+      "profile": "light",
+      "fullBaseline": false,
+      "status": "completed",
+      "judgeScores": [
+        88,
+        85
+      ],
+      "blindScore": 86.5,
+      "activeMinutes": 33.36,
+      "operatorActiveMinutes": 1.93,
+      "wallClockMinutes": 33.5,
+      "totalAdjustedWallClockMinutes": 35.43,
+      "grossWallClockMinutes": 35.43,
+      "schedulerGapMinutes": 0.0,
+      "usage": {
+        "inputTokens": 8396724,
+        "cachedInputTokens": 7668992,
+        "outputTokens": 65685,
+        "reasoningOutputTokens": 24055,
+        "totalTokens": 8462409,
+        "sessions": 18,
+        "toolCalls": 127,
+        "tools": {
+          "exec": 109,
+          "wait": 15,
+          "exec_command": 3
+        }
+      },
+      "credits": 118.05,
+      "operatorUsage": {
+        "inputTokens": 412940,
+        "cachedInputTokens": 367872,
+        "outputTokens": 2030,
+        "reasoningOutputTokens": 1253,
+        "totalTokens": 414970,
+        "sessions": 1,
+        "toolCalls": 3,
+        "tools": {
+          "exec": 3
+        }
+      },
+      "operatorCredits": 5.88,
+      "auditPassed": true,
+      "focusedTestsPassed": false
+    },
+    {
+      "runId": "pan-s0-r1",
+      "candidate": "Candidate-B",
+      "arm": "S0",
+      "treatment": "standard-no-baseline",
+      "profile": "standard",
+      "fullBaseline": false,
+      "status": "completed",
+      "judgeScores": [
+        89,
+        92
+      ],
+      "blindScore": 90.5,
+      "activeMinutes": 43.89,
+      "operatorActiveMinutes": 3.35,
+      "wallClockMinutes": 43.98,
+      "totalAdjustedWallClockMinutes": 47.33,
+      "grossWallClockMinutes": 47.33,
+      "schedulerGapMinutes": 0.0,
+      "usage": {
+        "inputTokens": 10402924,
+        "cachedInputTokens": 9581568,
+        "outputTokens": 86582,
+        "reasoningOutputTokens": 34032,
+        "totalTokens": 10489506,
+        "sessions": 26,
+        "toolCalls": 145,
+        "tools": {
+          "exec": 130,
+          "wait": 13,
+          "exec_command": 2
+        }
+      },
+      "credits": 143.69,
+      "operatorUsage": {
+        "inputTokens": 980604,
+        "cachedInputTokens": 912896,
+        "outputTokens": 3186,
+        "reasoningOutputTokens": 1810,
+        "totalTokens": 983790,
+        "sessions": 1,
+        "toolCalls": 6,
+        "tools": {
+          "exec": 6
+        }
+      },
+      "operatorCredits": 11.13,
+      "auditPassed": true,
+      "focusedTestsPassed": false
+    },
+    {
+      "runId": "pan-s0-r3",
+      "candidate": "Candidate-C",
+      "arm": "S0",
+      "treatment": "standard-no-baseline",
+      "profile": "standard",
+      "fullBaseline": false,
+      "status": "failed",
+      "judgeScores": [
+        8,
+        11
+      ],
+      "blindScore": 9.5,
+      "activeMinutes": 14.58,
+      "operatorActiveMinutes": 3.32,
+      "wallClockMinutes": 14.62,
+      "totalAdjustedWallClockMinutes": 17.93,
+      "grossWallClockMinutes": 17.93,
+      "schedulerGapMinutes": 0.0,
+      "usage": {
+        "inputTokens": 2594976,
+        "cachedInputTokens": 2249216,
+        "outputTokens": 32939,
+        "reasoningOutputTokens": 11831,
+        "totalTokens": 2627915,
+        "sessions": 16,
+        "toolCalls": 45,
+        "tools": {
+          "exec": 45
+        }
+      },
+      "credits": 48.02,
+      "operatorUsage": {
+        "inputTokens": 1005452,
+        "cachedInputTokens": 922112,
+        "outputTokens": 4244,
+        "reasoningOutputTokens": 2943,
+        "totalTokens": 1009696,
+        "sessions": 2,
+        "toolCalls": 8,
+        "tools": {
+          "exec": 8
+        }
+      },
+      "operatorCredits": 12.56,
+      "auditPassed": true,
+      "focusedTestsPassed": true
+    },
+    {
+      "runId": "pan-l0-r2",
+      "candidate": "Candidate-D",
+      "arm": "L0",
+      "treatment": "light-no-baseline",
+      "profile": "light",
+      "fullBaseline": false,
+      "status": "completed",
+      "judgeScores": [
+        93,
+        95
+      ],
+      "blindScore": 94.0,
+      "activeMinutes": 37.42,
+      "operatorActiveMinutes": 1.55,
+      "wallClockMinutes": 37.48,
+      "totalAdjustedWallClockMinutes": 39.03,
+      "grossWallClockMinutes": 39.03,
+      "schedulerGapMinutes": 0.0,
+      "usage": {
+        "inputTokens": 11450530,
+        "cachedInputTokens": 10756352,
+        "outputTokens": 71619,
+        "reasoningOutputTokens": 24244,
+        "totalTokens": 11522149,
+        "sessions": 22,
+        "toolCalls": 139,
+        "tools": {
+          "exec": 125,
+          "wait": 14
+        }
+      },
+      "credits": 137.47,
+      "operatorUsage": {
+        "inputTokens": 204354,
+        "cachedInputTokens": 149504,
+        "outputTokens": 1573,
+        "reasoningOutputTokens": 1254,
+        "totalTokens": 205927,
+        "sessions": 1,
+        "toolCalls": 0,
+        "tools": {}
+      },
+      "operatorCredits": 4.95,
+      "auditPassed": true,
+      "focusedTestsPassed": false
+    },
+    {
+      "runId": "pan-l0-r1",
+      "candidate": "Candidate-E",
+      "arm": "L0",
+      "treatment": "light-no-baseline",
+      "profile": "light",
+      "fullBaseline": false,
+      "status": "failed",
+      "judgeScores": [
+        69,
+        83
+      ],
+      "blindScore": 76.0,
+      "activeMinutes": 9.22,
+      "operatorActiveMinutes": 2.07,
+      "wallClockMinutes": 9.25,
+      "totalAdjustedWallClockMinutes": 11.32,
+      "grossWallClockMinutes": 11.32,
+      "schedulerGapMinutes": 0.0,
+      "usage": {
+        "inputTokens": 6953712,
+        "cachedInputTokens": 6569472,
+        "outputTokens": 45439,
+        "reasoningOutputTokens": 16204,
+        "totalTokens": 6999151,
+        "sessions": 13,
+        "toolCalls": 92,
+        "tools": {
+          "exec": 79,
+          "wait": 13
+        }
+      },
+      "credits": 82.11,
+      "operatorUsage": {
+        "inputTokens": 205060,
+        "cachedInputTokens": 175360,
+        "outputTokens": 3059,
+        "reasoningOutputTokens": 2721,
+        "totalTokens": 208119,
+        "sessions": 1,
+        "toolCalls": 0,
+        "tools": {}
+      },
+      "operatorCredits": 4.1,
+      "auditPassed": true,
+      "focusedTestsPassed": false
+    },
+    {
+      "runId": "pan-s0-r2",
+      "candidate": "Candidate-F",
+      "arm": "S0",
+      "treatment": "standard-no-baseline",
+      "profile": "standard",
+      "fullBaseline": false,
+      "status": "completed",
+      "judgeScores": [
+        86,
+        86
+      ],
+      "blindScore": 86.0,
+      "activeMinutes": 44.91,
+      "operatorActiveMinutes": 2.22,
+      "wallClockMinutes": 44.97,
+      "totalAdjustedWallClockMinutes": 47.18,
+      "grossWallClockMinutes": 47.18,
+      "schedulerGapMinutes": 0.0,
+      "usage": {
+        "inputTokens": 16018698,
+        "cachedInputTokens": 15027712,
+        "outputTokens": 91133,
+        "reasoningOutputTokens": 33140,
+        "totalTokens": 16109831,
+        "sessions": 25,
+        "toolCalls": 191,
+        "tools": {
+          "exec": 176,
+          "wait": 15
+        }
+      },
+      "credits": 190.03,
+      "operatorUsage": {
+        "inputTokens": 277318,
+        "cachedInputTokens": 234240,
+        "outputTokens": 2845,
+        "reasoningOutputTokens": 2411,
+        "totalTokens": 280163,
+        "sessions": 1,
+        "toolCalls": 0,
+        "tools": {}
+      },
+      "operatorCredits": 5.22,
+      "auditPassed": true,
+      "focusedTestsPassed": false
+    }
+  ],
+  "effects": {}
+}

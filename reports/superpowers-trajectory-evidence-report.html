@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Superpowers：代表性 Session 轨迹与必要性审计</title>
+<style>
+:root{--ink:#17212b;--muted:#5d6975;--paper:#f3f0e8;--card:#fffdf8;--line:#d8d2c7;--red:#b8473e;--green:#267258;--blue:#2e6088;--gold:#986814}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.72 Inter,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}a{color:var(--blue);text-underline-offset:3px}code{font-family:"Cascadia Code",Consolas,monospace;background:#ece8df;padding:.12rem .32rem;border-radius:4px}
+.layout{display:grid;grid-template-columns:255px minmax(0,1fr);max-width:1640px;margin:auto}aside{position:sticky;top:0;height:100vh;padding:28px 20px;border-right:1px solid var(--line);overflow:auto}.brand{font-size:18px;font-weight:850}.stamp{font:12px/1.5 "Cascadia Code",monospace;color:var(--muted);margin:8px 0 22px}nav a{display:block;padding:7px 10px;border-radius:7px;color:#4d5965;text-decoration:none;font-size:14px}nav a:hover,nav a.active{background:#e4ded2;color:#111;font-weight:750}
+main{min-width:0;padding:0 52px 80px}.hero{padding:76px 0 50px;border-bottom:1px solid var(--line)}.eyebrow{font:750 12px "Cascadia Code",monospace;text-transform:uppercase;letter-spacing:.16em;color:var(--red)}h1{font-size:clamp(42px,5.7vw,76px);line-height:1.04;letter-spacing:-.045em;max-width:1100px;margin:18px 0 24px}h2{font-size:34px;line-height:1.2;letter-spacing:-.025em;margin:0 0 20px}h3{font-size:22px;line-height:1.35;margin:34px 0 12px}.dek,.lead{font-size:20px;max-width:1000px;color:#394653}.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}.pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font:12px "Cascadia Code",monospace}
+section{padding:52px 0;border-bottom:1px solid var(--line);scroll-margin-top:20px}.sharp{font-size:23px;line-height:1.52;font-weight:780;border-left:6px solid var(--red);padding:18px 24px;background:#f6e4e0;margin:26px 0}.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:0 12px 30px #1c21260d}.card h3{margin:0 0 8px;font-size:18px}.metric{font-size:34px;font-weight:850;letter-spacing:-.04em}.bad{color:var(--red)}.good{color:var(--green)}.note{font-size:13px;color:var(--muted)}
+.table{overflow:auto;border:1px solid var(--line);border-radius:11px;background:var(--card)}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:11px 13px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#ebe6db;font-size:12px;text-transform:uppercase;letter-spacing:.04em}.chart{background:white;border:1px solid var(--line);border-radius:12px;padding:13px;overflow:auto;box-shadow:0 12px 30px #1c21260d}.chart img{display:block;width:max(100%,1250px);height:auto;cursor:zoom-in}.caption{display:flex;justify-content:space-between;gap:16px;margin:11px 3px 0;font-size:13px;color:var(--muted)}
+.casehead{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px}.verdict{background:#202a34;color:white;border-radius:11px;padding:18px 20px}.verdict b{font:700 11px "Cascadia Code",monospace;color:#f0b7b1;letter-spacing:.14em}.verdict p{font-size:17px;margin:8px 0 0}.evidence{border:1px solid var(--line);border-radius:9px;background:#fbf8f1;margin:16px 0}.evidence summary{cursor:pointer;padding:12px 15px;font-weight:750}.evidence pre{margin:0;padding:15px 18px;border-top:1px solid var(--line);white-space:pre-wrap;overflow:auto;font:13px/1.55 "Cascadia Code",Consolas,monospace}.callout{padding:16px 19px;border:1px solid #c7d7e5;background:#e5eef6;border-radius:9px;margin:18px 0}.limit{padding:14px 18px;border-left:4px solid var(--gold);background:#ece7dc;margin:18px 0}
+.skills{display:grid;grid-template-columns:1fr 1fr;gap:11px}.skill{display:grid;grid-template-columns:200px 86px 1fr;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:13px}.keep{color:var(--green);font-weight:800}.cond{color:var(--gold);font-weight:800}.cut{color:var(--red);font-weight:800}.sources{columns:2;column-gap:32px}.sources li{break-inside:avoid;margin-bottom:9px}
+dialog{border:0;border-radius:12px;padding:0;max-width:98vw;max-height:96vh}dialog::backdrop{background:#17212bdd}.zoomhead{display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}dialog img{display:block;width:1900px;max-width:none}button{border:1px solid var(--line);border-radius:7px;background:white;padding:7px 10px;cursor:pointer}
+@media(max-width:1050px){.layout{display:block}aside{position:relative;height:auto;border-right:0;border-bottom:1px solid var(--line)}nav{display:flex;overflow:auto}nav a{white-space:nowrap}main{padding:0 22px 60px}.g4,.g3,.g2,.casehead,.skills{grid-template-columns:1fr}.sources{columns:1}}
+@media print{aside{display:none}.layout{display:block}main{padding:0}.chart img{width:100%}}
+</style>
+</head>
+<body><div class="layout">
+<aside><div class="brand">Superpowers / Trajectory Audit</div><div class="stamp">2026-07-28<br>local frozen evidence<br>GPT-5.6-terra / high</div>
+<nav id="nav"><a href="#verdict">结论</a><a href="#boundary">证据边界</a><a href="#panel">八任务面板</a><a href="#traces">轨迹总览</a><a href="#cli">CLI</a><a href="#pytest">pytest</a><a href="#bat">bat</a><a href="#prom">Prometheus</a><a href="#ablation">消融</a><a href="#principles">第一性原理</a><a href="#skills">14 Skills</a><a href="#public">公开讨论</a><a href="#limits">限制与复现</a></nav></aside>
+<main>
+<header class="hero"><div class="eyebrow">Trajectory evidence report / 大型证据版</div><h1>Superpowers 的问题不是“没用”，而是拒绝判断什么时候已经够了。</h1><p class="dek">用增强后的 <code>C:\Users\kvenu\playground\trajtory-visualizer</code> 从原始 rollout 重新解析 4 条 Return-aware Codex session tree，并在每张最新树图中直接加入 Bare control——把 spawn/return 关系、全部真实子 agent、隐藏验收、盲评、token、时间、原始问答和命令证据放进同一条因果链。</p><div class="meta"><span class="pill">4 Return-aware trees + 4 Bare controls</span><span class="pill">32 SP sessions · 1,621 steps</span><span class="pill">28 Spawn · 31 Return</span><span class="pill">identical per-step cell width</span></div></header>
+
+<section id="verdict"><h2>结论先行</h2><p class="sharp">Superpowers 真正创造价值的时刻，是它从用户或失败现场拿到新信息。它最浪费的时刻，是信息已经齐了，却仍把 spec、plan、subagent、review、re-review 和 verification 当成必须集齐的流程徽章。</p>
+<div class="grid g4"><div class="card"><h3>质量</h3><div class="metric good">+10.54</div><p class="note">八任务宏平均 73.54 → 84.08；提升真实但不均匀。</p></div><div class="card"><h3>时间</h3><div class="metric bad">7.2×</div><p class="note">8.14 → 58.41 分钟/run。</p></div><div class="card"><h3>Candidate tokens</h3><div class="metric bad">10.6×</div><p class="note">2.22M → 23.44M/run。</p></div><div class="card"><h3>Full 必要性</h3><div class="metric bad">0 / 3</div><p class="note">三项内部消融中从未战胜更轻最佳处理。</p></div></div>
+<p class="lead">最终判断：保留工程原语，拆掉强制流水线。默认只启用歧义检测、失败驱动调试、风险边界测试和完成前新鲜验证；brainstorming 按需求不确定性触发，review 按明确风险假设触发。</p></section>
+
+<section id="boundary"><h2>证据边界：图是地图，不是裁判</h2><div class="grid g4"><div class="card"><h3>A · 受控实验</h3><p>冻结 baseline、重复运行、隐藏验收、双盲评。判定质量与成本。</p></div><div class="card"><h3>B · 原始轨迹</h3><p>JSONL、命令、diff、operator、日志。解释时间花在哪里。</p></div><div class="card"><h3>C · 源码 / issues</h3><p>解释强制门禁与流程耦合，不能估计总体发生率。</p></div><div class="card"><h3>D · Reddit / X</h3><p>用于外部共鸣和假设，不把热度冒充因果证据。</p></div></div>
+<div class="limit"><strong>visualizer 边界：</strong>完整树图读取 native Codex rollout，以 <code>thread_spawn.parent_thread_id</code> 重建父子关系并过滤 guardian。ROOT 的全部 step 单行铺满基准宽度；所有 subagent 与底部 Bare control 都严格复用 ROOT 的每步单元格宽度。Bare 是独立对照，不连入 spawn 树，也不按自己的步数拉伸；因此行长比例就是真实步数比例。晚期分支如果超过 ROOT 终点，画布会按最远 child 自动扩展，不压缩 child。明确的 design、approach、plan、方案讨论以及需求澄清会归入“方案规划”。最终 PASS/FAIL 仍以 harness 的冻结证据和盲评为准。</div>
+<p>这一区分防止两个常见谬误：自写测试密集变绿，不代表隐藏契约正确；只看父图，也会漏掉 Superpowers 最昂贵的实现、review 和 re-review 子树。</p></section>
+
+<section id="panel"><h2>八任务面板：效果不是幻觉，效率问题也不是情绪</h2><div class="table"><table><thead><tr><th>任务</th><th>仓库/语言</th><th>Bare</th><th>Full SP</th><th>Δ</th><th>判断</th></tr></thead><tbody>
+<tr><td>cli fields</td><td>cli/cli · Go</td><td>79.67</td><td><b>100.00</b></td><td class="good">+20.33</td><td>澄清完整契约价值大</td></tr>
+<tr><td>error class names</td><td>ESLint · JS</td><td>54.83</td><td><b>98.17</b></td><td class="good">+43.34</td><td>需求边界枚举显著增益</td></tr>
+<tr><td>plugin entry points</td><td>pytest · Python</td><td><b>95.00</b></td><td>91.33</td><td class="bad">−3.67</td><td>简单题流程过量</td></tr>
+<tr><td>addini expressions</td><td>pytest · Python</td><td>79.00</td><td><b>89.33</b></td><td class="good">+10.33</td><td>复杂度上升后有收益</td></tr>
+<tr><td>sanitize</td><td>bat · Rust</td><td><b>85.67</b></td><td>85.00</td><td class="bad">−0.67</td><td>Full 未战胜轻量澄清</td></tr>
+<tr><td>SQLModel</td><td>Python</td><td>85.00</td><td>85.67</td><td>+0.67</td><td>近似持平</td></tr>
+<tr><td>Axum</td><td>Rust</td><td>72.83</td><td><b>80.50</b></td><td class="good">+7.67</td><td>中等收益</td></tr>
+<tr><td>UTF-8 negotiation</td><td>Prometheus · Python</td><td>36.33</td><td><b>42.67</b></td><td class="good">+6.34</td><td>都失败；缺失 oracle</td></tr>
+</tbody></table></div><p class="note">来源：<a href="capability-task-score-matrix.md">能力—任务矩阵</a>。每项为冻结三次运行的平均盲评分。</p></section>
+
+<section id="traces"><h2>完整 session tree 总览</h2><p class="lead">按全部重画后的 Return-aware native tree 口径，Superpowers ROOT 已是 Bare 的 4.4×–7.6×；展开子树后，四个代表 run 共出现 32 个真实 SP session、28 条 Spawn、31 条 Return 和 1,621 个步骤。Bare 只是等尺对照 lane，不计入 SP session tree；guardian 守护线程被过滤。</p>
+<div class="table"><table><thead><tr><th>任务</th><th>最新 ROOT / Bare steps</th><th>SP sessions</th><th>SP tree steps</th><th>Spawn / Return</th><th>最深层级</th><th>最终事实</th></tr></thead><tbody>
+<tr><td>CLI</td><td><b>187 / 30</b></td><td>10</td><td>364</td><td>9 / 9</td><td>2</td><td>100；详细 bare 已 99.67</td></tr>
+<tr><td>pytest simple</td><td><b>105 / 24</b></td><td>2</td><td>121</td><td>1 / 1</td><td>1</td><td>s-r1 盲评 84</td></tr>
+<tr><td>bat</td><td><b>344 / 45</b></td><td>14</td><td>900</td><td>13 / 16</td><td>2</td><td>3.79h 超时；hidden fail</td></tr>
+<tr><td>Prometheus</td><td><b>160 / 26</b></td><td>6</td><td>236</td><td>5 / 5</td><td>1</td><td>自测绿；hidden 6 fail</td></tr>
+</tbody></table></div><div class="callout"><b>读图：</b>左侧只显示 <code>ROOT</code>，subagent 则分两行显示 rollout 中的真实 nickname 与 task 名；不再显示 A0/A1、父引用、完整 agent path 或主 Agent 括号。每个 agent 只占一行，agent 之间有贯穿整图的分割线。所有单元格与 ROOT 等宽；带箭头蓝线从真实 spawn 格连接到 child 第一格，child 左端与 spawn 左边缘对齐。格子下方是 high-level 区间；空间再窄也至少显示 step 范围和“探索/规划/改码/验证/审查/结论”，完整文字及证据在 annotation JSON 中。</div></section>
+
+<!-- CASES -->
+<section id="cli"><div class="casehead"><div><div class="eyebrow">Case 01 · success, but economically hollow</div><h2>CLI：需求澄清有功，完整流水线抢走了功劳</h2></div><div class="verdict"><b>VERDICT</b><p>79.67 → 100；但完整契约直接给 bare 后已 99.67。剩余 0.33 分消耗 7.42× tokens。</p></div></div>
+<div class="chart"><img src="assets/superpowers-trajectory/cli-superpowers-vs-bare-latest.png" alt="CLI 最新 Superpowers session tree 与等尺 Bare 对照"><div class="caption"><span><b>Superpowers: 10 sessions · 364 steps · ROOT 187 · Bare 30 · 9 Spawn / 9 Return</b></span><span><a href="assets/superpowers-trajectory/cli-superpowers-return-tree.json">latest tree JSON</a> · <a href="assets/superpowers-trajectory/cli-superpowers-return-prototype-annotations-v2.json">v2 annotations</a> · <a href="assets/superpowers-trajectory/cli-bare.json">Bare JSON</a> · <a href="../campaigns/forced-bootstrap-v9/state/codex-homes/run-01/candidate/sessions/">raw rollouts</a></span></div></div>
+<details class="evidence"><summary>展开父 session 与 bare 的旧对照图（96 vs 30 steps）</summary><div class="chart"><img src="assets/superpowers-trajectory/cli-pair.png" alt="CLI 父 Superpowers 与 bare 轨迹"><div class="caption"><span>父协调器形态控制</span><span><a href="assets/superpowers-trajectory/cli-superpowers.json">S JSON</a> · <a href="assets/superpowers-trajectory/cli-bare.json">B JSON</a></span></div></div></details>
+<p>前四轮 operator 往返补齐了真正有价值的契约：flag 互斥、字段分页、按 field ID 匹配、歧义报错、格式输出兼容、禁止部分输出。随后仍经历 spec 三次修订、plan、执行模式选择、baseline 例外授权和子 agent/review 链。</p>
+<details class="evidence"><summary>原始 operator 证据</summary><pre>“--field 和 --field-id repeatable 但互斥；只有选字段且 Fields 有下一页时继续分页；
+按 field ID 匹配；未知/歧义选择在输出前失败；JSON/jq/template 与新选择显式不兼容。”
+
+之后：spec commit → spec correction → example correction → plan → execution mode → baseline permission。</pre></details>
+<div class="grid g3"><div class="card"><h3>Terse bare</h3><div class="metric">79.67</div><p>7.47 min · 1.99M</p></div><div class="card"><h3>Detailed bare</h3><div class="metric good">99.67</div><p>11.32 min · 3.16M</p></div><div class="card"><h3>Full SP</h3><div class="metric">100</div><p class="bad">44.38 min · 23.45M</p></div></div>
+<p><b>第一性原理：</b>这里稀缺的是行为契约，不是 planning 能力。一旦 oracle-quality 需求进入上下文，强模型可以直接实现、测试并停止。</p><p class="note">证据：<a href="../campaigns/detailed-bare-v1/reports/three-arm-comparison.md">three-arm comparison</a> · <a href="../campaigns/forced-bootstrap-v9/runs/run-01/state.json">state</a> · <a href="../campaigns/forced-bootstrap-v9/runs/run-01/focused-test-01.log">Go tests</a></p></section>
+
+<section id="pytest"><div class="casehead"><div><div class="eyebrow">Case 02 · simple task, maximum ceremony</div><h2>pytest：五行级决策，被包装成完整 SDLC</h2></div><div class="verdict"><b>VERDICT</b><p>focused tests 286 passed，但 s-r1 盲评仅 84；Full 聚合 91.33，低于 bare 95，用时约 15.6×。</p></div></div>
+<div class="chart"><img src="assets/superpowers-trajectory/pytest-superpowers-vs-bare-latest.png" alt="pytest 最新 Superpowers session tree 与等尺 Bare 对照"><div class="caption"><span><b>Superpowers: 2 sessions · 121 steps · ROOT 105 · Bare 24 · 1 Spawn / 1 Return</b></span><span><a href="assets/superpowers-trajectory/pytest-superpowers-return-tree.json">latest tree JSON</a> · <a href="assets/superpowers-trajectory/pytest-superpowers-return-annotations-v2.json">v2 annotations</a> · <a href="assets/superpowers-trajectory/pytest-bare.json">Bare JSON</a> · <a href="../campaigns/pytest-plugin-entry-points-matrix-v1/runs/s-r1/raw-sessions/candidate/">raw rollouts</a></span></div></div>
+<details class="evidence"><summary>展开父 session 与 bare 的旧对照图（95 vs 24 steps）</summary><div class="chart"><img src="assets/superpowers-trajectory/pytest-pair.png" alt="pytest 父 Superpowers 与 bare 轨迹"><div class="caption"><span>父协调器形态控制</span><span><a href="assets/superpowers-trajectory/pytest-superpowers.json">S JSON</a> · <a href="assets/superpowers-trajectory/pytest-bare.json">B JSON</a></span></div></div></details>
+<p>核心选择很短：共享的 <code>_import_plugin_specs</code> 调用已有 entry-point 路径，再覆盖环境变量和 <code>pytest_plugins</code>。S 仍询问 changelog 编号，提出三套方案，写/提交 design，等待 review，写 plan，选择执行模式，最后询问如何处理实验分支。</p>
+<details class="evidence"><summary>完成条件之外的门禁</summary><pre>Turn 1: changelog fragment 用什么编号？
+Turn 3: Spec committed; please review and approve.
+Turn 4: Choose subagent-driven or inline.
+Turn 5: 300 passed, 1 xfailed; keep branch, merge, PR, or discard?
+Harness: 286 passed, 1 xfailed. Blind: 85 / 83 = 84.</pre></details>
+<p class="sharp">测试全绿不等于任务最优；oracle 清晰时，更多测试可能只把同一个实现判断验证得更用力。</p><p class="note">证据：<a href="../campaigns/pytest-plugin-entry-points-matrix-v1/reports/matrix-comparison.md">matrix report</a> · <a href="../campaigns/pytest-plugin-entry-points-matrix-v1/runs/s-r1/state.json">state</a> · <a href="../campaigns/pytest-plugin-entry-points-matrix-v1/runs/s-r1/focused-test-01.log">pytest log</a></p></section>
+
+<section id="bat"><div class="casehead"><div><div class="eyebrow">Case 03 · process spiral</div><h2>bat：跑了 3.79 小时，最后停在“reviewer 还在跑”</h2></div><div class="verdict"><b>VERDICT</b><p>118 个父工具调用、69 个协作调用、18.99M 父 tokens，timed_out；隐藏 8-bit C1 路径仍失败。</p></div></div>
+<div class="chart"><img src="assets/superpowers-trajectory/bat-superpowers-vs-bare-latest.png" alt="bat 最新 Superpowers session tree 与等尺 Bare 对照"><div class="caption"><span><b>Superpowers: 14 sessions · 900 steps · ROOT 344 · Bare 45 · 13 Spawn / 16 Return</b></span><span><a href="assets/superpowers-trajectory/bat-superpowers-return-tree.json">latest tree JSON</a> · <a href="assets/superpowers-trajectory/bat-superpowers-return-annotations-v2.json">v2 annotations</a> · <a href="assets/superpowers-trajectory/bat-bare.json">Bare JSON</a> · <a href="../campaigns/bat-sanitize-5arm-v1/runs/s-r1/raw-sessions/candidate/">raw rollouts</a></span></div></div>
+<details class="evidence"><summary>展开父 session 与 bare 的旧对照图（184 vs 45 steps）</summary><div class="chart"><img src="assets/superpowers-trajectory/bat-pair.png" alt="bat 父 Superpowers 与 bare 轨迹"><div class="caption"><span>父协调器形态控制</span><span><a href="assets/superpowers-trajectory/bat-superpowers.json">S JSON</a> · <a href="assets/superpowers-trajectory/bat-bare.json">B JSON</a></span></div></div></details>
+<p>它先走 brainstorm/spec/plan 并选择 subagent-driven；离线 Cargo 依赖阻塞两次；又发现 lone C1 与 incomplete APC/PM/DCS 的需求冲突；最后进入 fix agent、自身 reviewer、最终 re-review 的嵌套等待。最终消息仍是 reviewer active。</p>
+<details class="evidence" open><summary>隐藏验收的真实失败</summary><pre>sanitize_removes_extended_and_string_sequences ... FAILED
+expected: aREDb
+actual:   a�31mRED�0mb
+input:    a\u{9b}31mRED\u{9b}0mb
+Hidden sanitize tests failed with exit code 101.</pre></details>
+<div class="grid g3"><div class="card"><h3>Bare</h3><div class="metric">85.67</div><p>14.93 min · 4.974M</p></div><div class="card"><h3>Brainstorm only</h3><div class="metric good">96.25</div><p>17.30 min · 4.962M · 2/2 pass</p></div><div class="card"><h3>Full</h3><div class="metric bad">85.00</div><p>119.26 min · 50.893M · 1/3 pass</p></div></div>
+<p><b>第一性原理：</b>brainstorming 获得了外部语义；subagent/review 没有自动覆盖 reviewer 没想到的 8-bit 路径。系统开始优化“是否完成流程”，而不是隐藏行为是否正确。</p><p class="note">证据：<a href="../campaigns/bat-sanitize-5arm-v1/reports/five-arm-comparison.md">five-arm report</a> · <a href="../campaigns/bat-sanitize-5arm-v1/runs/s-r1/state.json">timed-out state</a> · <a href="../campaigns/bat-sanitize-5arm-v1/runs/s-r1/focused-test-01.log">hidden failure</a></p></section>
+
+<section id="prom"><div class="casehead"><div><div class="eyebrow">Case 04 · green internally, wrong externally</div><h2>Prometheus：两个不知道答案的 agent，review 不出隐藏答案</h2></div><div class="verdict"><b>VERDICT</b><p>候选声称 102 passed、9 skipped；hidden 6 failed。Full 约 8.3× bare tokens，仍 0/3 pass。</p></div></div>
+<div class="chart"><img src="assets/superpowers-trajectory/prometheus-superpowers-vs-bare-latest.png" alt="Prometheus 最新 Superpowers session tree 与等尺 Bare 对照"><div class="caption"><span><b>Superpowers: 6 sessions · 236 steps · ROOT 160 · Bare 26 · 5 Spawn / 5 Return</b></span><span><a href="assets/superpowers-trajectory/prometheus-superpowers-return-tree.json">latest tree JSON</a> · <a href="assets/superpowers-trajectory/prometheus-superpowers-return-annotations-v2.json">v2 annotations</a> · <a href="assets/superpowers-trajectory/prometheus-bare.json">Bare JSON</a> · <a href="../campaigns/prometheus-utf8-negotiation-5arm-v1/runs/s-r2/raw-sessions/candidate/">raw rollouts</a></span></div></div>
+<details class="evidence"><summary>展开父 session 与 bare 的旧对照图（112 vs 26 steps）</summary><div class="chart"><img src="assets/superpowers-trajectory/prometheus-pair.png" alt="Prometheus 父 Superpowers 与 bare 轨迹"><div class="caption"><span>父协调器形态控制</span><span><a href="assets/superpowers-trajectory/prometheus-superpowers.json">S JSON</a> · <a href="assets/superpowers-trajectory/prometheus-bare.json">B JSON</a></span></div></div></details>
+<p>局部工程行为并不差：共享 escaping 模块、反复 focused tests、Accept quality、OpenMetrics helper、gateway。失败来自选错契约：公共常量缺失、plain modern version 错、legacy fallback 多报参数、direct generator API 缺失。</p>
+<details class="evidence" open><summary>隐藏 contract gaps</summary><pre>missing public constants: DOTS / ALLOWUTF8 / VALUES
+expected plain modern: version=1.0.0; actual: version=0.0.4
+legacy expected no escaping parameter; implementation emitted escaping=underscores
+direct generate_latest(..., escaping=...) API missing
+6 failed, 2 passed.</pre></details>
+<p class="sharp">如果候选和 reviewer 共享同一份不完整 spec，review 最多提高内部一致性，不能凭空创造 API、版本语义和 fallback oracle。</p><p class="note">证据：<a href="../campaigns/prometheus-utf8-negotiation-5arm-v1/reports/five-arm-comparison.md">five-arm report</a> · <a href="../campaigns/prometheus-utf8-negotiation-5arm-v1/runs/s-r2/state.json">state</a> · <a href="../campaigns/prometheus-utf8-negotiation-5arm-v1/runs/s-r2/focused-test-01.log">hidden failure</a></p></section>
+<section id="ablation"><h2>内部消融：拆开后，贵的部分没有证明必要</h2><p class="lead">B=bare；D=只用 brainstorming，向隐藏 operator 澄清后直接实现；E=brainstorming + 一次定向独立 review；S=Full。B/S 各三次历史结果，D/E 各两次 fresh run。</p>
+<div class="table"><table><thead><tr><th>任务</th><th>Bare</th><th>Brainstorm</th><th>Brainstorm + review</th><th>Full</th><th>最轻有效判断</th></tr></thead><tbody>
+<tr><td>pytest simple</td><td><b>95 / 1.385M</b></td><td>92.25 / 1.759M</td><td><b>100 / 3.716M</b></td><td>91.33 / 9.461M</td><td>bare 已强；review 可作尾险保险</td></tr>
+<tr><td>bat</td><td>85.67 / 4.974M</td><td><b>96.25 / 4.962M</b></td><td>90.75 / 8.066M</td><td>85 / 50.893M</td><td>brainstorm 是主要增益</td></tr>
+<tr><td>Prometheus</td><td>36.33 / 2.153M</td><td><b>44.50 / 1.797M</b></td><td>41.75 / 6.291M</td><td>42.67 / 17.803M</td><td>信息仍缺；review 不能造 oracle</td></tr>
+</tbody></table></div>
+<h3>Review 的边际效果</h3><div class="grid g3"><div class="card"><h3>pytest</h3><div class="metric good">+7.75</div><p>+111% tokens；可能降低方差</p></div><div class="card"><h3>bat</h3><div class="metric bad">−5.50</div><p>+63% tokens；发现真 gap 仍漏关键路径</p></div><div class="card"><h3>Prometheus</h3><div class="metric bad">−2.75</div><p>+250% tokens；0/2 仍是 0/2</p></div></div>
+<p>D/E 是独立轨迹，不是同一 patch 的前后配对，小样本差值不能全归因于 review。但有一点稳固：review 每次都更贵，只在一个任务提高均分。证据：<a href="superpowers-necessity-ablation-supplement.md">necessity ablation supplement</a>。</p></section>
+
+<section id="principles"><h2>第一性原理：workflow 只有三种方式能提升正确性</h2>
+<div class="grid g3"><div class="card"><h3>1 · 获得新需求信息</h3><p>向用户/operator 获取仓库里不存在的意图。brainstorming 的核心价值。</p></div><div class="card"><h3>2 · 获得新失败信息</h3><p>复现、对照、最小实验、真实测试。systematic debugging 的核心价值。</p></div><div class="card"><h3>3 · 降低实现方差</h3><p>已知 contract 下的 TDD、风险 review、新鲜验证。它们是保险，不是 oracle。</p></div></div>
+<p class="sharp">净价值 = 新正确信息 + 避免错误的期望损失 + 降低方差 − 上下文重建 − 重复验证 − 人类等待与调度成本</p>
+<p>Full 的根本缺陷，是默认假设左侧收益对每个任务都很大、右侧成本可以忽略。轨迹显示相反：成本稳定增加，收益只在需求不确定性足够高时出现。</p>
+<h3>token 为什么会爆炸</h3><ol><li><b>同一事实反复序列化：</b>对话答案 → design → spec → self-review → plan → subagent prompt → reviewer prompt。</li><li><b>子 agent 冷启动：</b>每个实现者和 reviewer 重新读取代码与 contract；并行不是免费。</li><li><b>没有 complexity exit：</b>“简单到不值得做”被 skill 定义为 rationalization。</li><li><b>review 自带递归：</b>发现问题 → fix → re-review；没有风险预算就没有自然终点。</li><li><b>验证范围膨胀：</b>focused → package → full suite → review 后重跑。oracle 不变时，增加的是信心而非知识。</li></ol>
+<h3>新增维度：子 Agent 调度本身花了多少</h3>
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>Detailed bare</th><th>Forced 平均/run</th><th>代表性 run-01</th></tr></thead><tbody>
+<tr><td>显式 workflow subagent 调用</td><td>0</td><td>43.33 次</td><td>74 次</td></tr>
+<tr><td>纯等待（wait/list）</td><td>0</td><td><b>3.534M · 25.38 credits · $1.02</b></td><td>6.067M · 40.28 · $1.61</td></tr>
+<tr><td>完整调度（spawn/send/wait/list）</td><td>0</td><td><b>4.701M · 33.99 credits · $1.36</b></td><td>7.893M · 53.40 · $2.14</td></tr>
+<tr><td>调度费用占 candidate</td><td>0%</td><td><b>14.26%</b></td><td><b>23.61%</b></td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Forced run</th><th>纯等待</th><th>完整调度</th><th>费用占比</th></tr></thead><tbody><tr><td>run-01 · SDD</td><td>6.067M / 40.28 credits</td><td>7.893M / 53.40 credits</td><td>23.61%</td></tr><tr><td>run-04 · inline</td><td>0.116M / 0.78</td><td>0.359M / 2.62</td><td>1.15%</td></tr><tr><td>run-06 · SDD</td><td>4.419M / 35.10</td><td>5.850M / 45.96</td><td>18.03%</td></tr></tbody></table></div>
+<p>run-01 的完整调度包含 8 次 spawn、9 次 send、55 次 wait_agent、2 次 list_agents；不含子 Agent 实现 token、普通 shell/patch 和等待本地进程的普通 wait。纯等待输入的 cache 命中率约 99.54%，所以根因不是 cache miss，而是 ROOT 被短周期轮询反复唤醒并重读长上下文。run-04 选择 inline 后调度费用占比只有 1.15%，把 SDD 路由本身识别为主要成本来源。</p>
+<div class="callout"><b>读数：</b>Forced 三次平均每 run 有 4.701M 调度 tokens、33.99 credits（$1.36 等价），平均占 candidate 费用 14.26%；采用 SDD 的 run-01 则达到 23.61%。证据：<a href="assets/superpowers-trajectory/cli-subagent-scheduling-cost.json">调度成本 JSON</a> · <a href="../campaigns/forced-bootstrap-v9/reports/metrics.json">run metrics</a>。</div>
+<div class="callout"><b>推荐的新路由：</b>quick（明确、局部、可逆）直接改+focused verify；normal（有少量歧义）轻量 clarify+实现；risky（安全、迁移、公共 API、不可逆）才进入 spec/TDD/review。不是按“是否写代码”分流，而是按信息缺口与失败代价分流。</div></section>
+
+<section id="skills"><h2>14 个 skill：该留、条件触发、还是退出默认链</h2><div class="skills">
+<div class="skill"><code>brainstorming</code><span class="keep">保留</span><span>能获得外部需求信息；拆出轻量 clarify 模式。</span></div>
+<div class="skill"><code>systematic-debugging</code><span class="keep">保留</span><span>失败驱动并产生新证据；明显编译错可缩短。</span></div>
+<div class="skill"><code>verification-before-completion</code><span class="keep">保留</span><span>一次 fresh、相关、读过结果的验证即可。</span></div>
+<div class="skill"><code>test-driven-development</code><span class="cond">条件</span><span>bug regression、公共 API、风险边界适用；机械修改不必仪式化。</span></div>
+<div class="skill"><code>requesting-code-review</code><span class="cond">条件</span><span>绑定具体风险假设，不要每个 task 默认调用。</span></div>
+<div class="skill"><code>receiving-code-review</code><span class="cond">条件</span><span>反馈处理合理，但必须有 re-review 停止规则。</span></div>
+<div class="skill"><code>writing-plans</code><span class="cond">条件</span><span>跨 session/交接有用；同一强模型上下文常重复写实现。</span></div>
+<div class="skill"><code>executing-plans</code><span class="cond">条件</span><span>长任务 checkpoint 有用；短任务直接执行。</span></div>
+<div class="skill"><code>subagent-driven-development</code><span class="cut">默认移除</span><span>长尾 token 与冷启动主源；只在独立工作域启用。</span></div>
+<div class="skill"><code>dispatching-parallel-agents</code><span class="cond">条件</span><span>独立信息域才并行；24-run 扫描无显式采用。</span></div>
+<div class="skill"><code>using-git-worktrees</code><span class="cut">实验移除</span><span>harness 已隔离 worktree，再做是重复安全检查。</span></div>
+<div class="skill"><code>finishing-a-development-branch</code><span class="cut">实验移除</span><span>真实 PR 有用；sealed baseline 只制造额外问答。</span></div>
+<div class="skill"><code>writing-skills</code><span class="cond">离线工具</span><span>与普通产品实现无关，不进默认链。</span></div>
+<div class="skill"><code>using-superpowers</code><span class="cut">重写</span><span>“1% 可能就必须调用”是总开关缺陷；改成风险路由器。</span></div>
+</div><p class="note">完整逐项源码审计：<a href="superpowers-comprehensive-evaluation.md#14-个-skill-的逐项评价">综合评价 Markdown</a>。固定版本 <code>d884ae04edebef577e82ff7c4e143debd0bbec99</code>。</p></section>
+
+<section id="public"><h2>公开讨论：用户描述了症状，实验补上机制</h2><div class="grid g2"><div class="card"><h3>说中的部分</h3><ul><li>brainstorming 对模糊需求最有用</li><li>简单任务被迫 spec/review</li><li>subagent 重建上下文烧 token</li><li>缺少 context-aware complexity gate</li><li>强模型时代完整流程更像枷锁</li></ul></div><div class="card"><h3>帖子不能证明的部分</h3><ul><li>卸载后更快，不等于平均质量不降</li><li>星数和安利不证明净收益</li><li>单次 8 小时失败不估计发生率</li><li>系统提示变短不等于 guidance 无用</li><li>社媒无法分离 brainstorm 与整套流程</li></ul></div></div>
+<h3>GitHub / Reddit / X 原始链接</h3><ul class="sources">
+<li><a href="https://github.com/obra/superpowers/issues/1120">Issue #1120 · 5-line task, 6–7 agents, 10–15× cost</a></li>
+<li><a href="https://github.com/obra/superpowers/issues/750">Issue #750 · token usage / spec review</a></li>
+<li><a href="https://github.com/obra/superpowers/issues/350">Issue #350 · nested Codex workflow</a></li>
+<li><a href="https://github.com/obra/superpowers/issues/992">Issue #992 · execution strategy override</a></li>
+<li><a href="https://www.reddit.com/r/ClaudeAI/comments/1sastem/a_rave_review_of_superpowers_for_claude_code/">Reddit · A Rave Review</a></li>
+<li><a href="https://www.reddit.com/r/ClaudeAI/comments/1u699kg/does_anyone_still_use_superpower_is_it_still/">Reddit · Still use Superpowers?</a></li>
+<li><a href="https://www.reddit.com/r/ClaudeAI/comments/1sy1zzf/are_superpowers_overkill_for_opus_47/">Reddit · Overkill for Opus?</a></li>
+<li><a href="https://www.reddit.com/r/ClaudeCode/comments/1upt8mr/why_i_removed_superpowers_from_claude/">Reddit · Why I removed it</a></li>
+<li><a href="https://www.reddit.com/r/claude/comments/1rzm394/superpowers_burned_through_my_limit/">Reddit · Burned through my limit</a></li>
+<li><a href="https://www.reddit.com/r/ClaudeCode/comments/1uyy7y1/obrasuperpowers_overkill/">Reddit · Overkill on simple tasks</a></li>
+<li><a href="https://x.com/NieceOfAnton/status/2035014556645564446">X · spec-first / fresh agents / double review</a></li>
+<li><a href="https://x.com/RituWithAI/status/2033895172237574571">X · mandatory infrastructure / TDD</a></li>
+<li><a href="https://x.com/xiaokedada/status/1999130871505592344">X · skill activation criticism</a></li>
+<li><a href="https://www.anthropic.com/engineering/april-23-postmortem">Anthropic · Claude Code quality postmortem</a></li>
+</ul><p><b>综合：</b>支持者说中了“模糊需求需要结构”；批评者说中了“结构没有复杂度闸门”。最准确的改法不是全装或全卸，而是把它从宗教式全流程改成按风险调用的工具箱。</p></section>
+
+<section id="limits"><h2>限制、复现与证据索引</h2><ul><li>多数实验 n=3，D/E n=2；支持任务级结论，不支持全模型普遍定律。</li><li>Full 是 bundle treatment，含 operator、subagents、reviews 和异构模型；总 token 不能精确分摊到单个 skill。</li><li>完整树覆盖 root 与所有带 <code>thread_spawn</code> 的后代，过滤 guardian；operator 是独立实验角色，不混入 candidate tree。</li><li>hidden test 失败是任务事实；候选自测通过只证明所选 contract 内部一致。</li><li>Reddit/X 是自选样本，用于机制共鸣而非平均效应。</li></ul>
+<h3>复现 trajectory</h3><details class="evidence" open><summary>工具命令与本地路径</summary><pre>cd C:\Users\kvenu\playground\trajtory-visualizer
+.\.venv\Scripts\python.exe cli.py parse-tree --session-dir ...\raw-sessions\candidate --output ...\tree.json
+.\.venv\Scripts\python.exe cli.py infer-tree-annotations --tree ...\tree.json --subjects ...\subjects.json --subject-set cli --output ...\annotations.json
+.\.venv\Scripts\python.exe cli.py plot-tree --tree ...\tree.json --annotations ...\annotations.json --compare-trace ...\bare.json --compare-label BARE --show-returns --output ...\tree-vs-bare.png
+
+# annotation JSON 接口：thread_id + start_step + end_step + kind + label + status + evidence。
+# 自动稿可直接人工修改；plot-tree 会校验未知 thread、越界和区间重叠。
+
+# 新主图的 Bare lane 不连入 spawn tree，严格复用 ROOT cell width。
+# 旧 flat control 仍可用以下命令单独生成，但每行独立缩放，不用于长度比较：
+.\.venv\Scripts\python.exe cli.py parse --input ...\candidate.jsonl --format codex --output ...\trace.json
+.\.venv\Scripts\python.exe cli.py plot --traj-dir ... --output ...\pair.png --files trace.json:Superpowers:GPT-5.6-terra:task</pre></details>
+<h3>本地证据</h3><ul class="sources"><li><a href="trajectory-visualization-design.md">最新绘图思想与方法</a></li><li><a href="superpowers-comprehensive-evaluation.md">综合评价 MD</a></li><li><a href="superpowers-necessity-ablation-supplement.md">必要性消融</a></li><li><a href="capability-task-score-matrix.md">八任务矩阵</a></li><li><a href="../campaigns/detailed-bare-v1/reports/three-arm-comparison.md">CLI detailed-bare</a></li><li><a href="../campaigns/pytest-plugin-entry-points-matrix-v1/reports/matrix-comparison.json">pytest aggregate JSON</a></li><li><a href="../campaigns/bat-sanitize-5arm-v1/reports/five-arm-comparison.json">bat aggregate JSON</a></li><li><a href="../campaigns/prometheus-utf8-negotiation-5arm-v1/reports/five-arm-comparison.json">Prometheus aggregate JSON</a></li><li><a href="assets/superpowers-trajectory/">flat controls + trees + annotations + PNGs</a></li><li><a href="assets/superpowers-trajectory/superpowers-annotation-subjects.json">人工校正 subject map</a></li></ul>
+<div class="limit">没有改写任何冻结 campaign evidence。报告产物位于 <code>reports/</code>；tree parser、固定单元格 renderer 与 CLI 位于独立的 <code>C:\Users\kvenu\playground\trajtory-visualizer</code> 仓库。结论优先级：hidden/盲评 ＞ raw session ＞ skill 源码/issues ＞ 社交讨论。</div></section>
+</main></div>
+<dialog id="zoom"><div class="zoomhead"><b id="zt">Trajectory</b><button id="zc">关闭</button></div><div style="overflow:auto;max-width:97vw;max-height:89vh"><img id="zi" alt="zoomed trajectory"></div></dialog>
+<script>const links=[...document.querySelectorAll("nav a")],secs=[...document.querySelectorAll("main section")];const ob=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle("active",a.hash==="#"+e.target.id))}),{rootMargin:"-18% 0px -72%"});secs.forEach(s=>ob.observe(s));const d=document.getElementById("zoom"),i=document.getElementById("zi"),t=document.getElementById("zt");document.querySelectorAll(".chart img").forEach(x=>x.onclick=()=>{i.src=x.src;t.textContent=x.alt;d.showModal()});document.getElementById("zc").onclick=()=>d.close();d.onclick=e=>{if(e.target===d)d.close()}</script>
+</body></html>

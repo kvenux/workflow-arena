@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "eslint-matrixspec-profiled-v1",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/eslint-preserve-caught-error/task.json",
+  "capabilities": {"matrixSpec": "../../packs/capabilities/matrixspec-profiled-8a6f159/capability.json"},
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 3,
+  "driver": "../../engine/drivers/matrixspec-profiled/driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/eslint-matrixspec-profiled-v1",
+    "maxParallel": 2,
+    "maxTurns": 36,
+    "maxReviewAttempts": 4,
+    "candidateTimeoutMinutes": 120,
+    "generationTimeoutMinutes": 120,
+    "judgeTimeoutMinutes": 60,
+    "judgeReplicates": 2,
+    "generationMode": "react",
+    "generationConcurrency": 2,
+    "generationRetries": 1
+  },
+  "stateRoot": "state/framework/eslint-matrixspec-profiled-v1",
+  "arms": [
+    {"id":"L1","runIdPattern":"es-l1-r{replicate}","trajectoryPattern":"es-l1-r{replicate}","stage":"final","prompt":"matrixspec-light-full-baseline","capability":"matrixSpec","treatment":"light-full-baseline","factors":{"matrixSpec":true,"profile":"light","fullBaseline":true}},
+    {"id":"S1","runIdPattern":"es-s1-r{replicate}","trajectoryPattern":"es-s1-r{replicate}","stage":"final","prompt":"matrixspec-standard-full-baseline","capability":"matrixSpec","treatment":"standard-full-baseline","factors":{"matrixSpec":true,"profile":"standard","fullBaseline":true}}
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "generatedAtUtc": "2026-07-26T18:33:50.0267568Z",
+  "outcomes": [
+    {
+      "runId": "bt-l1-r2",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "bt-l1-r1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "",
+      "ok": false,
+      "error": "MatrixSpec done failed after finalization repair: {\"ok\":false,\"code\":\"DELTA_COVERAGE_MISSING\",\"message\":\"全量规格尚未覆盖所有 delta requirement 标识。\",\"delta\":\"matspec/changes/AR20260724-bat-sanitize/delta-spec.md\",\"full\":\"matspec/specs/spec.md\",\"missing\":[\"REQ-SAN-001\",\"REQ-SAN-002\",\"REQ-SAN-003\",\"REQ-SAN-004\",\"REQ-SAN-005\",\"REQ-SAN-006\",\"REQ-SAN-007\"],\"change\":\"AR20260724-bat-sanitize\"}"
+    },
+    {
+      "runId": "bt-s1-r1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "bt-s1-r2",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "bt-s1-r3",
+      "ok": true,
+      "error": null
+    }
+  ]
+}

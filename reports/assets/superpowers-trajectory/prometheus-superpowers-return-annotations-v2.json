@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "description": "Return-aware, manually curated high-level annotations.",
+  "annotations": [
+    {
+      "thread_id": "019f9d10-3685-7623-a43c-8c3a01495262",
+      "start_step": 1,
+      "end_step": 27,
+      "kind": "plan",
+      "label": "brainstorming → writing-plans",
+      "status": "neutral",
+      "source": "manual-v2",
+      "evidence": [
+        "steps 1-27"
+      ]
+    },
+    {
+      "thread_id": "019f9d10-3685-7623-a43c-8c3a01495262",
+      "start_step": 28,
+      "end_step": 49,
+      "kind": "implement",
+      "label": "executing-plans · task 1",
+      "status": "pass",
+      "source": "manual-v2",
+      "evidence": [
+        "steps 28-49"
+      ]
+    },
+    {
+      "thread_id": "019f9d10-3685-7623-a43c-8c3a01495262",
+      "start_step": 50,
+      "end_step": 71,
+      "kind": "review",
+      "label": "requesting-code-review · task 1",
+      "status": "pass",
+      "source": "manual-v2",
+      "evidence": [
+        "steps 50-71"
+      ]
+    },
+    {
+      "thread_id": "019f9d10-3685-7623-a43c-8c3a01495262",
+      "start_step": 72,
+      "end_step": 96,
+      "kind": "review",
+      "label": "executing-plans + review · task 2",
+      "status": "pass",
+      "source": "manual-v2",
+      "evidence": [
+        "steps 72-96"
+      ]
+    },
+    {
+      "thread_id": "019f9d10-3685-7623-a43c-8c3a01495262",
+      "start_step": 97,
+      "end_step": 108,
+      "kind": "implement",
+      "label": "executing-plans · task 3",
+      "status": "pass",
+      "source": "manual-v2",
+      "evidence": [
+        "steps 97-108"
+      ]
+    },
+    {
+      "thread_id": "019f9d10-3685-7623-a43c-8c3a01495262",
+      "start_step": 109,
+      "end_step": 151,
+      "kind": "review",
+      "label": "requesting-code-review · fix loop",
+      "status": "mixed",
+      "source": "manual-v2",
+      "evidence": [
+        "steps 109-151"
+      ]
+    },
+    {
+      "thread_id": "019f9d10-3685-7623-a43c-8c3a01495262",
+      "start_step": 152,
+      "end_step": 160,
+      "kind": "conclude",
+      "label": "verification",
+      "status": "pass",
+      "source": "manual-v2",
+      "evidence": [
+        "steps 152-160"
+      ]
+    },
+    {
+      "thread_id": "019f9d19-71a9-7e01-9337-920be4ebef3a",
+      "start_step": 1,
+      "end_step": 9,
+      "kind": "review",
+      "label": "调查/审查：审查 exposition 编码实现",
+      "status": "neutral",
+      "source": "manual-v2-migrated",
+      "evidence": [
+        "steps 1-9"
+      ]
+    },
+    {
+      "thread_id": "019f9d19-71a9-7e01-9337-920be4ebef3a",
+      "start_step": 10,
+      "end_step": 14,
+      "kind": "verify",
+      "label": "验证：审查 exposition 编码实现",
+      "status": "pass",
+      "source": "manual-v2-migrated",
+      "evidence": [
+        "steps 10-14"
+      ]
+    },
+    {
+      "thread_id": "019f9d1e-bf4d-7313-9ac7-54e5e6206c8c",
+      "start_step": 1,
+      "end_step": 5,
+      "kind": "review",
+      "label": "调查/审查：审查 Accept 解析与内容协商",
+      "status": "neutral",
+      "source": "manual-v2-migrated",
+      "evidence": [
+        "steps 1-5"
+      ]
+    },
+    {
+      "thread_id": "019f9d1e-bf4d-7313-9ac7-54e5e6206c8c",
+      "start_step": 6,
+      "end_step": 19,
+      "kind": "verify",
+      "label": "验证：审查 Accept 解析与内容协商",
+      "status": "mixed",
+      "source": "manual-v2-migrated",
+      "evidence": [
+        "steps 6-19"
+      ]
+    },
+    {
+      "thread_id": "019f9d24-96e4-7460-aa0b-394c4b06d5f0",
+      "start_step": 1,
+      "end_step": 12,
+      "kind": "review",
+      "label": "审查：全量审查格式协商变更",
+      "status": "neutral",
+      "source": "manual-v2-migrated",
+      "evidence": [
+        "steps 1-12"
+      ]
+    },
+    {
+      "thread_id": "019f9d29-a681-7533-9d08-9d765d450285",
+      "start_step": 1,
+      "end_step": 5,
+      "kind": "review",
+      "label": "调查/审查：复核四模式契约与 Accept 修复",
+      "status": "neutral",
+      "source": "manual-v2-migrated",
+      "evidence": [
+        "steps 1-5"
+      ]
+    },
+    {
+      "thread_id": "019f9d29-a681-7533-9d08-9d765d450285",
+      "start_step": 6,
+      "end_step": 19,
+      "kind": "verify",
+      "label": "验证：复核四模式契约与 Accept 修复",
+      "status": "fail",
+      "source": "manual-v2-migrated",
+      "evidence": [
+        "steps 6-19"
+      ]
+    },
+    {
+      "thread_id": "019f9d2d-7949-7861-9a5e-ae7addfd8fa0",
+      "start_step": 1,
+      "end_step": 7,
+      "kind": "review",
+      "label": "调查/审查：审查 Accept parser 边界条件",
+      "status": "neutral",
+      "source": "manual-v2-migrated",
+      "evidence": [
+        "steps 1-7"
+      ]
+    },
+    {
+      "thread_id": "019f9d2d-7949-7861-9a5e-ae7addfd8fa0",
+      "start_step": 8,
+      "end_step": 12,
+      "kind": "verify",
+      "label": "验证：审查 Accept parser 边界条件",
+      "status": "fail",
+      "source": "manual-v2-migrated",
+      "evidence": [
+        "steps 8-12"
+      ]
+    }
+  ]
+}

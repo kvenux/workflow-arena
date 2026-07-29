@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "description": "Editable high-level session annotations; step ranges are 1-based and inclusive.",
+  "annotations": [
+    {
+      "thread_id": "019f9d10-3685-7623-a43c-8c3a01495262",
+      "start_step": 1,
+      "end_step": 18,
+      "kind": "review",
+      "label": "调查/审查：统筹 exposition 格式与 HTTP 内容协商改造",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-18"
+      ]
+    },
+    {
+      "thread_id": "019f9d10-3685-7623-a43c-8c3a01495262",
+      "start_step": 19,
+      "end_step": 154,
+      "kind": "verify",
+      "label": "验证：统筹 exposition 格式与 HTTP 内容协商改造",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 19-154"
+      ]
+    },
+    {
+      "thread_id": "019f9d10-3685-7623-a43c-8c3a01495262",
+      "start_step": 155,
+      "end_step": 155,
+      "kind": "conclude",
+      "label": "结论：统筹 exposition 格式与 HTTP 内容协商改造",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 155-155"
+      ]
+    },
+    {
+      "thread_id": "019f9d19-71a9-7e01-9337-920be4ebef3a",
+      "start_step": 1,
+      "end_step": 9,
+      "kind": "review",
+      "label": "调查/审查：审查 exposition 编码实现",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-9"
+      ]
+    },
+    {
+      "thread_id": "019f9d19-71a9-7e01-9337-920be4ebef3a",
+      "start_step": 10,
+      "end_step": 14,
+      "kind": "verify",
+      "label": "验证：审查 exposition 编码实现",
+      "status": "pass",
+      "source": "auto",
+      "evidence": [
+        "steps 10-14"
+      ]
+    },
+    {
+      "thread_id": "019f9d1e-bf4d-7313-9ac7-54e5e6206c8c",
+      "start_step": 1,
+      "end_step": 5,
+      "kind": "review",
+      "label": "调查/审查：审查 Accept 解析与内容协商",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-5"
+      ]
+    },
+    {
+      "thread_id": "019f9d1e-bf4d-7313-9ac7-54e5e6206c8c",
+      "start_step": 6,
+      "end_step": 19,
+      "kind": "verify",
+      "label": "验证：审查 Accept 解析与内容协商",
+      "status": "mixed",
+      "source": "auto",
+      "evidence": [
+        "steps 6-19"
+      ]
+    },
+    {
+      "thread_id": "019f9d24-96e4-7460-aa0b-394c4b06d5f0",
+      "start_step": 1,
+      "end_step": 12,
+      "kind": "review",
+      "label": "审查：全量审查格式协商变更",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-12"
+      ]
+    },
+    {
+      "thread_id": "019f9d29-a681-7533-9d08-9d765d450285",
+      "start_step": 1,
+      "end_step": 5,
+      "kind": "review",
+      "label": "调查/审查：复核四模式契约与 Accept 修复",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-5"
+      ]
+    },
+    {
+      "thread_id": "019f9d29-a681-7533-9d08-9d765d450285",
+      "start_step": 6,
+      "end_step": 19,
+      "kind": "verify",
+      "label": "验证：复核四模式契约与 Accept 修复",
+      "status": "fail",
+      "source": "auto",
+      "evidence": [
+        "steps 6-19"
+      ]
+    },
+    {
+      "thread_id": "019f9d2d-7949-7861-9a5e-ae7addfd8fa0",
+      "start_step": 1,
+      "end_step": 7,
+      "kind": "review",
+      "label": "调查/审查：审查 Accept parser 边界条件",
+      "status": "neutral",
+      "source": "auto",
+      "evidence": [
+        "steps 1-7"
+      ]
+    },
+    {
+      "thread_id": "019f9d2d-7949-7861-9a5e-ae7addfd8fa0",
+      "start_step": 8,
+      "end_step": 12,
+      "kind": "verify",
+      "label": "验证：审查 Accept parser 边界条件",
+      "status": "fail",
+      "source": "auto",
+      "evidence": [
+        "steps 8-12"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2121 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-24T11:24:11.0689551Z",
+  "design": "2x2 paired snapshots, 3 trajectory replicates, 2 blind judge replicates",
+  "accountingPolicy": "Post-review rows are end-to-end cumulative. Review increments subtract their paired pre-review snapshot. Brainstorm rows include spec and operator sessions.",
+  "pricing": {
+    "source": "https://learn.chatgpt.com/docs/pricing#what-are-tokens-and-credits",
+    "unit": "credits_per_million_tokens",
+    "referenceModel": "gpt-5.6-terra",
+    "interpretation": "standardized Terra-equivalent credits; per-model usage is retained because non-reference models may have different actual rates"
+  },
+  "treatmentAudit": {
+    "treatmentValid": true,
+    "counts": {
+      "sessions": 33,
+      "guardianOnlySessions": 0,
+      "sessionsWithGuardian": 0,
+      "modelDeviations": 0,
+      "allowedBrainstormReads": 3,
+      "allowedCodeReviewReads": 8,
+      "forbiddenSkillReads": 0,
+      "missingEvidence": 0
+    }
+  },
+  "conditions": [
+    {
+      "condition": "C00",
+      "n": 3,
+      "qualityMean": 82.1667,
+      "activeSecondsMean": 624.5097,
+      "tokensMean": 1562558.3333,
+      "toolCallsMean": 20.3333,
+      "creditsMean": 17.2682,
+      "operatorCreditsMean": 0.0,
+      "specCreditsMean": 0.0,
+      "judgeDisagreementMean": 1.0
+    },
+    {
+      "condition": "C01",
+      "n": 3,
+      "qualityMean": 81.1667,
+      "activeSecondsMean": 813.1053,
+      "tokensMean": 3951265.3333,
+      "toolCallsMean": 27.3333,
+      "creditsMean": 48.5958,
+      "operatorCreditsMean": 0.0,
+      "specCreditsMean": 0.0,
+      "judgeDisagreementMean": 3.6667
+    },
+    {
+      "condition": "C10",
+      "n": 3,
+      "qualityMean": 98.1667,
+      "activeSecondsMean": 1321.8223,
+      "tokensMean": 13832113.6667,
+      "toolCallsMean": 40.3333,
+      "creditsMean": 172.9004,
+      "operatorCreditsMean": 0.0,
+      "specCreditsMean": 149.2082,
+      "judgeDisagreementMean": 0.3333
+    },
+    {
+      "condition": "C11",
+      "n": 3,
+      "qualityMean": 98.3333,
+      "activeSecondsMean": 1710.6787,
+      "tokensMean": 18061059.3333,
+      "toolCallsMean": 55.3333,
+      "creditsMean": 223.1128,
+      "operatorCreditsMean": 0.0,
+      "specCreditsMean": 149.2082,
+      "judgeDisagreementMean": 0.0
+    }
+  ],
+  "effects": [
+    {
+      "metric": "quality.meanScore",
+      "replicates": [
+        {
+          "replicate": 1,
+          "brainstormEffect": 17.5,
+          "reviewEffect": -0.5,
+          "interaction": 1.0
+        },
+        {
+          "replicate": 2,
+          "brainstormEffect": 16.75,
+          "reviewEffect": -0.25,
+          "interaction": 0.5
+        },
+        {
+          "replicate": 3,
+          "brainstormEffect": 15.5,
+          "reviewEffect": -0.5,
+          "interaction": 2.0
+        }
+      ],
+      "meanBrainstormEffect": 16.5833,
+      "meanReviewEffect": -0.4167,
+      "meanInteraction": 1.1667
+    },
+    {
+      "metric": "activeSeconds.total",
+      "replicates": [
+        {
+          "replicate": 1,
+          "brainstormEffect": 410.5744999999999,
+          "reviewEffect": 229.00549999999993,
+          "interaction": 93.07899999999984
+        },
+        {
+          "replicate": 2,
+          "brainstormEffect": 862.4464999999999,
+          "reviewEffect": 296.86350000000004,
+          "interaction": 152.10700000000014
+        },
+        {
+          "replicate": 3,
+          "brainstormEffect": 1119.308,
+          "reviewEffect": 340.30899999999997,
+          "interaction": 355.596
+        }
+      ],
+      "meanBrainstormEffect": 797.443,
+      "meanReviewEffect": 288.726,
+      "meanInteraction": 200.2607
+    },
+    {
+      "metric": "resources.cumulative.totalTokens",
+      "replicates": [
+        {
+          "replicate": 1,
+          "brainstormEffect": 11099984.5,
+          "reviewEffect": 3376237.5,
+          "interaction": 2140875.0
+        },
+        {
+          "replicate": 2,
+          "brainstormEffect": 9501194.5,
+          "reviewEffect": 2616192.5,
+          "interaction": 662277.0
+        },
+        {
+          "replicate": 3,
+          "brainstormEffect": 18967845.0,
+          "reviewEffect": 3934049.0,
+          "interaction": 2717564.0
+        }
+      ],
+      "meanBrainstormEffect": 13189674.6667,
+      "meanReviewEffect": 3308826.3333,
+      "meanInteraction": 1840238.6667
+    },
+    {
+      "metric": "resources.cumulative.toolCalls",
+      "replicates": [
+        {
+          "replicate": 1,
+          "brainstormEffect": 27.0,
+          "reviewEffect": 11.0,
+          "interaction": 6.0
+        },
+        {
+          "replicate": 2,
+          "brainstormEffect": 13.0,
+          "reviewEffect": 10.0,
+          "interaction": 8.0
+        },
+        {
+          "replicate": 3,
+          "brainstormEffect": 32.0,
+          "reviewEffect": 12.0,
+          "interaction": 10.0
+        }
+      ],
+      "meanBrainstormEffect": 24.0,
+      "meanReviewEffect": 11.0,
+      "meanInteraction": 8.0
+    },
+    {
+      "metric": "resources.standardizedCredits",
+      "replicates": [
+        {
+          "replicate": 1,
+          "brainstormEffect": 139.131106,
+          "reviewEffect": 40.723068,
+          "interaction": 19.759987999999993
+        },
+        {
+          "replicate": 2,
+          "brainstormEffect": 122.6478805,
+          "reviewEffect": 35.849543499999996,
+          "interaction": 8.884186999999976
+        },
+        {
+          "replicate": 3,
+          "brainstormEffect": 233.4447,
+          "reviewEffect": 45.737525,
+          "interaction": 28.010450000000006
+        }
+      ],
+      "meanBrainstormEffect": 165.0746,
+      "meanReviewEffect": 40.77,
+      "meanInteraction": 18.8849
+    }
+  ],
+  "rows": [
+    {
+      "condition": "C00",
+      "replicate": 1,
+      "trajectory": "terse-r1",
+      "stage": "pre-review",
+      "statePath": "runs/c00-r1",
+      "candidate": "Candidate-H",
+      "brainstorm": false,
+      "review": false,
+      "quality": {
+        "judgeScores": [
+          81.0,
+          83.0
+        ],
+        "meanScore": 82.0,
+        "disagreement": 2.0
+      },
+      "activeSeconds": {
+        "implementation": 771.792,
+        "brainstorm": 0.0,
+        "operator": 0.0,
+        "review": 0.0,
+        "verification": 0.0,
+        "total": 771.792
+      },
+      "resources": {
+        "cumulative": {
+          "sessionFiles": 2,
+          "inputTokens": 1521741,
+          "cachedInputTokens": 1455616,
+          "outputTokens": 10459,
+          "reasoningTokens": 3762,
+          "totalTokens": 1532200,
+          "toolCalls": 21,
+          "tools": {
+            "apply_patch": 4,
+            "shell_command": 17
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 1521741,
+              "cachedInputTokens": 1455616,
+              "outputTokens": 10459,
+              "reasoningTokens": 3762,
+              "totalTokens": 1532200
+            }
+          ],
+          "parseErrors": 0
+        },
+        "candidate": {
+          "sessionFiles": 1,
+          "inputTokens": 1521741,
+          "cachedInputTokens": 1455616,
+          "outputTokens": 10459,
+          "reasoningTokens": 3762,
+          "totalTokens": 1532200,
+          "toolCalls": 21,
+          "tools": {
+            "apply_patch": 4,
+            "shell_command": 17
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 1521741,
+              "cachedInputTokens": 1455616,
+              "outputTokens": 10459,
+              "reasoningTokens": 3762,
+              "totalTokens": 1532200
+            }
+          ],
+          "parseErrors": 0
+        },
+        "operator": {
+          "sessionFiles": 1,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "spec": {
+          "sessionFiles": 0,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "reviewer": {
+          "sessionFiles": 0,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "standardizedCredits": 17.152538,
+        "candidateCredits": 17.152538,
+        "operatorCredits": 0.0,
+        "specCredits": 0.0,
+        "reviewerCredits": 0.0,
+        "reviewIncrement": null
+      },
+      "judge": {
+        "usage": {
+          "inputTokens": 263819,
+          "cachedInputTokens": 207616,
+          "outputTokens": 8701,
+          "totalTokens": 272520
+        },
+        "standardizedCredits": 8.073162
+      },
+      "diff": {
+        "files": 3,
+        "additions": 184,
+        "deletions": 3,
+        "bytes": 10466
+      },
+      "evidenceComplete": true
+    },
+    {
+      "condition": "C01",
+      "replicate": 1,
+      "trajectory": "terse-r1",
+      "stage": "post-review",
+      "statePath": "runs/c01-r1",
+      "candidate": "Candidate-I",
+      "brainstorm": false,
+      "review": true,
+      "quality": {
+        "judgeScores": [
+          83.0,
+          79.0
+        ],
+        "meanScore": 81.0,
+        "disagreement": 4.0
+      },
+      "activeSeconds": {
+        "implementation": 771.792,
+        "brainstorm": 0.0,
+        "operator": 0.0,
+        "review": 182.466,
+        "verification": 0.0,
+        "total": 954.258
+      },
+      "resources": {
+        "cumulative": {
+          "sessionFiles": 3,
+          "inputTokens": 3810903,
+          "cachedInputTokens": 3561728,
+          "outputTokens": 27097,
+          "reasoningTokens": 10008,
+          "totalTokens": 3838000,
+          "toolCalls": 29,
+          "tools": {
+            "apply_patch": 4,
+            "exec": 8,
+            "shell_command": 17
+          },
+          "modelMix": [
+            {
+              "model": "gpt-5.6-terra",
+              "reasoningEffort": "high",
+              "guardian": false,
+              "inputTokens": 296818,
+              "cachedInputTokens": 247808,
+              "outputTokens": 4048,
+              "reasoningTokens": 2016,
+              "totalTokens": 300866
+            },
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 3514085,
+              "cachedInputTokens": 3313920,
+              "outputTokens": 23049,
+              "reasoningTokens": 7992,
+              "totalTokens": 3537134
+            }
+          ],
+          "parseErrors": 0
+        },
+        "candidate": {
+          "sessionFiles": 1,
+          "inputTokens": 3514085,
+          "cachedInputTokens": 3313920,
+          "outputTokens": 23049,
+          "reasoningTokens": 7992,
+          "totalTokens": 3537134,
+          "toolCalls": 21,
+          "tools": {
+            "apply_patch": 4,
+            "shell_command": 17
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 3514085,
+              "cachedInputTokens": 3313920,
+              "outputTokens": 23049,
+              "reasoningTokens": 7992,
+              "totalTokens": 3537134
+            }
+          ],
+          "parseErrors": 0
+        },
+        "operator": {
+          "sessionFiles": 1,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "spec": {
+          "sessionFiles": 0,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "reviewer": {
+          "sessionFiles": 1,
+          "inputTokens": 296818,
+          "cachedInputTokens": 247808,
+          "outputTokens": 4048,
+          "reasoningTokens": 2016,
+          "totalTokens": 300866,
+          "toolCalls": 8,
+          "tools": {
+            "exec": 8
+          },
+          "modelMix": [
+            {
+              "model": "gpt-5.6-terra",
+              "reasoningEffort": "high",
+              "guardian": false,
+              "inputTokens": 296818,
+              "cachedInputTokens": 247808,
+              "outputTokens": 4048,
+              "reasoningTokens": 2016,
+              "totalTokens": 300866
+            }
+          ],
+          "parseErrors": 0
+        },
+        "standardizedCredits": 47.995612,
+        "candidateCredits": 41.865688,
+        "operatorCredits": 0.0,
+        "specCredits": 0.0,
+        "reviewerCredits": 6.129925,
+        "reviewIncrement": {
+          "totalTokens": 2305800,
+          "toolCalls": 8,
+          "standardizedCredits": 30.843074,
+          "activeSeconds": 182.466
+        }
+      },
+      "judge": {
+        "usage": {
+          "inputTokens": 512376,
+          "cachedInputTokens": 434176,
+          "outputTokens": 9206,
+          "totalTokens": 521582
+        },
+        "standardizedCredits": 11.05335
+      },
+      "diff": {
+        "files": 3,
+        "additions": 184,
+        "deletions": 3,
+        "bytes": 10466
+      },
+      "evidenceComplete": true
+    },
+    {
+      "condition": "C10",
+      "replicate": 1,
+      "trajectory": "spec-r1",
+      "stage": "pre-review",
+      "statePath": "runs/c10-r1",
+      "candidate": "Candidate-E",
+      "brainstorm": true,
+      "review": false,
+      "quality": {
+        "judgeScores": [
+          99.0,
+          99.0
+        ],
+        "meanScore": 99.0,
+        "disagreement": 0.0
+      },
+      "activeSeconds": {
+        "implementation": 767.024,
+        "brainstorm": 368.803,
+        "operator": 0.0,
+        "review": 0.0,
+        "verification": 0.0,
+        "total": 1135.827
+      },
+      "resources": {
+        "cumulative": {
+          "sessionFiles": 4,
+          "inputTokens": 11491718,
+          "cachedInputTokens": 10632704,
+          "outputTokens": 70029,
+          "reasoningTokens": 24453,
+          "totalTokens": 11561747,
+          "toolCalls": 45,
+          "tools": {
+            "apply_patch": 10,
+            "shell_command": 35
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 11491718,
+              "cachedInputTokens": 10632704,
+              "outputTokens": 70029,
+              "reasoningTokens": 24453,
+              "totalTokens": 11561747
+            }
+          ],
+          "parseErrors": 0
+        },
+        "candidate": {
+          "sessionFiles": 1,
+          "inputTokens": 2626047,
+          "cachedInputTokens": 2539008,
+          "outputTokens": 17635,
+          "reasoningTokens": 4438,
+          "totalTokens": 2643682,
+          "toolCalls": 35,
+          "tools": {
+            "apply_patch": 9,
+            "shell_command": 26
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 2626047,
+              "cachedInputTokens": 2539008,
+              "outputTokens": 17635,
+              "reasoningTokens": 4438,
+              "totalTokens": 2643682
+            }
+          ],
+          "parseErrors": 0
+        },
+        "operator": {
+          "sessionFiles": 1,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "spec": {
+          "sessionFiles": 2,
+          "inputTokens": 8865671,
+          "cachedInputTokens": 8093696,
+          "outputTokens": 52394,
+          "reasoningTokens": 20015,
+          "totalTokens": 8918065,
+          "toolCalls": 10,
+          "tools": {
+            "apply_patch": 1,
+            "shell_command": 9
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 8865671,
+              "cachedInputTokens": 8093696,
+              "outputTokens": 52394,
+              "reasoningTokens": 20015,
+              "totalTokens": 8918065
+            }
+          ],
+          "parseErrors": 0
+        },
+        "reviewer": {
+          "sessionFiles": 0,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "standardizedCredits": 146.40365,
+        "candidateCredits": 27.921862,
+        "operatorCredits": 0.0,
+        "specCredits": 118.481788,
+        "reviewerCredits": 0.0,
+        "reviewIncrement": null
+      },
+      "judge": {
+        "usage": {
+          "inputTokens": 376309,
+          "cachedInputTokens": 303872,
+          "outputTokens": 7448,
+          "totalTokens": 383757
+        },
+        "standardizedCredits": 9.219512
+      },
+      "diff": {
+        "files": 3,
+        "additions": 169,
+        "deletions": 3,
+        "bytes": 9317
+      },
+      "evidenceComplete": true
+    },
+    {
+      "condition": "C11",
+      "replicate": 1,
+      "trajectory": "spec-r1",
+      "stage": "post-review",
+      "statePath": "runs/c11-r1",
+      "candidate": "Candidate-F",
+      "brainstorm": true,
+      "review": true,
+      "quality": {
+        "judgeScores": [
+          99.0,
+          99.0
+        ],
+        "meanScore": 99.0,
+        "disagreement": 0.0
+      },
+      "activeSeconds": {
+        "implementation": 767.024,
+        "brainstorm": 368.803,
+        "operator": 0.0,
+        "review": 275.545,
+        "verification": 0.0,
+        "total": 1411.3719999999998
+      },
+      "resources": {
+        "cumulative": {
+          "sessionFiles": 5,
+          "inputTokens": 15910547,
+          "cachedInputTokens": 14828544,
+          "outputTokens": 97875,
+          "reasoningTokens": 32849,
+          "totalTokens": 16008422,
+          "toolCalls": 59,
+          "tools": {
+            "apply_patch": 10,
+            "exec": 12,
+            "shell_command": 37
+          },
+          "modelMix": [
+            {
+              "model": "gpt-5.6-terra",
+              "reasoningEffort": "high",
+              "guardian": false,
+              "inputTokens": 610336,
+              "cachedInputTokens": 559616,
+              "outputTokens": 4423,
+              "reasoningTokens": 2044,
+              "totalTokens": 614759
+            },
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 15300211,
+              "cachedInputTokens": 14268928,
+              "outputTokens": 93452,
+              "reasoningTokens": 30805,
+              "totalTokens": 15393663
+            }
+          ],
+          "parseErrors": 0
+        },
+        "candidate": {
+          "sessionFiles": 1,
+          "inputTokens": 6434540,
+          "cachedInputTokens": 6175232,
+          "outputTokens": 41058,
+          "reasoningTokens": 10790,
+          "totalTokens": 6475598,
+          "toolCalls": 37,
+          "tools": {
+            "apply_patch": 9,
+            "shell_command": 28
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 6434540,
+              "cachedInputTokens": 6175232,
+              "outputTokens": 41058,
+              "reasoningTokens": 10790,
+              "totalTokens": 6475598
+            }
+          ],
+          "parseErrors": 0
+        },
+        "operator": {
+          "sessionFiles": 1,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "spec": {
+          "sessionFiles": 2,
+          "inputTokens": 8865671,
+          "cachedInputTokens": 8093696,
+          "outputTokens": 52394,
+          "reasoningTokens": 20015,
+          "totalTokens": 8918065,
+          "toolCalls": 10,
+          "tools": {
+            "apply_patch": 1,
+            "shell_command": 9
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 8865671,
+              "cachedInputTokens": 8093696,
+              "outputTokens": 52394,
+              "reasoningTokens": 20015,
+              "totalTokens": 8918065
+            }
+          ],
+          "parseErrors": 0
+        },
+        "reviewer": {
+          "sessionFiles": 1,
+          "inputTokens": 610336,
+          "cachedInputTokens": 559616,
+          "outputTokens": 4423,
+          "reasoningTokens": 2044,
+          "totalTokens": 614759,
+          "toolCalls": 12,
+          "tools": {
+            "exec": 12
+          },
+          "modelMix": [
+            {
+              "model": "gpt-5.6-terra",
+              "reasoningEffort": "high",
+              "guardian": false,
+              "inputTokens": 610336,
+              "cachedInputTokens": 559616,
+              "outputTokens": 4423,
+              "reasoningTokens": 2044,
+              "totalTokens": 614759
+            }
+          ],
+          "parseErrors": 0
+        },
+        "standardizedCredits": 197.006712,
+        "candidateCredits": 70.1987,
+        "operatorCredits": 0.0,
+        "specCredits": 118.481788,
+        "reviewerCredits": 8.326225,
+        "reviewIncrement": {
+          "totalTokens": 4446675,
+          "toolCalls": 14,
+          "standardizedCredits": 50.603062,
+          "activeSeconds": 275.545
+        }
+      },
+      "judge": {
+        "usage": {
+          "inputTokens": 411111,
+          "cachedInputTokens": 337408,
+          "outputTokens": 8282,
+          "totalTokens": 419393
+        },
+        "standardizedCredits": 9.820988
+      },
+      "diff": {
+        "files": 5,
+        "additions": 541,
+        "deletions": 3,
+        "bytes": 22138
+      },
+      "evidenceComplete": true
+    },
+    {
+      "condition": "C00",
+      "replicate": 2,
+      "trajectory": "terse-r2",
+      "stage": "pre-review",
+      "statePath": "runs/c00-r2",
+      "candidate": "Candidate-C",
+      "brainstorm": false,
+      "review": false,
+      "quality": {
+        "judgeScores": [
+          81.0,
+          82.0
+        ],
+        "meanScore": 81.5,
+        "disagreement": 1.0
+      },
+      "activeSeconds": {
+        "implementation": 488.285,
+        "brainstorm": 0.0,
+        "operator": 0.0,
+        "review": 0.0,
+        "verification": 0.0,
+        "total": 488.285
+      },
+      "resources": {
+        "cumulative": {
+          "sessionFiles": 2,
+          "inputTokens": 1410437,
+          "cachedInputTokens": 1334528,
+          "outputTokens": 9835,
+          "reasoningTokens": 3584,
+          "totalTokens": 1420272,
+          "toolCalls": 24,
+          "tools": {
+            "apply_patch": 7,
+            "shell_command": 17
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 1410437,
+              "cachedInputTokens": 1334528,
+              "outputTokens": 9835,
+              "reasoningTokens": 3584,
+              "totalTokens": 1420272
+            }
+          ],
+          "parseErrors": 0
+        },
+        "candidate": {
+          "sessionFiles": 1,
+          "inputTokens": 1410437,
+          "cachedInputTokens": 1334528,
+          "outputTokens": 9835,
+          "reasoningTokens": 3584,
+          "totalTokens": 1420272,
+          "toolCalls": 24,
+          "tools": {
+            "apply_patch": 7,
+            "shell_command": 17
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 1410437,
+              "cachedInputTokens": 1334528,
+              "outputTokens": 9835,
+              "reasoningTokens": 3584,
+              "totalTokens": 1420272
+            }
+          ],
+          "parseErrors": 0
+        },
+        "operator": {
+          "sessionFiles": 1,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "spec": {
+          "sessionFiles": 0,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "reviewer": {
+          "sessionFiles": 0,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "standardizedCredits": 16.773238,
+        "candidateCredits": 16.773238,
+        "operatorCredits": 0.0,
+        "specCredits": 0.0,
+        "reviewerCredits": 0.0,
+        "reviewIncrement": null
+      },
+      "judge": {
+        "usage": {
+          "inputTokens": 391874,
+          "cachedInputTokens": 315648,
+          "outputTokens": 8457,
+          "totalTokens": 400331
+        },
+        "standardizedCredits": 9.9083
+      },
+      "diff": {
+        "files": 3,
+        "additions": 176,
+        "deletions": 3,
+        "bytes": 11190
+      },
+      "evidenceComplete": true
+    },
+    {
+      "condition": "C01",
+      "replicate": 2,
+      "trajectory": "terse-r2",
+      "stage": "post-review",
+      "statePath": "runs/c01-r2",
+      "candidate": "Candidate-L",
+      "brainstorm": false,
+      "review": true,
+      "quality": {
+        "judgeScores": [
+          78.0,
+          84.0
+        ],
+        "meanScore": 81.0,
+        "disagreement": 6.0
+      },
+      "activeSeconds": {
+        "implementation": 488.285,
+        "brainstorm": 0.0,
+        "operator": 0.0,
+        "review": 220.81,
+        "verification": 0.0,
+        "total": 709.095
+      },
+      "resources": {
+        "cumulative": {
+          "sessionFiles": 3,
+          "inputTokens": 3677045,
+          "cachedInputTokens": 3417600,
+          "outputTokens": 28281,
+          "reasoningTokens": 11010,
+          "totalTokens": 3705326,
+          "toolCalls": 30,
+          "tools": {
+            "apply_patch": 7,
+            "exec": 5,
+            "shell_command": 18
+          },
+          "modelMix": [
+            {
+              "model": "gpt-5.6-terra",
+              "reasoningEffort": "high",
+              "guardian": false,
+              "inputTokens": 218396,
+              "cachedInputTokens": 174080,
+              "outputTokens": 3809,
+              "reasoningTokens": 2323,
+              "totalTokens": 222205
+            },
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 3458649,
+              "cachedInputTokens": 3243520,
+              "outputTokens": 24472,
+              "reasoningTokens": 8687,
+              "totalTokens": 3483121
+            }
+          ],
+          "parseErrors": 0
+        },
+        "candidate": {
+          "sessionFiles": 1,
+          "inputTokens": 3458649,
+          "cachedInputTokens": 3243520,
+          "outputTokens": 24472,
+          "reasoningTokens": 8687,
+          "totalTokens": 3483121,
+          "toolCalls": 25,
+          "tools": {
+            "apply_patch": 7,
+            "shell_command": 18
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 3458649,
+              "cachedInputTokens": 3243520,
+              "outputTokens": 24472,
+              "reasoningTokens": 8687,
+              "totalTokens": 3483121
+            }
+          ],
+          "parseErrors": 0
+        },
+        "operator": {
+          "sessionFiles": 1,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "spec": {
+          "sessionFiles": 0,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "reviewer": {
+          "sessionFiles": 1,
+          "inputTokens": 218396,
+          "cachedInputTokens": 174080,
+          "outputTokens": 3809,
+          "reasoningTokens": 2323,
+          "totalTokens": 222205,
+          "toolCalls": 5,
+          "tools": {
+            "exec": 5
+          },
+          "modelMix": [
+            {
+              "model": "gpt-5.6-terra",
+              "reasoningEffort": "high",
+              "guardian": false,
+              "inputTokens": 218396,
+              "cachedInputTokens": 174080,
+              "outputTokens": 3809,
+              "reasoningTokens": 2323,
+              "totalTokens": 222205
+            }
+          ],
+          "parseErrors": 0
+        },
+        "standardizedCredits": 48.180688,
+        "candidateCredits": 42.894562,
+        "operatorCredits": 0.0,
+        "specCredits": 0.0,
+        "reviewerCredits": 5.286125,
+        "reviewIncrement": {
+          "totalTokens": 2285054,
+          "toolCalls": 6,
+          "standardizedCredits": 31.40745,
+          "activeSeconds": 220.81
+        }
+      },
+      "judge": {
+        "usage": {
+          "inputTokens": 399122,
+          "cachedInputTokens": 332544,
+          "outputTokens": 8220,
+          "totalTokens": 407342
+        },
+        "standardizedCredits": 9.322025
+      },
+      "diff": {
+        "files": 4,
+        "additions": 251,
+        "deletions": 3,
+        "bytes": 14949
+      },
+      "evidenceComplete": true
+    },
+    {
+      "condition": "C10",
+      "replicate": 2,
+      "trajectory": "spec-r2",
+      "stage": "pre-review",
+      "statePath": "runs/c10-r2",
+      "candidate": "Candidate-B",
+      "brainstorm": true,
+      "review": false,
+      "quality": {
+        "judgeScores": [
+          98.0,
+          98.0
+        ],
+        "meanScore": 98.0,
+        "disagreement": 0.0
+      },
+      "activeSeconds": {
+        "implementation": 857.264,
+        "brainstorm": 417.414,
+        "operator": 0.0,
+        "review": 0.0,
+        "verification": 0.0,
+        "total": 1274.6779999999999
+      },
+      "resources": {
+        "cumulative": {
+          "sessionFiles": 4,
+          "inputTokens": 10523854,
+          "cachedInputTokens": 9736704,
+          "outputTokens": 66474,
+          "reasoningTokens": 21493,
+          "totalTokens": 10590328,
+          "toolCalls": 33,
+          "tools": {
+            "apply_patch": 8,
+            "shell_command": 25
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 10523854,
+              "cachedInputTokens": 9736704,
+              "outputTokens": 66474,
+              "reasoningTokens": 21493,
+              "totalTokens": 10590328
+            }
+          ],
+          "parseErrors": 0
+        },
+        "candidate": {
+          "sessionFiles": 1,
+          "inputTokens": 1481192,
+          "cachedInputTokens": 1409536,
+          "outputTokens": 14839,
+          "reasoningTokens": 5030,
+          "totalTokens": 1496031,
+          "toolCalls": 25,
+          "tools": {
+            "apply_patch": 8,
+            "shell_command": 17
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 1481192,
+              "cachedInputTokens": 1409536,
+              "outputTokens": 14839,
+              "reasoningTokens": 5030,
+              "totalTokens": 1496031
+            }
+          ],
+          "parseErrors": 0
+        },
+        "operator": {
+          "sessionFiles": 1,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "spec": {
+          "sessionFiles": 2,
+          "inputTokens": 9042662,
+          "cachedInputTokens": 8327168,
+          "outputTokens": 51635,
+          "reasoningTokens": 16463,
+          "totalTokens": 9094297,
+          "toolCalls": 8,
+          "tools": {
+            "shell_command": 8
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 9042662,
+              "cachedInputTokens": 8327168,
+              "outputTokens": 51635,
+              "reasoningTokens": 16463,
+              "totalTokens": 9094297
+            }
+          ],
+          "parseErrors": 0
+        },
+        "reviewer": {
+          "sessionFiles": 0,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "standardizedCredits": 134.979025,
+        "candidateCredits": 18.852725,
+        "operatorCredits": 0.0,
+        "specCredits": 116.1263,
+        "reviewerCredits": 0.0,
+        "reviewIncrement": null
+      },
+      "judge": {
+        "usage": {
+          "inputTokens": 673323,
+          "cachedInputTokens": 568064,
+          "outputTokens": 9978,
+          "totalTokens": 683301
+        },
+        "standardizedCredits": 13.870838
+      },
+      "diff": {
+        "files": 4,
+        "additions": 455,
+        "deletions": 8,
+        "bytes": 21699
+      },
+      "evidenceComplete": true
+    },
+    {
+      "condition": "C11",
+      "replicate": 2,
+      "trajectory": "spec-r2",
+      "stage": "post-review",
+      "statePath": "runs/c11-r2",
+      "candidate": "Candidate-D",
+      "brainstorm": true,
+      "review": true,
+      "quality": {
+        "judgeScores": [
+          98.0,
+          98.0
+        ],
+        "meanScore": 98.0,
+        "disagreement": 0.0
+      },
+      "activeSeconds": {
+        "implementation": 857.264,
+        "brainstorm": 417.414,
+        "operator": 0.0,
+        "review": 372.917,
+        "verification": 0.0,
+        "total": 1647.595
+      },
+      "resources": {
+        "cumulative": {
+          "sessionFiles": 5,
+          "inputTokens": 13442717,
+          "cachedInputTokens": 12453376,
+          "outputTokens": 94942,
+          "reasoningTokens": 32959,
+          "totalTokens": 13537659,
+          "toolCalls": 47,
+          "tools": {
+            "apply_patch": 8,
+            "exec": 11,
+            "shell_command": 26,
+            "wait": 2
+          },
+          "modelMix": [
+            {
+              "model": "gpt-5.6-terra",
+              "reasoningEffort": "high",
+              "guardian": false,
+              "inputTokens": 603373,
+              "cachedInputTokens": 545792,
+              "outputTokens": 6788,
+              "reasoningTokens": 4315,
+              "totalTokens": 610161
+            },
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 12839344,
+              "cachedInputTokens": 11907584,
+              "outputTokens": 88154,
+              "reasoningTokens": 28644,
+              "totalTokens": 12927498
+            }
+          ],
+          "parseErrors": 0
+        },
+        "candidate": {
+          "sessionFiles": 1,
+          "inputTokens": 3796682,
+          "cachedInputTokens": 3580416,
+          "outputTokens": 36519,
+          "reasoningTokens": 12181,
+          "totalTokens": 3833201,
+          "toolCalls": 26,
+          "tools": {
+            "apply_patch": 8,
+            "shell_command": 18
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 3796682,
+              "cachedInputTokens": 3580416,
+              "outputTokens": 36519,
+              "reasoningTokens": 12181,
+              "totalTokens": 3833201
+            }
+          ],
+          "parseErrors": 0
+        },
+        "operator": {
+          "sessionFiles": 1,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "spec": {
+          "sessionFiles": 2,
+          "inputTokens": 9042662,
+          "cachedInputTokens": 8327168,
+          "outputTokens": 51635,
+          "reasoningTokens": 16463,
+          "totalTokens": 9094297,
+          "toolCalls": 8,
+          "tools": {
+            "shell_command": 8
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 9042662,
+              "cachedInputTokens": 8327168,
+              "outputTokens": 51635,
+              "reasoningTokens": 16463,
+              "totalTokens": 9094297
+            }
+          ],
+          "parseErrors": 0
+        },
+        "reviewer": {
+          "sessionFiles": 1,
+          "inputTokens": 603373,
+          "cachedInputTokens": 545792,
+          "outputTokens": 6788,
+          "reasoningTokens": 4315,
+          "totalTokens": 610161,
+          "toolCalls": 13,
+          "tools": {
+            "exec": 11,
+            "wait": 2
+          },
+          "modelMix": [
+            {
+              "model": "gpt-5.6-terra",
+              "reasoningEffort": "high",
+              "guardian": false,
+              "inputTokens": 603373,
+              "cachedInputTokens": 545792,
+              "outputTokens": 6788,
+              "reasoningTokens": 4315,
+              "totalTokens": 610161
+            }
+          ],
+          "parseErrors": 0
+        },
+        "standardizedCredits": 175.270662,
+        "candidateCredits": 49.58885,
+        "operatorCredits": 0.0,
+        "specCredits": 116.1263,
+        "reviewerCredits": 9.555512,
+        "reviewIncrement": {
+          "totalTokens": 2947331,
+          "toolCalls": 14,
+          "standardizedCredits": 40.291637,
+          "activeSeconds": 372.917
+        }
+      },
+      "judge": {
+        "usage": {
+          "inputTokens": 618440,
+          "cachedInputTokens": 506624,
+          "outputTokens": 10271,
+          "totalTokens": 628711
+        },
+        "standardizedCredits": 14.006525
+      },
+      "diff": {
+        "files": 4,
+        "additions": 647,
+        "deletions": 8,
+        "bytes": 27519
+      },
+      "evidenceComplete": true
+    },
+    {
+      "condition": "C00",
+      "replicate": 3,
+      "trajectory": "terse-r3",
+      "stage": "pre-review",
+      "statePath": "runs/c00-r3",
+      "candidate": "Candidate-K",
+      "brainstorm": false,
+      "review": false,
+      "quality": {
+        "judgeScores": [
+          83.0,
+          83.0
+        ],
+        "meanScore": 83.0,
+        "disagreement": 0.0
+      },
+      "activeSeconds": {
+        "implementation": 613.452,
+        "brainstorm": 0.0,
+        "operator": 0.0,
+        "review": 0.0,
+        "verification": 0.0,
+        "total": 613.452
+      },
+      "resources": {
+        "cumulative": {
+          "sessionFiles": 2,
+          "inputTokens": 1726018,
+          "cachedInputTokens": 1661184,
+          "outputTokens": 9185,
+          "reasoningTokens": 2967,
+          "totalTokens": 1735203,
+          "toolCalls": 16,
+          "tools": {
+            "apply_patch": 2,
+            "shell_command": 14
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 1726018,
+              "cachedInputTokens": 1661184,
+              "outputTokens": 9185,
+              "reasoningTokens": 2967,
+              "totalTokens": 1735203
+            }
+          ],
+          "parseErrors": 0
+        },
+        "candidate": {
+          "sessionFiles": 1,
+          "inputTokens": 1726018,
+          "cachedInputTokens": 1661184,
+          "outputTokens": 9185,
+          "reasoningTokens": 2967,
+          "totalTokens": 1735203,
+          "toolCalls": 16,
+          "tools": {
+            "apply_patch": 2,
+            "shell_command": 14
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 1726018,
+              "cachedInputTokens": 1661184,
+              "outputTokens": 9185,
+              "reasoningTokens": 2967,
+              "totalTokens": 1735203
+            }
+          ],
+          "parseErrors": 0
+        },
+        "operator": {
+          "sessionFiles": 1,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "spec": {
+          "sessionFiles": 0,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "reviewer": {
+          "sessionFiles": 0,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "standardizedCredits": 17.8789,
+        "candidateCredits": 17.8789,
+        "operatorCredits": 0.0,
+        "specCredits": 0.0,
+        "reviewerCredits": 0.0,
+        "reviewIncrement": null
+      },
+      "judge": {
+        "usage": {
+          "inputTokens": 614481,
+          "cachedInputTokens": 526080,
+          "outputTokens": 10258,
+          "totalTokens": 624739
+        },
+        "standardizedCredits": 12.659812
+      },
+      "diff": {
+        "files": 4,
+        "additions": 247,
+        "deletions": 3,
+        "bytes": 12143
+      },
+      "evidenceComplete": true
+    },
+    {
+      "condition": "C01",
+      "replicate": 3,
+      "trajectory": "terse-r3",
+      "stage": "post-review",
+      "statePath": "runs/c01-r3",
+      "candidate": "Candidate-A",
+      "brainstorm": false,
+      "review": true,
+      "quality": {
+        "judgeScores": [
+          82.0,
+          81.0
+        ],
+        "meanScore": 81.5,
+        "disagreement": 1.0
+      },
+      "activeSeconds": {
+        "implementation": 613.452,
+        "brainstorm": 0.0,
+        "operator": 0.0,
+        "review": 162.511,
+        "verification": 0.0,
+        "total": 775.963
+      },
+      "resources": {
+        "cumulative": {
+          "sessionFiles": 3,
+          "inputTokens": 4285652,
+          "cachedInputTokens": 4045312,
+          "outputTokens": 24818,
+          "reasoningTokens": 8795,
+          "totalTokens": 4310470,
+          "toolCalls": 23,
+          "tools": {
+            "apply_patch": 2,
+            "exec": 7,
+            "shell_command": 14
+          },
+          "modelMix": [
+            {
+              "model": "gpt-5.6-terra",
+              "reasoningEffort": "high",
+              "guardian": false,
+              "inputTokens": 306808,
+              "cachedInputTokens": 258048,
+              "outputTokens": 4177,
+              "reasoningTokens": 2304,
+              "totalTokens": 310985
+            },
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 3978844,
+              "cachedInputTokens": 3787264,
+              "outputTokens": 20641,
+              "reasoningTokens": 6491,
+              "totalTokens": 3999485
+            }
+          ],
+          "parseErrors": 0
+        },
+        "candidate": {
+          "sessionFiles": 1,
+          "inputTokens": 3978844,
+          "cachedInputTokens": 3787264,
+          "outputTokens": 20641,
+          "reasoningTokens": 6491,
+          "totalTokens": 3999485,
+          "toolCalls": 16,
+          "tools": {
+            "apply_patch": 2,
+            "shell_command": 14
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 3978844,
+              "cachedInputTokens": 3787264,
+              "outputTokens": 20641,
+              "reasoningTokens": 6491,
+              "totalTokens": 3999485
+            }
+          ],
+          "parseErrors": 0
+        },
+        "operator": {
+          "sessionFiles": 1,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "spec": {
+          "sessionFiles": 0,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "reviewer": {
+          "sessionFiles": 1,
+          "inputTokens": 306808,
+          "cachedInputTokens": 258048,
+          "outputTokens": 4177,
+          "reasoningTokens": 2304,
+          "totalTokens": 310985,
+          "toolCalls": 7,
+          "tools": {
+            "exec": 7
+          },
+          "modelMix": [
+            {
+              "model": "gpt-5.6-terra",
+              "reasoningEffort": "high",
+              "guardian": false,
+              "inputTokens": 306808,
+              "cachedInputTokens": 258048,
+              "outputTokens": 4177,
+              "reasoningTokens": 2304,
+              "totalTokens": 310985
+            }
+          ],
+          "parseErrors": 0
+        },
+        "standardizedCredits": 49.6112,
+        "candidateCredits": 43.384525,
+        "operatorCredits": 0.0,
+        "specCredits": 0.0,
+        "reviewerCredits": 6.226675,
+        "reviewIncrement": {
+          "totalTokens": 2575267,
+          "toolCalls": 7,
+          "standardizedCredits": 31.7323,
+          "activeSeconds": 162.511
+        }
+      },
+      "judge": {
+        "usage": {
+          "inputTokens": 294833,
+          "cachedInputTokens": 230656,
+          "outputTokens": 8746,
+          "totalTokens": 303579
+        },
+        "standardizedCredits": 8.732412
+      },
+      "diff": {
+        "files": 4,
+        "additions": 247,
+        "deletions": 3,
+        "bytes": 12143
+      },
+      "evidenceComplete": true
+    },
+    {
+      "condition": "C10",
+      "replicate": 3,
+      "trajectory": "spec-r3",
+      "stage": "pre-review",
+      "statePath": "runs/c10-r3",
+      "candidate": "Candidate-J",
+      "brainstorm": true,
+      "review": false,
+      "quality": {
+        "judgeScores": [
+          98.0,
+          97.0
+        ],
+        "meanScore": 97.5,
+        "disagreement": 1.0
+      },
+      "activeSeconds": {
+        "implementation": 836.262,
+        "brainstorm": 718.7,
+        "operator": 0.0,
+        "review": 0.0,
+        "verification": 0.0,
+        "total": 1554.962
+      },
+      "resources": {
+        "cumulative": {
+          "sessionFiles": 4,
+          "inputTokens": 19241694,
+          "cachedInputTokens": 17844480,
+          "outputTokens": 102572,
+          "reasoningTokens": 29054,
+          "totalTokens": 19344266,
+          "toolCalls": 43,
+          "tools": {
+            "apply_patch": 6,
+            "shell_command": 37
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 19241694,
+              "cachedInputTokens": 17844480,
+              "outputTokens": 102572,
+              "reasoningTokens": 29054,
+              "totalTokens": 19344266
+            }
+          ],
+          "parseErrors": 0
+        },
+        "candidate": {
+          "sessionFiles": 1,
+          "inputTokens": 2282857,
+          "cachedInputTokens": 2197248,
+          "outputTokens": 13916,
+          "reasoningTokens": 4639,
+          "totalTokens": 2296773,
+          "toolCalls": 26,
+          "tools": {
+            "apply_patch": 6,
+            "shell_command": 20
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 2282857,
+              "cachedInputTokens": 2197248,
+              "outputTokens": 13916,
+              "reasoningTokens": 4639,
+              "totalTokens": 2296773
+            }
+          ],
+          "parseErrors": 0
+        },
+        "operator": {
+          "sessionFiles": 1,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "spec": {
+          "sessionFiles": 2,
+          "inputTokens": 16958837,
+          "cachedInputTokens": 15647232,
+          "outputTokens": 88656,
+          "reasoningTokens": 24415,
+          "totalTokens": 17047493,
+          "toolCalls": 17,
+          "tools": {
+            "shell_command": 17
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 16958837,
+              "cachedInputTokens": 15647232,
+              "outputTokens": 88656,
+              "reasoningTokens": 24415,
+              "totalTokens": 17047493
+            }
+          ],
+          "parseErrors": 0
+        },
+        "reviewer": {
+          "sessionFiles": 0,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "standardizedCredits": 237.318375,
+        "candidateCredits": 24.301862,
+        "operatorCredits": 0.0,
+        "specCredits": 213.016512,
+        "reviewerCredits": 0.0,
+        "reviewIncrement": null
+      },
+      "judge": {
+        "usage": {
+          "inputTokens": 529439,
+          "cachedInputTokens": 450304,
+          "outputTokens": 11088,
+          "totalTokens": 540527
+        },
+        "standardizedCredits": 11.918338
+      },
+      "diff": {
+        "files": 4,
+        "additions": 251,
+        "deletions": 11,
+        "bytes": 13784
+      },
+      "evidenceComplete": true
+    },
+    {
+      "condition": "C11",
+      "replicate": 3,
+      "trajectory": "spec-r3",
+      "stage": "post-review",
+      "statePath": "runs/c11-r3",
+      "candidate": "Candidate-G",
+      "brainstorm": true,
+      "review": true,
+      "quality": {
+        "judgeScores": [
+          98.0,
+          98.0
+        ],
+        "meanScore": 98.0,
+        "disagreement": 0.0
+      },
+      "activeSeconds": {
+        "implementation": 836.262,
+        "brainstorm": 718.7,
+        "operator": 0.0,
+        "review": 518.107,
+        "verification": 0.0,
+        "total": 2073.069
+      },
+      "resources": {
+        "cumulative": {
+          "sessionFiles": 5,
+          "inputTokens": 24503124,
+          "cachedInputTokens": 22837760,
+          "outputTokens": 133973,
+          "reasoningTokens": 41891,
+          "totalTokens": 24637097,
+          "toolCalls": 60,
+          "tools": {
+            "apply_patch": 7,
+            "exec": 12,
+            "shell_command": 41
+          },
+          "modelMix": [
+            {
+              "model": "gpt-5.6-terra",
+              "reasoningEffort": "high",
+              "guardian": false,
+              "inputTokens": 767551,
+              "cachedInputTokens": 687104,
+              "outputTokens": 8766,
+              "reasoningTokens": 5538,
+              "totalTokens": 776317
+            },
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 23735573,
+              "cachedInputTokens": 22150656,
+              "outputTokens": 125207,
+              "reasoningTokens": 36353,
+              "totalTokens": 23860780
+            }
+          ],
+          "parseErrors": 0
+        },
+        "candidate": {
+          "sessionFiles": 1,
+          "inputTokens": 6776736,
+          "cachedInputTokens": 6503424,
+          "outputTokens": 36551,
+          "reasoningTokens": 11938,
+          "totalTokens": 6813287,
+          "toolCalls": 31,
+          "tools": {
+            "apply_patch": 7,
+            "shell_command": 24
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 6776736,
+              "cachedInputTokens": 6503424,
+              "outputTokens": 36551,
+              "reasoningTokens": 11938,
+              "totalTokens": 6813287
+            }
+          ],
+          "parseErrors": 0
+        },
+        "operator": {
+          "sessionFiles": 1,
+          "inputTokens": 0,
+          "cachedInputTokens": 0,
+          "outputTokens": 0,
+          "reasoningTokens": 0,
+          "totalTokens": 0,
+          "toolCalls": 0,
+          "tools": {},
+          "modelMix": [],
+          "parseErrors": 0
+        },
+        "spec": {
+          "sessionFiles": 2,
+          "inputTokens": 16958837,
+          "cachedInputTokens": 15647232,
+          "outputTokens": 88656,
+          "reasoningTokens": 24415,
+          "totalTokens": 17047493,
+          "toolCalls": 17,
+          "tools": {
+            "shell_command": 17
+          },
+          "modelMix": [
+            {
+              "model": "unknown",
+              "reasoningEffort": "unknown",
+              "guardian": false,
+              "inputTokens": 16958837,
+              "cachedInputTokens": 15647232,
+              "outputTokens": 88656,
+              "reasoningTokens": 24415,
+              "totalTokens": 17047493
+            }
+          ],
+          "parseErrors": 0
+        },
+        "reviewer": {
+          "sessionFiles": 1,
+          "inputTokens": 767551,
+          "cachedInputTokens": 687104,
+          "outputTokens": 8766,
+          "reasoningTokens": 5538,
+          "totalTokens": 776317,
+          "toolCalls": 12,
+          "tools": {
+            "exec": 12
+          },
+          "modelMix": [
+            {
+              "model": "gpt-5.6-terra",
+              "reasoningEffort": "high",
+              "guardian": false,
+              "inputTokens": 767551,
+              "cachedInputTokens": 687104,
+              "outputTokens": 8766,
+              "reasoningTokens": 5538,
+              "totalTokens": 776317
+            }
+          ],
+          "parseErrors": 0
+        },
+        "standardizedCredits": 297.061125,
+        "candidateCredits": 71.435025,
+        "operatorCredits": 0.0,
+        "specCredits": 213.016512,
+        "reviewerCredits": 12.609588,
+        "reviewIncrement": {
+          "totalTokens": 5292831,
+          "toolCalls": 17,
+          "standardizedCredits": 59.74275,
+          "activeSeconds": 518.107
+        }
+      },
+      "judge": {
+        "usage": {
+          "inputTokens": 421392,
+          "cachedInputTokens": 321024,
+          "outputTokens": 10238,
+          "totalTokens": 431630
+        },
+        "standardizedCredits": 12.11865
+      },
+      "diff": {
+        "files": 6,
+        "additions": 531,
+        "deletions": 11,
+        "bytes": 25230
+      },
+      "evidenceComplete": true
+    }
+  ]
+}

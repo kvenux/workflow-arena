@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "auditedAtUtc": "2026-07-24T14:17:54.9435732Z",
+  "allAdopted": true,
+  "rows": [
+    {
+      "runId": "p1-r1",
+      "skillRead": true,
+      "fullModeInjected": true,
+      "forbiddenSkillReads": [],
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "p1-r2",
+      "skillRead": true,
+      "fullModeInjected": true,
+      "forbiddenSkillReads": [],
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "p1-r3",
+      "skillRead": true,
+      "fullModeInjected": true,
+      "forbiddenSkillReads": [],
+      "treatmentLeak": false,
+      "adopted": true
+    }
+  ]
+}

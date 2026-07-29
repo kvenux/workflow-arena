@@ -1,0 +1,603 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-27T10:44:00.4704193Z",
+  "provenance": {
+    "score": "two-blind-judges-per-run",
+    "samplePolicy": "n=3-per-cell-no-replacement",
+    "matrix": "8-tasks-x-4-arms"
+  },
+  "taskCount": 8,
+  "cellCount": 32,
+  "runCount": 96,
+  "tasks": [
+    {
+      "task": "cli-item-list-fields",
+      "label": "cli/cli",
+      "campaigns": [
+        "cli-fields-matrixspec-profiled-no-baseline-v1",
+        "cli-fields-matrixspec-profiled-v1"
+      ],
+      "cells": [
+        {
+          "treatment": "light-no-baseline",
+          "code": "L0",
+          "label": "Lite / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 3,
+          "blindScore": 99.83333333333333,
+          "activeMinutes": 38.70666666666667,
+          "wallClockMinutes": 38.766666666666666,
+          "tokensPerRun": 10024002.333333334,
+          "toolCallsPerRun": 136.33333333333334,
+          "creditsPerRun": 130.43666666666664
+        },
+        {
+          "treatment": "light-full-baseline",
+          "code": "L1",
+          "label": "Lite / 全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 3,
+          "blindScore": 98.66666666666667,
+          "activeMinutes": 39.25666666666667,
+          "wallClockMinutes": 39.349999999999994,
+          "tokensPerRun": 11401210.666666666,
+          "toolCallsPerRun": 136.66666666666666,
+          "creditsPerRun": 162.97666666666666
+        },
+        {
+          "treatment": "standard-no-baseline",
+          "code": "S0",
+          "label": "Standard / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 3,
+          "blindScore": 100.0,
+          "activeMinutes": 42.43,
+          "wallClockMinutes": 42.51666666666667,
+          "tokensPerRun": 10883944.666666666,
+          "toolCallsPerRun": 155.0,
+          "creditsPerRun": 144.46666666666667
+        },
+        {
+          "treatment": "standard-full-baseline",
+          "code": "S1",
+          "label": "Standard / 全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 3,
+          "blindScore": 99.5,
+          "activeMinutes": 49.18333333333334,
+          "wallClockMinutes": 49.296666666666674,
+          "tokensPerRun": 12488233.333333334,
+          "toolCallsPerRun": 158.33333333333334,
+          "creditsPerRun": 186.56000000000003
+        }
+      ]
+    },
+    {
+      "task": "eslint-preserve-caught-error",
+      "label": "ESLint",
+      "campaigns": [
+        "eslint-matrixspec-profiled-no-baseline-v1",
+        "eslint-matrixspec-profiled-v1"
+      ],
+      "cells": [
+        {
+          "treatment": "light-no-baseline",
+          "code": "L0",
+          "label": "Lite / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 3,
+          "blindScore": 100.0,
+          "activeMinutes": 35.63333333333333,
+          "wallClockMinutes": 35.723333333333336,
+          "tokensPerRun": 10100867.333333334,
+          "toolCallsPerRun": 127.0,
+          "creditsPerRun": 129.24
+        },
+        {
+          "treatment": "light-full-baseline",
+          "code": "L1",
+          "label": "Lite / 全量基线",
+          "n": 3,
+          "workflowCompleted": 2,
+          "focusedTestsPassed": 3,
+          "blindScore": 100.0,
+          "activeMinutes": 39.35333333333333,
+          "wallClockMinutes": 39.446666666666665,
+          "tokensPerRun": 10348349.0,
+          "toolCallsPerRun": 137.33333333333334,
+          "creditsPerRun": 143.01666666666668
+        },
+        {
+          "treatment": "standard-no-baseline",
+          "code": "S0",
+          "label": "Standard / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 3,
+          "blindScore": 96.16666666666667,
+          "activeMinutes": 41.026666666666664,
+          "wallClockMinutes": 41.14666666666667,
+          "tokensPerRun": 11695190.666666666,
+          "toolCallsPerRun": 150.33333333333334,
+          "creditsPerRun": 150.10333333333332
+        },
+        {
+          "treatment": "standard-full-baseline",
+          "code": "S1",
+          "label": "Standard / 全量基线",
+          "n": 3,
+          "workflowCompleted": 1,
+          "focusedTestsPassed": 3,
+          "blindScore": 80.0,
+          "activeMinutes": 40.86000000000001,
+          "wallClockMinutes": 40.96666666666667,
+          "tokensPerRun": 10970130.0,
+          "toolCallsPerRun": 139.0,
+          "creditsPerRun": 154.99666666666667
+        }
+      ]
+    },
+    {
+      "task": "pytest-plugin-entry-points",
+      "label": "pytest plugin",
+      "campaigns": [
+        "pytest-plugin-entry-points-matrixspec-profiled-no-baseline-v1",
+        "pytest-plugin-entry-points-matrixspec-profiled-v1"
+      ],
+      "cells": [
+        {
+          "treatment": "light-no-baseline",
+          "code": "L0",
+          "label": "Lite / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 2,
+          "blindScore": 93.33333333333333,
+          "activeMinutes": 31.646666666666665,
+          "wallClockMinutes": 31.706666666666667,
+          "tokensPerRun": 7943111.0,
+          "toolCallsPerRun": 120.0,
+          "creditsPerRun": 105.14
+        },
+        {
+          "treatment": "light-full-baseline",
+          "code": "L1",
+          "label": "Lite / 全量基线",
+          "n": 3,
+          "workflowCompleted": 2,
+          "focusedTestsPassed": 1,
+          "blindScore": 92.83333333333333,
+          "activeMinutes": 37.38333333333333,
+          "wallClockMinutes": 37.46,
+          "tokensPerRun": 9797134.666666666,
+          "toolCallsPerRun": 127.66666666666667,
+          "creditsPerRun": 134.35666666666665
+        },
+        {
+          "treatment": "standard-no-baseline",
+          "code": "S0",
+          "label": "Standard / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 1,
+          "focusedTestsPassed": 1,
+          "blindScore": 84.66666666666667,
+          "activeMinutes": 61.53333333333333,
+          "wallClockMinutes": 61.60333333333333,
+          "tokensPerRun": 9112426.0,
+          "toolCallsPerRun": 117.0,
+          "creditsPerRun": 117.60666666666667
+        },
+        {
+          "treatment": "standard-full-baseline",
+          "code": "S1",
+          "label": "Standard / 全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 1,
+          "blindScore": 90.16666666666667,
+          "activeMinutes": 45.129999999999995,
+          "wallClockMinutes": 45.24333333333333,
+          "tokensPerRun": 12843225.666666666,
+          "toolCallsPerRun": 165.33333333333334,
+          "creditsPerRun": 171.32666666666668
+        }
+      ]
+    },
+    {
+      "task": "pytest-addini-type-expressions",
+      "label": "pytest addini",
+      "campaigns": [
+        "pytest-addini-type-expressions-matrixspec-profiled-no-baseline-v1",
+        "pytest-addini-type-expressions-matrixspec-profiled-v1"
+      ],
+      "cells": [
+        {
+          "treatment": "light-no-baseline",
+          "code": "L0",
+          "label": "Lite / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 2,
+          "focusedTestsPassed": 0,
+          "blindScore": 85.5,
+          "activeMinutes": 26.666666666666668,
+          "wallClockMinutes": 26.74333333333333,
+          "tokensPerRun": 8994569.666666666,
+          "toolCallsPerRun": 119.33333333333333,
+          "creditsPerRun": 112.54333333333334
+        },
+        {
+          "treatment": "light-full-baseline",
+          "code": "L1",
+          "label": "Lite / 全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 0,
+          "blindScore": 90.83333333333333,
+          "activeMinutes": 45.56333333333333,
+          "wallClockMinutes": 45.64000000000001,
+          "tokensPerRun": 16171694.0,
+          "toolCallsPerRun": 172.33333333333334,
+          "creditsPerRun": 192.55333333333337
+        },
+        {
+          "treatment": "standard-no-baseline",
+          "code": "S0",
+          "label": "Standard / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 2,
+          "focusedTestsPassed": 1,
+          "blindScore": 62.0,
+          "activeMinutes": 34.46,
+          "wallClockMinutes": 34.52333333333333,
+          "tokensPerRun": 9742417.333333334,
+          "toolCallsPerRun": 127.0,
+          "creditsPerRun": 127.24666666666667
+        },
+        {
+          "treatment": "standard-full-baseline",
+          "code": "S1",
+          "label": "Standard / 全量基线",
+          "n": 3,
+          "workflowCompleted": 1,
+          "focusedTestsPassed": 2,
+          "blindScore": 34.5,
+          "activeMinutes": 39.78666666666667,
+          "wallClockMinutes": 39.86666666666667,
+          "tokensPerRun": 12360446.333333334,
+          "toolCallsPerRun": 136.0,
+          "creditsPerRun": 160.96333333333334
+        }
+      ]
+    },
+    {
+      "task": "bat-sanitize",
+      "label": "bat sanitize",
+      "campaigns": [
+        "bat-sanitize-matrixspec-profiled-no-baseline-v1",
+        "bat-sanitize-matrixspec-profiled-v1"
+      ],
+      "cells": [
+        {
+          "treatment": "light-no-baseline",
+          "code": "L0",
+          "label": "Lite / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 1,
+          "blindScore": 86.83333333333333,
+          "activeMinutes": 38.21,
+          "wallClockMinutes": 38.28,
+          "tokensPerRun": 10752967.0,
+          "toolCallsPerRun": 137.33333333333334,
+          "creditsPerRun": 131.89000000000001
+        },
+        {
+          "treatment": "light-full-baseline",
+          "code": "L1",
+          "label": "Lite / 全量基线",
+          "n": 3,
+          "workflowCompleted": 2,
+          "focusedTestsPassed": 2,
+          "blindScore": 91.16666666666667,
+          "activeMinutes": 50.163333333333334,
+          "wallClockMinutes": 50.25,
+          "tokensPerRun": 16977363.0,
+          "toolCallsPerRun": 195.33333333333334,
+          "creditsPerRun": 209.02999999999997
+        },
+        {
+          "treatment": "standard-no-baseline",
+          "code": "S0",
+          "label": "Standard / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 3,
+          "blindScore": 96.33333333333333,
+          "activeMinutes": 52.57666666666666,
+          "wallClockMinutes": 52.666666666666664,
+          "tokensPerRun": 16487343.666666666,
+          "toolCallsPerRun": 174.66666666666666,
+          "creditsPerRun": 197.62666666666667
+        },
+        {
+          "treatment": "standard-full-baseline",
+          "code": "S1",
+          "label": "Standard / 全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 0,
+          "blindScore": 75.33333333333333,
+          "activeMinutes": 56.53333333333333,
+          "wallClockMinutes": 56.666666666666664,
+          "tokensPerRun": 17021818.666666668,
+          "toolCallsPerRun": 198.0,
+          "creditsPerRun": 220.39
+        }
+      ]
+    },
+    {
+      "task": "sqlmodel-field-constraints",
+      "label": "SQLModel",
+      "campaigns": [
+        "sqlmodel-matrixspec-profiled-2x2-v1"
+      ],
+      "cells": [
+        {
+          "treatment": "light-no-baseline",
+          "code": "L0",
+          "label": "Lite / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 3,
+          "blindScore": 85.33333333333333,
+          "activeMinutes": 22.603333333333335,
+          "wallClockMinutes": 22.679999999999996,
+          "tokensPerRun": 3956099.0,
+          "toolCallsPerRun": 84.66666666666667,
+          "creditsPerRun": 63.81
+        },
+        {
+          "treatment": "light-full-baseline",
+          "code": "L1",
+          "label": "Lite / 全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 3,
+          "blindScore": 85.0,
+          "activeMinutes": 32.050000000000004,
+          "wallClockMinutes": 32.123333333333335,
+          "tokensPerRun": 6183326.333333333,
+          "toolCallsPerRun": 102.66666666666667,
+          "creditsPerRun": 100.10666666666667
+        },
+        {
+          "treatment": "standard-no-baseline",
+          "code": "S0",
+          "label": "Standard / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 3,
+          "blindScore": 85.0,
+          "activeMinutes": 24.34,
+          "wallClockMinutes": 24.413333333333338,
+          "tokensPerRun": 4334445.333333333,
+          "toolCallsPerRun": 95.33333333333333,
+          "creditsPerRun": 73.39333333333333
+        },
+        {
+          "treatment": "standard-full-baseline",
+          "code": "S1",
+          "label": "Standard / 全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 3,
+          "blindScore": 85.0,
+          "activeMinutes": 35.03666666666667,
+          "wallClockMinutes": 35.99333333333333,
+          "tokensPerRun": 6681237.333333333,
+          "toolCallsPerRun": 119.33333333333333,
+          "creditsPerRun": 114.46
+        }
+      ]
+    },
+    {
+      "task": "axum-custom-executor",
+      "label": "Axum",
+      "campaigns": [
+        "axum-matrixspec-profiled-2x2-v1"
+      ],
+      "cells": [
+        {
+          "treatment": "light-no-baseline",
+          "code": "L0",
+          "label": "Lite / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 1,
+          "blindScore": 91.5,
+          "activeMinutes": 32.54,
+          "wallClockMinutes": 32.63333333333333,
+          "tokensPerRun": 6455309.333333333,
+          "toolCallsPerRun": 116.66666666666667,
+          "creditsPerRun": 92.11000000000001
+        },
+        {
+          "treatment": "light-full-baseline",
+          "code": "L1",
+          "label": "Lite / 全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 2,
+          "blindScore": 94.5,
+          "activeMinutes": 36.47,
+          "wallClockMinutes": 36.54666666666666,
+          "tokensPerRun": 7399653.666666667,
+          "toolCallsPerRun": 116.0,
+          "creditsPerRun": 115.51333333333332
+        },
+        {
+          "treatment": "standard-no-baseline",
+          "code": "S0",
+          "label": "Standard / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 2,
+          "blindScore": 95.16666666666667,
+          "activeMinutes": 40.56666666666667,
+          "wallClockMinutes": 41.623333333333335,
+          "tokensPerRun": 10443445.333333334,
+          "toolCallsPerRun": 175.66666666666666,
+          "creditsPerRun": 143.09
+        },
+        {
+          "treatment": "standard-full-baseline",
+          "code": "S1",
+          "label": "Standard / 全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 0,
+          "blindScore": 83.33333333333333,
+          "activeMinutes": 39.32333333333333,
+          "wallClockMinutes": 39.406666666666666,
+          "tokensPerRun": 7689188.0,
+          "toolCallsPerRun": 122.66666666666667,
+          "creditsPerRun": 122.93666666666667
+        }
+      ]
+    },
+    {
+      "task": "prometheus-utf8-negotiation",
+      "label": "Prom UTF-8",
+      "campaigns": [
+        "prometheus-matrixspec-profiled-2x2-v1"
+      ],
+      "cells": [
+        {
+          "treatment": "light-no-baseline",
+          "code": "L0",
+          "label": "Lite / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 0,
+          "blindScore": 79.83333333333333,
+          "activeMinutes": 41.303333333333335,
+          "wallClockMinutes": 41.39333333333334,
+          "tokensPerRun": 10304148.0,
+          "toolCallsPerRun": 142.66666666666666,
+          "creditsPerRun": 136.49
+        },
+        {
+          "treatment": "light-full-baseline",
+          "code": "L1",
+          "label": "Lite / 全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 0,
+          "blindScore": 77.33333333333333,
+          "activeMinutes": 47.54333333333333,
+          "wallClockMinutes": 48.56333333333333,
+          "tokensPerRun": 15297630.333333334,
+          "toolCallsPerRun": 205.33333333333334,
+          "creditsPerRun": 203.91333333333333
+        },
+        {
+          "treatment": "standard-no-baseline",
+          "code": "S0",
+          "label": "Standard / 无全量基线",
+          "n": 3,
+          "workflowCompleted": 3,
+          "focusedTestsPassed": 0,
+          "blindScore": 77.83333333333333,
+          "activeMinutes": 52.29333333333333,
+          "wallClockMinutes": 53.09,
+          "tokensPerRun": 12523848.666666666,
+          "toolCallsPerRun": 182.0,
+          "creditsPerRun": 179.55000000000004
+        },
+        {
+          "treatment": "standard-full-baseline",
+          "code": "S1",
+          "label": "Standard / 全量基线",
+          "n": 3,
+          "workflowCompleted": 1,
+          "focusedTestsPassed": 0,
+          "blindScore": 50.166666666666664,
+          "activeMinutes": 48.56333333333333,
+          "wallClockMinutes": 49.15,
+          "tokensPerRun": 11840112.333333334,
+          "toolCallsPerRun": 150.66666666666666,
+          "creditsPerRun": 178.21666666666667
+        }
+      ]
+    }
+  ],
+  "aggregateArms": [
+    {
+      "treatment": "light-no-baseline",
+      "code": "L0",
+      "label": "Lite / 无全量基线",
+      "n": 24,
+      "workflowCompleted": 23,
+      "focusedTestsPassed": 13,
+      "blindScore": 90.27083333333333,
+      "activeMinutes": 33.41375,
+      "wallClockMinutes": 33.490833333333335,
+      "tokensPerRun": 8566384.208333334,
+      "toolCallsPerRun": 123.0,
+      "creditsPerRun": 112.70749999999998
+    },
+    {
+      "treatment": "light-full-baseline",
+      "code": "L1",
+      "label": "Lite / 全量基线",
+      "n": 24,
+      "workflowCompleted": 21,
+      "focusedTestsPassed": 14,
+      "blindScore": 91.29166666666667,
+      "activeMinutes": 40.97291666666667,
+      "wallClockMinutes": 41.1725,
+      "tokensPerRun": 11697045.208333334,
+      "toolCallsPerRun": 149.16666666666666,
+      "creditsPerRun": 157.6833333333333
+    },
+    {
+      "treatment": "standard-no-baseline",
+      "code": "S0",
+      "label": "Standard / 无全量基线",
+      "n": 24,
+      "workflowCompleted": 21,
+      "focusedTestsPassed": 16,
+      "blindScore": 87.14583333333333,
+      "activeMinutes": 43.653333333333336,
+      "wallClockMinutes": 43.947916666666664,
+      "tokensPerRun": 10652882.708333334,
+      "toolCallsPerRun": 147.125,
+      "creditsPerRun": 141.63541666666666
+    },
+    {
+      "treatment": "standard-full-baseline",
+      "code": "S1",
+      "label": "Standard / 全量基线",
+      "n": 24,
+      "workflowCompleted": 18,
+      "focusedTestsPassed": 12,
+      "blindScore": 74.75,
+      "activeMinutes": 44.302083333333336,
+      "wallClockMinutes": 44.57375,
+      "tokensPerRun": 11486798.958333334,
+      "toolCallsPerRun": 148.66666666666666,
+      "creditsPerRun": 163.73125000000002
+    }
+  ],
+  "effects": {
+    "lightBaseline": 1.02,
+    "standardBaseline": -12.4,
+    "noBaselineStandardMinusLite": -3.12,
+    "fullBaselineStandardMinusLite": -16.54
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "name": "eslint-preserve-caught-error-openspec-v1",
+  "sourceRepo": "eslint/eslint",
+  "baselineCommit": "c30d80801ca561bdf65c6c3eba4ee57dced278cf",
+  "baselineRootCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+  "candidatePrompt": "candidate-prompt.md",
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "operatorModel": "gpt-5.6-terra",
+  "operatorReasoningEffort": "high",
+  "runIds": ["eo-r1", "eo-r2", "eo-r3"],
+  "maxParallel": 3,
+  "wallClockMinutes": 180,
+  "maxTurns": 20,
+  "pricing": "../eslint-error-class-names-6arm-v1/pricing.json",
+  "openSpec": {
+    "repository": "Fission-AI/OpenSpec",
+    "commit": "19d41714c8b790488732687443713e406ef5aeef",
+    "version": "1.6.0",
+    "profile": "core",
+    "treatment": "core-propose-apply",
+    "changeName": "preserve-caught-error-custom-classes"
+  },
+  "focusedTests": [
+    "node node_modules/mocha/bin/mocha.js tests/lib/rules/preserve-caught-error.js tests/tools/config-rule.js"
+  ],
+  "productScope": [
+    "lib/rules/preserve-caught-error.js",
+    "lib/types/rules.d.ts",
+    "docs/src/rules/preserve-caught-error.md",
+    "tests/lib/rules/preserve-caught-error.js",
+    "tools/config-rule.js",
+    "tests/tools/config-rule.js",
+    "tests/fixtures/config-rule/schemas.js"
+  ]
+}

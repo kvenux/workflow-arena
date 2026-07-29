@@ -1,0 +1,45 @@
+{
+  "generatedAtUtc": "2026-07-26T16:59:42.9758067Z",
+  "outcomes": [
+    {
+      "runId": "pm-l1-r2",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "pm-l1-r3",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "",
+      "ok": false,
+      "error": "candidate-main did not finish with an accepted MatrixSpec stage sentinel."
+    },
+    {
+      "runId": "pm-s0-r1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "pm-s0-r3",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "",
+      "ok": false,
+      "error": "candidate-main did not finish with an accepted MatrixSpec stage sentinel."
+    },
+    {
+      "runId": "pm-s1-r2",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "",
+      "ok": false,
+      "error": "MatrixSpec review remained Changes Required after 4 attempts."
+    }
+  ]
+}

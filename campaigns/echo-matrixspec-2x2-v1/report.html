@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Echo MatrixSpec 2×2 实验</title>
+  <style>
+    :root{--bg:#f5f3ed;--paper:#fffdf8;--ink:#1e2925;--muted:#66706a;--line:#d8d5cb;--accent:#126b65;--good:#166534;--warn:#9a3412}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}main{max-width:1180px;margin:auto;padding:48px 28px 80px}h1,h2,h3{line-height:1.2;letter-spacing:-.02em}h1{font-size:43px;margin:.15em 0}.eyebrow{font-size:13px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);font-weight:750}.lead{font-size:20px;color:var(--muted);max-width:88ch}.verdict{margin:28px 0;background:#e5f3ef;border-left:5px solid var(--accent);padding:22px 25px;border-radius:9px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:28px 0}.card{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:18px}.card b{display:block;font-size:27px;color:var(--good)}.card span{color:var(--muted)}h2{margin-top:46px;padding-bottom:9px;border-bottom:1px solid var(--line)}table{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);font-variant-numeric:tabular-nums}th,td{padding:11px 13px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{background:#eceae3}.winner{background:#eef8f3;font-weight:700}.good{color:var(--good)}.warn{color:var(--warn)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:21px}.muted{color:var(--muted)}code{background:#ece9e1;border-radius:4px;padding:.1em .35em}li{margin:.42em 0}a{color:var(--accent)}footer{margin-top:50px;color:var(--muted);font-size:14px}@media(max-width:800px){main{padding:30px 15px 60px}.cards,.grid{grid-template-columns:1fr}h1{font-size:34px}table{font-size:12px}th,td{padding:7px}}
+  </style>
+</head>
+<body><main>
+  <div class="eyebrow">Echo · gpt-5.6-terra/high · MatrixSpec</div>
+  <h1>Light / Standard × 有 / 无基线</h1>
+  <p class="lead">固定真实历史需求、代码父提交、隐藏 oracle、模型和 operator 边界，只比较工作流 profile 与实现期 full baseline。</p>
+  <div class="verdict"><strong>最终判断：</strong>四格产品质量打平；<strong>Light + 无基线</strong>以最低 token、调用数、agent time 和 E2E 时间胜出。Standard validation 在这个小任务上没有触发修复或改变产品。</div>
+  <div class="cards"><div class="card"><b>4 / 4</b><span>oracle 精确匹配</span></div><div class="card"><b>1.228M</b><span>最低总 token</span></div><div class="card"><b>603.5s</b><span>最低 agent active</span></div><div class="card"><b>630.8s</b><span>最低 E2E</span></div></div>
+
+  <h2>完整矩阵</h2>
+  <table><thead><tr><th>Arm</th><th>质量</th><th>Calls</th><th>Input</th><th>Output</th><th>Total</th><th>Tools</th><th>Active</th><th>E2E</th></tr></thead><tbody>
+    <tr><td>Light + 基线</td><td class="good">通过</td><td>8</td><td>1,264,504</td><td>24,600</td><td>1,289,104</td><td>56</td><td>714.936s</td><td>742.9s</td></tr>
+    <tr class="winner"><td>Light + 无基线</td><td class="good">通过</td><td>6</td><td>1,204,284</td><td>23,439</td><td>1,227,723</td><td>52</td><td>603.472s</td><td>630.8s</td></tr>
+    <tr><td>Standard + 基线</td><td class="good">通过</td><td>9</td><td>1,460,138</td><td>27,471</td><td>1,487,609</td><td>50</td><td>765.825s</td><td>817.604s*</td></tr>
+    <tr><td>Standard + 无基线</td><td class="good">通过</td><td>7</td><td>1,252,395</td><td>25,457</td><td>1,277,852</td><td>56</td><td>630.829s</td><td>661.3s</td></tr>
+  </tbody></table>
+  <p class="muted">四格 operator token 均为 0。* Standard + 基线 E2E 由首尾冻结证据时间戳重建；其 workflow、metrics、产品和 archive 完整。</p>
+
+  <h2>两个主效应</h2>
+  <div class="grid"><section class="panel"><h3>去掉 baseline</h3><ul><li>Light：总 token −4.8%，active −15.6%，E2E −15.1%。</li><li>Standard：总 token −14.1%，active −17.6%，E2E −19.1%。</li><li>四格质量完全一致；baseline 的可见收益主要是更广的项目文档。</li></ul></section><section class="panel"><h3>Light → Standard</h3><ul><li>有基线：总 token +15.4%，active +7.1%，E2E +10.1%。</li><li>无基线：总 token +4.1%，active +4.5%，E2E +4.8%。</li><li>validation 均 allow、无 backtrack、无产品修复。</li></ul></section></div>
+
+  <h2>为什么 Standard + 基线特别贵</h2>
+  <table><thead><tr><th>Validation</th><th>Input</th><th>Cached</th><th>Output</th><th>Tools</th><th>时间</th><th>结果</th></tr></thead><tbody><tr><td>有基线</td><td>381,830</td><td>336,128</td><td>5,359</td><td>9</td><td>148.039s</td><td>allow / 无修复</td></tr><tr><td>无基线</td><td>184,067</td><td>159,232</td><td>4,846</td><td>7</td><td>106.512s</td><td>allow / 无修复</td></tr></tbody></table>
+  <p>两者 validation 输入相差 197,763 token，几乎解释了 Standard 两个 baseline 条件之间的全部输入差异；但没有产生新的产品决策。</p>
+
+  <h2>基线买到的是文档广度</h2>
+  <table><thead><tr><th>Arm</th><th>Final spec</th><th>Final design</th></tr></thead><tbody><tr><td>Light + 基线</td><td>233 行</td><td>266 行</td></tr><tr><td>Light + 无基线</td><td>54 行</td><td>55 行</td></tr><tr><td>Standard + 基线</td><td>199 行</td><td>207 行</td></tr><tr><td>Standard + 无基线</td><td>33 行</td><td>34 行</td></tr></tbody></table>
+  <p>如果效用函数是当前局部需求交付，Light + 无基线胜出；如果还要建立长期项目知识资产，baseline 可能有价值。但文档更长不是正确性证据。</p>
+
+  <h2>过程完整性与失败证据</h2>
+  <ul><li>r1 在模型调用前因隐藏进程与 psmux 伪终端失败，0 token。</li><li>r2 暴露默认 psmux server/global buffer 串线，0 token；harness 已改为每 run 独立 <code>-L</code> namespace，并通过真实双 session 并发测试。</li><li>Standard 无基线 r3 因 validation 把 treatment 本身当 blocker 而排除；其 548,495 input、14,528 output、22 tools 单列为无效 overhead。</li><li>正式 r4 仍记录 baseline 缺失风险，但只允许具体矛盾阻断，最终 validation allow。</li><li>两条 Standard run 均通过独立 oracle、fresh Go test、diff check、单提交、零 remote 和 archive 检查。</li></ul>
+
+  <h2>限制</h2>
+  <ul><li>每格 n=1；这是探索性矩阵，不是稳定因果估计。</li><li>Standard 正式两格只在部分时段重叠，起跑不同时；Light 两格来自先前冻结批次。</li><li>网络为软隔离而非 OS 硬断网；41/47 条 Standard shell 命令中未发现外网命令。</li><li>USD 费率不可得。两个 profile 内，无基线各计费 token 类别都更低；跨 profile 的精确美元差需真实费率。</li><li>campaign 内所有候选凭据已清理。</li></ul>
+
+  <h2>证据入口</h2>
+  <ul><li><a href="protocol.md">冻结协议</a></li><li><a href="report.json">机器可读矩阵</a></li><li><a href="process-report.md">完整过程报告</a></li><li><a href="verification.json">独立复验</a></li><li><a href="runs/matrixspec-standard-with-baseline-r3/result.json">Standard + 基线</a></li><li><a href="runs/matrixspec-standard-no-baseline-r4/result.json">Standard + 无基线</a></li><li><a href="../echo-light-superpowers-v1/runs/matrixspec-light-r1l/">Light + 基线</a></li><li><a href="../echo-light-baseline-ablation-v1/runs/matrixspec-light-no-baseline-r3/">Light + 无基线</a></li></ul>
+  <footer>2026-07-26 · exploratory n=1/cell · exact oracle + fresh tests · operator usage excluded</footer>
+</main></body></html>

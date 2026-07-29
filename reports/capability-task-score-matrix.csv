@@ -1,0 +1,8 @@
+capability,treatment,cli_item_list_fields,eslint_preserve_caught_error,pytest_plugin_entry_points,pytest_addini_type_expressions,bat_sanitize,sqlmodel_field_constraints,axum_custom_executor,prometheus_utf8_negotiation,macro_mean,coverage,avg_minutes_per_run,avg_candidate_tokens_m_per_run,avg_usd_per_run,recorded_experiment_usd,provenance_note
+bare,terse,79.67,54.83,95.00,79.00,85.67,85.00,72.83,36.33,73.54,8/8,8.14,2.22,1.08,25.92,"Three new tasks are fresh same-batch five-arm runs"
+superpowers-6.1.1,full,100.00,98.17,91.33,89.33,85.00,85.67,80.50,42.67,84.08,8/8,58.41,23.44,9.65,231.62,"Highest eight-task macro; 49 operator questions on the three new tasks"
+mattpocock-grill-me,grill-me,97.67,99.20,93.83,92.83,68.50,81.67,81.00,27.67,80.30,8/8,13.45,3.31,2.55,61.22,"Second eight-task macro; Prometheus is a negative outlier"
+fission-openspec,core-propose-apply,81.17,54.33,90.00,78.67,91.17,73.50,71.17,31.33,71.42,8/8,13.07,3.91,1.68,40.39,"Official core propose then apply treatment"
+ponytail-16f2980,full,80.50,51.00,90.50,77.33,92.83,79.17,67.17,39.33,72.23,8/8,11.33,3.21,1.42,33.99,"Non-interactive full treatment"
+matrixspec-8a6f159,light-full-baseline,98.67,100.00,92.83,90.83,91.17,85.00,94.50,77.33,91.29,8/8,40.97,11.70,6.54,157.05,"Fresh profiled runs; 21/24 workflows completed"
+matrixspec-8a6f159,standard-full-baseline,99.50,80.00,90.17,34.50,75.33,85.00,83.33,50.17,74.75,8/8,44.30,11.49,6.91,165.74,"Fresh profiled runs; 18/24 workflows completed"

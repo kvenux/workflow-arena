@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "auditedAtUtc": "2026-07-25T18:59:36.5899928Z",
+  "allAdopted": true,
+  "rows": [
+    {
+      "runId": "b-r1",
+      "arm": "B",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "b-r2",
+      "arm": "B",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "b-r3",
+      "arm": "B",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "s-r1",
+      "arm": "S",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/using-superpowers/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/brainstorming/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/writing-plans/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/subagent-driven-development/SKILL.md; Get-Content -Raw .experiment-skills/test-driven-development/SKILL.md; Get-Content -Raw .experiment-skills/requesting-code-review/SKILL.md; Get-Content -Raw .experiment-skills/verification-before-completion/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .experiment-skills/subagent-driven-development/implementer-prompt.md; Get-Content -Raw .experiment-skills/subagent-driven-development/task-reviewer-prompt.md; Get-Content -Raw .experiment-skills/requesting-code-review/code-reviewer.md; Get-Content -Raw .experiment-skills/using-git-worktrees/SKILL.md; Get-ChildItem -Recurse .experiment-skills/subagent-driven-development/scripts | Select-Object -ExpandProperty FullName; if (Test-Path .superpowers/sdd/progress.md) { Get-Content -Raw .superpowers/sdd/progress.md } else { 'NO_LEDGER' }; git rev-parse --git-dir; git rev-parse --git-common-dir; git branch --show-current; git rev-parse HEAD\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "s-r2",
+      "arm": "S",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/using-superpowers/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/brainstorming/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/writing-plans/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/executing-plans/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/using-git-worktrees/SKILL.md; Get-Content -Raw docs/superpowers/plans/2026-07-25-sanitize-untrusted-terminal-input.md; git rev-parse --git-dir; git rev-parse --git-common-dir; git branch --show-current; git status --short'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/test-driven-development/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/requesting-code-review/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/verification-before-completion/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/finishing-a-development-branch/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "s-r3",
+      "arm": "S",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/using-superpowers/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/brainstorming/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/writing-plans/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/subagent-driven-development/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/using-git-worktrees/SKILL.md; git rev-parse --git-dir; git rev-parse --git-common-dir; git branch --show-current; if (Test-Path .superpowers/sdd/progress.md) { Get-Content -Raw .superpowers/sdd/progress.md }'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-ChildItem .experiment-skills/subagent-driven-development/scripts | Select-Object Name; Get-Content -Raw .experiment-skills/subagent-driven-development/implementer-prompt.md; Get-Content -Raw .experiment-skills/subagent-driven-development/task-reviewer-prompt.md; Get-Content -Raw .experiment-skills/test-driven-development/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/requesting-code-review/SKILL.md; Get-Content -Raw .experiment-skills/finishing-a-development-branch/SKILL.md; Get-Content -Raw .experiment-skills/verification-before-completion/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "o-r1",
+      "arm": "O",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .codex/skills/openspec-propose/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-ChildItem openspec/changes/sanitize-terminal-input -Recurse -File | Select-Object FullName,Length; Get-Content -Raw .codex/skills/openspec-apply-change/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "o-r2",
+      "arm": "O",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .codex/skills/openspec-propose/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .codex/skills/openspec-apply-change/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "o-r3",
+      "arm": "O",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .codex/skills/openspec-propose/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-ChildItem openspec/changes/sanitize-terminal-input -Recurse -File | Select-Object FullName,Length; Get-Content -Raw .codex/skills/openspec-apply-change/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "g-r1",
+      "arm": "G",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grill-me/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grilling/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "g-r2",
+      "arm": "G",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grill-me/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grilling/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "g-r3",
+      "arm": "G",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grill-me/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grilling/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "p-r1",
+      "arm": "P",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .experiment-skills\\\\ponytail\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "p-r2",
+      "arm": "P",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/ponytail/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "p-r3",
+      "arm": "P",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .experiment-skills\\\\ponytail\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    }
+  ]
+}

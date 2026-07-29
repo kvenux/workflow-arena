@@ -1,0 +1,101 @@
+{
+  "generatedAtUtc": "2026-07-26T17:35:15.1288141Z",
+  "candidates": [
+    {
+      "candidate": "Candidate-A",
+      "judgeScores": [
+        85,
+        85
+      ],
+      "mean": 85.0
+    },
+    {
+      "candidate": "Candidate-B",
+      "judgeScores": [
+        85,
+        85
+      ],
+      "mean": 85.0
+    },
+    {
+      "candidate": "Candidate-C",
+      "judgeScores": [
+        85,
+        85
+      ],
+      "mean": 85.0
+    },
+    {
+      "candidate": "Candidate-D",
+      "judgeScores": [
+        85,
+        85
+      ],
+      "mean": 85.0
+    },
+    {
+      "candidate": "Candidate-E",
+      "judgeScores": [
+        85,
+        85
+      ],
+      "mean": 85.0
+    },
+    {
+      "candidate": "Candidate-F",
+      "judgeScores": [
+        87,
+        85
+      ],
+      "mean": 86.0
+    },
+    {
+      "candidate": "Candidate-G",
+      "judgeScores": [
+        85,
+        85
+      ],
+      "mean": 85.0
+    },
+    {
+      "candidate": "Candidate-H",
+      "judgeScores": [
+        85,
+        85
+      ],
+      "mean": 85.0
+    },
+    {
+      "candidate": "Candidate-I",
+      "judgeScores": [
+        85,
+        85
+      ],
+      "mean": 85.0
+    },
+    {
+      "candidate": "Candidate-J",
+      "judgeScores": [
+        85,
+        85
+      ],
+      "mean": 85.0
+    },
+    {
+      "candidate": "Candidate-K",
+      "judgeScores": [
+        85,
+        85
+      ],
+      "mean": 85.0
+    },
+    {
+      "candidate": "Candidate-L",
+      "judgeScores": [
+        85,
+        85
+      ],
+      "mean": 85.0
+    }
+  ]
+}

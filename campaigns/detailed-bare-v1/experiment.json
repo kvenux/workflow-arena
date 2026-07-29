@@ -1,0 +1,22 @@
+{
+  "name": "cli-item-list-fields-detailed-bare-v1",
+  "sourceRepo": "cli/cli",
+  "baselineCommit": "ae66a1c02e08366858f3070664f493afbe0cdf18",
+  "candidatePrompt": "candidate-prompt.md",
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "subagentModel": "gpt-5.6-terra",
+  "subagentReasoningEffort": "high",
+  "maxSubagentsPerRun": 4,
+  "operatorModel": "gpt-5.6-terra",
+  "operatorReasoningEffort": "high",
+  "runIds": ["run-07", "run-08", "run-09"],
+  "pairIds": [["run-07"], ["run-08"], ["run-09"]],
+  "maxParallel": 3,
+  "wallClockMinutes": 120,
+  "softTokenCap": 20000000,
+  "pricing": "pricing.json",
+  "focusedTests": [
+    "go test ./pkg/cmd/project/item-list ./pkg/cmd/project/shared/queries"
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "generatedAtUtc": "2026-07-27T10:36:19.4514588Z",
+  "candidates": [
+    {
+      "candidate": "Candidate-A",
+      "judgeScores": [
+        92,
+        91
+      ],
+      "mean": 91.5
+    },
+    {
+      "candidate": "Candidate-B",
+      "judgeScores": [
+        98,
+        100
+      ],
+      "mean": 99.0
+    },
+    {
+      "candidate": "Candidate-C",
+      "judgeScores": [
+        69,
+        77
+      ],
+      "mean": 73.0
+    },
+    {
+      "candidate": "Candidate-D",
+      "judgeScores": [
+        97,
+        100
+      ],
+      "mean": 98.5
+    },
+    {
+      "candidate": "Candidate-E",
+      "judgeScores": [
+        88,
+        88
+      ],
+      "mean": 88.0
+    },
+    {
+      "candidate": "Candidate-F",
+      "judgeScores": [
+        99,
+        100
+      ],
+      "mean": 99.5
+    }
+  ]
+}

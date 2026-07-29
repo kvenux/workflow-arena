@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-24T11:29:40.7884472Z",
+  "policy": "Unique raw session IDs present only in aborted-runs; formal session IDs are excluded. Active session seconds are summed and may overlap.",
+  "archives": [
+    {
+      "archive": "blind-judge-harness-bugs-20260724-191129",
+      "sessions": 6,
+      "activeSessionSeconds": 83.195,
+      "inputTokens": 0,
+      "cachedInputTokens": 0,
+      "outputTokens": 0,
+      "totalTokens": 0,
+      "toolCalls": 0,
+      "standardizedCredits": 0.0
+    },
+    {
+      "archive": "operator-context-bug-20260724-1655",
+      "sessions": 9,
+      "activeSessionSeconds": 642.772,
+      "inputTokens": 1127363,
+      "cachedInputTokens": 901376,
+      "outputTokens": 11507,
+      "totalTokens": 1138870,
+      "toolCalls": 18,
+      "standardizedCredits": 24.072912
+    },
+    {
+      "archive": "review-dispatch-async-bug-20260724-1852",
+      "sessions": 11,
+      "activeSessionSeconds": 237.569,
+      "inputTokens": 405279,
+      "cachedInputTokens": 286976,
+      "outputTokens": 5181,
+      "totalTokens": 410460,
+      "toolCalls": 10,
+      "standardizedCredits": 11.130412
+    }
+  ],
+  "total": {
+    "sessions": 26.0,
+    "activeSessionSeconds": 963.5360000000001,
+    "totalTokens": 1549330.0,
+    "toolCalls": 28.0,
+    "standardizedCredits": 35.203324
+  }
+}

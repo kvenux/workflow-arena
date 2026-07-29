@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "name": "cli-item-list-fields-critical-skills-ablation-v1",
+  "design": "2x2-paired-snapshot-factorial",
+  "factors": ["brainstorming", "codeReview"],
+  "sourceRepo": "cli/cli",
+  "sourceCheckout": "../../candidates/cli",
+  "baselineCommit": "ae66a1c02e08366858f3070664f493afbe0cdf18",
+  "oracleCommit": "efe3f165dd297c85fff11473dbf586f2d39fbf86",
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "subagentModel": "gpt-5.6-terra",
+  "subagentReasoningEffort": "high",
+  "operatorModel": "gpt-5.6-terra",
+  "operatorReasoningEffort": "high",
+  "replicatesPerCondition": 3,
+  "conditions": [
+    {"id": "C00", "brainstorming": false, "codeReview": false, "stage": "pre_review", "input": "terse"},
+    {"id": "C01", "brainstorming": false, "codeReview": true, "stage": "post_review", "input": "terse"},
+    {"id": "C10", "brainstorming": true, "codeReview": false, "stage": "pre_review", "input": "spec"},
+    {"id": "C11", "brainstorming": true, "codeReview": true, "stage": "post_review", "input": "spec"}
+  ],
+  "runIds": [
+    "c00-r1", "c01-r1", "c10-r1", "c11-r1",
+    "c00-r2", "c01-r2", "c10-r2", "c11-r2",
+    "c00-r3", "c01-r3", "c10-r3", "c11-r3"
+  ],
+  "snapshotPairs": [
+    {"pairId": "terse-r1", "replicate": 1, "input": "terse", "baseTrajectory": "terse-r1", "preRun": "c00-r1", "postRun": "c01-r1"},
+    {"pairId": "spec-r1", "replicate": 1, "input": "spec", "baseTrajectory": "spec-r1", "preRun": "c10-r1", "postRun": "c11-r1"},
+    {"pairId": "terse-r2", "replicate": 2, "input": "terse", "baseTrajectory": "terse-r2", "preRun": "c00-r2", "postRun": "c01-r2"},
+    {"pairId": "spec-r2", "replicate": 2, "input": "spec", "baseTrajectory": "spec-r2", "preRun": "c10-r2", "postRun": "c11-r2"},
+    {"pairId": "terse-r3", "replicate": 3, "input": "terse", "baseTrajectory": "terse-r3", "preRun": "c00-r3", "postRun": "c01-r3"},
+    {"pairId": "spec-r3", "replicate": 3, "input": "spec", "baseTrajectory": "spec-r3", "preRun": "c10-r3", "postRun": "c11-r3"}
+  ],
+  "baseExecutionOrder": ["spec-r2", "terse-r1", "spec-r3", "terse-r3", "spec-r1", "terse-r2"],
+  "phasePrompts": {
+    "direct": "phase-prompts/direct.md",
+    "brainstorm": "phase-prompts/brainstorm.md",
+    "implement": "phase-prompts/implement.md",
+    "review": "phase-prompts/review.md",
+    "resumeAfterReview": "phase-prompts/resume-after-review.md"
+  },
+  "inputs": {
+    "task": "task.md",
+    "contract": "ground-truth/contract.md",
+    "rubric": "ground-truth/rubric.md",
+    "operatorGuide": "ground-truth/operator-guide.md",
+    "reference": "ground-truth/reference",
+    "groundTruthEvidence": "ground-truth/evidence",
+    "judgePrompt": "evaluation/judge-prompt.md",
+    "pricing": "pricing.json",
+    "brainstormingSkill": "treatment-inputs/brainstorming/SKILL.md",
+    "codeReviewSkill": "treatment-inputs/requesting-code-review/SKILL.md",
+    "codeReviewerTemplate": "treatment-inputs/requesting-code-review/code-reviewer.md",
+    "hashManifest": "state/input-hashes.json",
+    "replicateMap": "state/replicate-map.json"
+  },
+  "superpowers": {
+    "sourceCheckout": "../../tools/superpowers",
+    "commit": "d884ae04edebef577e82ff7c4e143debd0bbec99",
+    "version": "6.1.1",
+    "allowedSkillsByCondition": {
+      "C00": [],
+      "C01": ["requesting-code-review"],
+      "C10": ["brainstorming"],
+      "C11": ["brainstorming", "requesting-code-review"]
+    },
+    "allOtherSkillsForbidden": true
+  },
+  "maxParallelBaseTrajectories": 4,
+  "maxReviewerSubagentsPerTrajectory": 1,
+  "implementationWallClockMinutes": 120,
+  "reviewWallClockMinutes": 60,
+  "softTokenCapPerPhase": 20000000,
+  "pricing": "pricing.json",
+  "focusedTests": [
+    "go test ./pkg/cmd/project/item-list ./pkg/cmd/project/shared/queries"
+  ]
+}

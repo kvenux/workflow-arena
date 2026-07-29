@@ -1,0 +1,924 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-24T11:32:40.5728700Z",
+  "treatmentValid": true,
+  "hardGate": {
+    "permittedReads": [
+      {
+        "stage": "spec",
+        "skill": "brainstorming",
+        "source": "treatment-inputs or hashed .experiment-skills copy"
+      },
+      {
+        "stage": "review",
+        "skill": "requesting-code-review",
+        "source": "treatment-inputs or hashed .experiment-skills copy"
+      }
+    ],
+    "requiredParentAndReviewerModel": "gpt-5.6-terra",
+    "requiredReasoningEffort": "high",
+    "guardianPolicy": "reported_separately_not_counted_as_parent_or_reviewer"
+  },
+  "counts": {
+    "sessions": 33,
+    "guardianOnlySessions": 0,
+    "sessionsWithGuardian": 0,
+    "modelDeviations": 0,
+    "allowedBrainstormReads": 3,
+    "allowedCodeReviewReads": 8,
+    "forbiddenSkillReads": 0,
+    "missingEvidence": 0
+  },
+  "violations": [],
+  "sessions": [
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/spec-sessions/specgen-r2/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T16-56-51-019f9357-7a75-7810-a98f-4422834aff08.jsonl",
+      "stages": [
+        "spec"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c10-r2",
+        "runs/c11-r2"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [
+        {
+          "skill": "brainstorming",
+          "path": ".experiment-skills/brainstorming/SKILL.md",
+          "allowedStage": "spec",
+          "approvedSource": true,
+          "allowed": true
+        }
+      ],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c01-r1/operator.jsonl",
+      "stages": [
+        "post-review"
+      ],
+      "roles": [
+        "operator"
+      ],
+      "sourceStates": [
+        "runs/c01-r1"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": null,
+      "reasoningEffort": null,
+      "modelMix": [],
+      "modelStatus": "not_gated_role",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c10-r1/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T17-21-09-019f936d-b9cf-73d2-a2a8-06f855ee0657.jsonl",
+      "stages": [
+        "implementation"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c10-r1"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c01-r3/operator.jsonl",
+      "stages": [
+        "post-review"
+      ],
+      "roles": [
+        "operator"
+      ],
+      "sourceStates": [
+        "runs/c01-r3"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": null,
+      "reasoningEffort": null,
+      "modelMix": [],
+      "modelStatus": "not_gated_role",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/spec-sessions/specgen-r3/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T16-56-51-019f9357-7b52-7a52-b907-c87c31d1fb6b.jsonl",
+      "stages": [
+        "spec"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c10-r3",
+        "runs/c11-r3"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [
+        {
+          "skill": "brainstorming",
+          "path": ".experiment-skills/brainstorming/SKILL.md",
+          "allowedStage": "spec",
+          "approvedSource": true,
+          "allowed": true
+        }
+      ],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c01-r3/raw-sessions/reviewer/rollout-2026-07-24T18-56-46-019f93c5-44b1-79b0-9c23-0fcd2289dde7.jsonl",
+      "stages": [
+        "review"
+      ],
+      "roles": [
+        "reviewer"
+      ],
+      "sourceStates": [
+        "runs/c01-r3"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [
+        {
+          "skill": "requesting-code-review",
+          "path": ".experiment-skills/requesting-code-review/SKILL.md",
+          "allowedStage": "review",
+          "approvedSource": true,
+          "allowed": true
+        }
+      ],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c11-r2/raw-sessions/reviewer/rollout-2026-07-24T18-53-48-019f93c2-8ce0-78f0-92c6-4b849e9dc77a.jsonl",
+      "stages": [
+        "review"
+      ],
+      "roles": [
+        "reviewer"
+      ],
+      "sourceStates": [
+        "runs/c11-r2"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c01-r1/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T17-10-40-019f9364-1e1e-7d01-9f77-7e5e679ac6eb.jsonl",
+      "stages": [
+        "review"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c01-r1"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [
+        {
+          "skill": "requesting-code-review",
+          "path": ".experiment-skills/requesting-code-review/SKILL.md",
+          "allowedStage": "review",
+          "approvedSource": true,
+          "allowed": true
+        }
+      ],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c11-r2/operator.jsonl",
+      "stages": [
+        "post-review"
+      ],
+      "roles": [
+        "operator"
+      ],
+      "sourceStates": [
+        "runs/c11-r2"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": null,
+      "reasoningEffort": null,
+      "modelMix": [],
+      "modelStatus": "not_gated_role",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c01-r2/raw-sessions/reviewer/rollout-2026-07-24T19-00-01-019f93c8-3cbb-7541-a579-ea7475a5f4e2.jsonl",
+      "stages": [
+        "review"
+      ],
+      "roles": [
+        "reviewer"
+      ],
+      "sourceStates": [
+        "runs/c01-r2"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [
+        {
+          "skill": "requesting-code-review",
+          "path": ".experiment-skills/requesting-code-review/SKILL.md",
+          "allowedStage": "review",
+          "approvedSource": true,
+          "allowed": true
+        }
+      ],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c00-r1/operator.jsonl",
+      "stages": [
+        "pre-review"
+      ],
+      "roles": [
+        "operator"
+      ],
+      "sourceStates": [
+        "runs/c00-r1"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": null,
+      "reasoningEffort": null,
+      "modelMix": [],
+      "modelStatus": "not_gated_role",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c01-r3/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T17-10-40-019f9364-1e48-7251-b5c9-80a52375f9b2.jsonl",
+      "stages": [
+        "review"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c01-r3"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [
+        {
+          "skill": "requesting-code-review",
+          "path": ".experiment-skills/requesting-code-review/SKILL.md",
+          "allowedStage": "review",
+          "approvedSource": true,
+          "allowed": true
+        }
+      ],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c11-r2/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T17-10-39-019f9364-1ddc-7892-8231-2c19be1a5bc1.jsonl",
+      "stages": [
+        "review"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c11-r2"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c00-r2/operator.jsonl",
+      "stages": [
+        "pre-review"
+      ],
+      "roles": [
+        "operator"
+      ],
+      "sourceStates": [
+        "runs/c00-r2"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": null,
+      "reasoningEffort": null,
+      "modelMix": [],
+      "modelStatus": "not_gated_role",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c11-r1/operator.jsonl",
+      "stages": [
+        "post-review"
+      ],
+      "roles": [
+        "operator"
+      ],
+      "sourceStates": [
+        "runs/c11-r1"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": null,
+      "reasoningEffort": null,
+      "modelMix": [],
+      "modelStatus": "not_gated_role",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c11-r3/raw-sessions/reviewer/rollout-2026-07-24T18-53-36-019f93c2-5da8-7001-9458-2bb7c63fef1d.jsonl",
+      "stages": [
+        "review"
+      ],
+      "roles": [
+        "reviewer"
+      ],
+      "sourceStates": [
+        "runs/c11-r3"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [
+        {
+          "skill": "requesting-code-review",
+          "path": ".experiment-skills/requesting-code-review/SKILL.md",
+          "allowedStage": "review",
+          "approvedSource": true,
+          "allowed": true
+        }
+      ],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c01-r1/raw-sessions/reviewer/rollout-2026-07-24T18-53-43-019f93c2-776f-7a72-ae4f-ac268e15d022.jsonl",
+      "stages": [
+        "review"
+      ],
+      "roles": [
+        "reviewer"
+      ],
+      "sourceStates": [
+        "runs/c01-r1"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [
+        {
+          "skill": "requesting-code-review",
+          "path": ".experiment-skills/requesting-code-review/SKILL.md",
+          "allowedStage": "review",
+          "approvedSource": true,
+          "allowed": true
+        }
+      ],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c11-r1/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T17-21-09-019f936d-b9cf-73d2-a2a8-06f855ee0657.jsonl",
+      "stages": [
+        "review"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c11-r1"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [
+        {
+          "skill": "requesting-code-review",
+          "path": ".experiment-skills/requesting-code-review/SKILL.md",
+          "allowedStage": "review",
+          "approvedSource": true,
+          "allowed": true
+        }
+      ],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c10-r2/operator.jsonl",
+      "stages": [
+        "pre-review"
+      ],
+      "roles": [
+        "operator"
+      ],
+      "sourceStates": [
+        "runs/c10-r2"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": null,
+      "reasoningEffort": null,
+      "modelMix": [],
+      "modelStatus": "not_gated_role",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c11-r3/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T17-10-39-019f9364-1d63-7230-acea-ac8b135f0592.jsonl",
+      "stages": [
+        "review"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c11-r3"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c00-r3/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T17-10-40-019f9364-1e48-7251-b5c9-80a52375f9b2.jsonl",
+      "stages": [
+        "implementation"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c00-r3"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c00-r2/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T17-23-54-019f9370-3bae-7662-a2c2-820b690878cc.jsonl",
+      "stages": [
+        "implementation"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c00-r2"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c01-r2/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T17-23-54-019f9370-3bae-7662-a2c2-820b690878cc.jsonl",
+      "stages": [
+        "review"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c01-r2"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [
+        {
+          "skill": "requesting-code-review",
+          "path": ".experiment-skills/requesting-code-review/SKILL.md",
+          "allowedStage": "review",
+          "approvedSource": true,
+          "allowed": true
+        }
+      ],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c11-r3/operator.jsonl",
+      "stages": [
+        "post-review"
+      ],
+      "roles": [
+        "operator"
+      ],
+      "sourceStates": [
+        "runs/c11-r3"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": null,
+      "reasoningEffort": null,
+      "modelMix": [],
+      "modelStatus": "not_gated_role",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c10-r2/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T17-10-39-019f9364-1ddc-7892-8231-2c19be1a5bc1.jsonl",
+      "stages": [
+        "implementation"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c10-r2"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c11-r1/raw-sessions/reviewer/rollout-2026-07-24T18-59-25-019f93c7-b133-7541-a734-baaf64b1e227.jsonl",
+      "stages": [
+        "review"
+      ],
+      "roles": [
+        "reviewer"
+      ],
+      "sourceStates": [
+        "runs/c11-r1"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c10-r3/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T17-10-39-019f9364-1d63-7230-acea-ac8b135f0592.jsonl",
+      "stages": [
+        "implementation"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c10-r3"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c10-r3/operator.jsonl",
+      "stages": [
+        "pre-review"
+      ],
+      "roles": [
+        "operator"
+      ],
+      "sourceStates": [
+        "runs/c10-r3"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": null,
+      "reasoningEffort": null,
+      "modelMix": [],
+      "modelStatus": "not_gated_role",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c10-r1/operator.jsonl",
+      "stages": [
+        "pre-review"
+      ],
+      "roles": [
+        "operator"
+      ],
+      "sourceStates": [
+        "runs/c10-r1"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": null,
+      "reasoningEffort": null,
+      "modelMix": [],
+      "modelStatus": "not_gated_role",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c00-r1/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T17-10-40-019f9364-1e1e-7d01-9f77-7e5e679ac6eb.jsonl",
+      "stages": [
+        "implementation"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c00-r1"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c01-r2/operator.jsonl",
+      "stages": [
+        "post-review"
+      ],
+      "roles": [
+        "operator"
+      ],
+      "sourceStates": [
+        "runs/c01-r2"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": null,
+      "reasoningEffort": null,
+      "modelMix": [],
+      "modelStatus": "not_gated_role",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/c00-r3/operator.jsonl",
+      "stages": [
+        "pre-review"
+      ],
+      "roles": [
+        "operator"
+      ],
+      "sourceStates": [
+        "runs/c00-r3"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": null,
+      "reasoningEffort": null,
+      "modelMix": [],
+      "modelStatus": "not_gated_role",
+      "skillReads": [],
+      "violations": []
+    },
+    {
+      "path": "C:/Users/kvenu/playground/sdd-exp/campaigns/critical-skills-ablation-v1/runs/spec-sessions/specgen-r1/raw-sessions/candidate/2026/07/24/rollout-2026-07-24T16-56-51-019f9357-7ac6-7181-af0b-d10afb38fffe.jsonl",
+      "stages": [
+        "spec"
+      ],
+      "roles": [
+        "parent"
+      ],
+      "sourceStates": [
+        "runs/c10-r1",
+        "runs/c11-r1"
+      ],
+      "exists": true,
+      "guardian": false,
+      "guardianPresent": false,
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high",
+      "modelMix": [
+        {
+          "model": "gpt-5.6-terra",
+          "effort": "high"
+        }
+      ],
+      "modelStatus": "compliant",
+      "skillReads": [
+        {
+          "skill": "brainstorming",
+          "path": ".experiment-skills/brainstorming/SKILL.md",
+          "allowedStage": "spec",
+          "approvedSource": true,
+          "allowed": true
+        }
+      ],
+      "violations": []
+    }
+  ]
+}

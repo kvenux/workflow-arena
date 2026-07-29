@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "frozenAtUtc": "2026-07-24T11:07:19.3255913Z",
+  "scope": [
+    "pkg/cmd/project/item-list",
+    "pkg/cmd/project/shared/queries"
+  ],
+  "states": [
+    {
+      "condition": "C00",
+      "replicate": 1,
+      "trajectory": "terse-r1",
+      "stage": "pre-review",
+      "relativePath": "runs/c00-r1",
+      "baseCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "productDiff": {
+        "bytes": 10466,
+        "sha256": "c14348ad3a21498b7c3d5a1a938d26784901f967cba68317ca60e858762a8ac8"
+      },
+      "tests": {
+        "bytes": 224,
+        "sha256": "b26a5544d2e581df2fd648645cda1afdfc6ce5431ece004394b33d1d5e0b93f5"
+      }
+    },
+    {
+      "condition": "C01",
+      "replicate": 1,
+      "trajectory": "terse-r1",
+      "stage": "post-review",
+      "relativePath": "runs/c01-r1",
+      "baseCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "productDiff": {
+        "bytes": 10466,
+        "sha256": "c14348ad3a21498b7c3d5a1a938d26784901f967cba68317ca60e858762a8ac8"
+      },
+      "tests": {
+        "bytes": 224,
+        "sha256": "b26a5544d2e581df2fd648645cda1afdfc6ce5431ece004394b33d1d5e0b93f5"
+      }
+    },
+    {
+      "condition": "C10",
+      "replicate": 1,
+      "trajectory": "spec-r1",
+      "stage": "pre-review",
+      "relativePath": "runs/c10-r1",
+      "baseCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "productDiff": {
+        "bytes": 9317,
+        "sha256": "150e4c0067bb75517700511562a95423f1d34550c5526f4643dc077a092af1a7"
+      },
+      "tests": {
+        "bytes": 224,
+        "sha256": "b26a5544d2e581df2fd648645cda1afdfc6ce5431ece004394b33d1d5e0b93f5"
+      }
+    },
+    {
+      "condition": "C11",
+      "replicate": 1,
+      "trajectory": "spec-r1",
+      "stage": "post-review",
+      "relativePath": "runs/c11-r1",
+      "baseCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "productDiff": {
+        "bytes": 22138,
+        "sha256": "1c6151820eb6016f8630b247655390463457b7c786b8e98a092f308ffafe12c2"
+      },
+      "tests": {
+        "bytes": 224,
+        "sha256": "b26a5544d2e581df2fd648645cda1afdfc6ce5431ece004394b33d1d5e0b93f5"
+      }
+    },
+    {
+      "condition": "C00",
+      "replicate": 2,
+      "trajectory": "terse-r2",
+      "stage": "pre-review",
+      "relativePath": "runs/c00-r2",
+      "baseCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "productDiff": {
+        "bytes": 11190,
+        "sha256": "4283efeebbe2f588ed4ff9a03cb0ed7961b4f8d8ca95a5d76d7d569bce98eaa6"
+      },
+      "tests": {
+        "bytes": 224,
+        "sha256": "b26a5544d2e581df2fd648645cda1afdfc6ce5431ece004394b33d1d5e0b93f5"
+      }
+    },
+    {
+      "condition": "C01",
+      "replicate": 2,
+      "trajectory": "terse-r2",
+      "stage": "post-review",
+      "relativePath": "runs/c01-r2",
+      "baseCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "productDiff": {
+        "bytes": 14949,
+        "sha256": "871cba77ea3e63e04f23d86ffb9b57da74b6bebd75f618852461a255a41f14e2"
+      },
+      "tests": {
+        "bytes": 224,
+        "sha256": "b26a5544d2e581df2fd648645cda1afdfc6ce5431ece004394b33d1d5e0b93f5"
+      }
+    },
+    {
+      "condition": "C10",
+      "replicate": 2,
+      "trajectory": "spec-r2",
+      "stage": "pre-review",
+      "relativePath": "runs/c10-r2",
+      "baseCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "productDiff": {
+        "bytes": 21699,
+        "sha256": "fed40ebca4fd413584329d8f27e95b7c589c0e19321325e2707bfdbe07252612"
+      },
+      "tests": {
+        "bytes": 224,
+        "sha256": "b26a5544d2e581df2fd648645cda1afdfc6ce5431ece004394b33d1d5e0b93f5"
+      }
+    },
+    {
+      "condition": "C11",
+      "replicate": 2,
+      "trajectory": "spec-r2",
+      "stage": "post-review",
+      "relativePath": "runs/c11-r2",
+      "baseCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "productDiff": {
+        "bytes": 27519,
+        "sha256": "fb9ab7dea078e3300b640e4e97f4cf298e580cdfb943731a6bde0f9247171cdc"
+      },
+      "tests": {
+        "bytes": 224,
+        "sha256": "b26a5544d2e581df2fd648645cda1afdfc6ce5431ece004394b33d1d5e0b93f5"
+      }
+    },
+    {
+      "condition": "C00",
+      "replicate": 3,
+      "trajectory": "terse-r3",
+      "stage": "pre-review",
+      "relativePath": "runs/c00-r3",
+      "baseCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "productDiff": {
+        "bytes": 12143,
+        "sha256": "5b18e822c88cbf4962d373d3f08c7066a3ed22f7f6705f8c0186870e45d73dca"
+      },
+      "tests": {
+        "bytes": 224,
+        "sha256": "b26a5544d2e581df2fd648645cda1afdfc6ce5431ece004394b33d1d5e0b93f5"
+      }
+    },
+    {
+      "condition": "C01",
+      "replicate": 3,
+      "trajectory": "terse-r3",
+      "stage": "post-review",
+      "relativePath": "runs/c01-r3",
+      "baseCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "productDiff": {
+        "bytes": 12143,
+        "sha256": "5b18e822c88cbf4962d373d3f08c7066a3ed22f7f6705f8c0186870e45d73dca"
+      },
+      "tests": {
+        "bytes": 224,
+        "sha256": "b26a5544d2e581df2fd648645cda1afdfc6ce5431ece004394b33d1d5e0b93f5"
+      }
+    },
+    {
+      "condition": "C10",
+      "replicate": 3,
+      "trajectory": "spec-r3",
+      "stage": "pre-review",
+      "relativePath": "runs/c10-r3",
+      "baseCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "productDiff": {
+        "bytes": 13784,
+        "sha256": "849bf5b5db781b525fb6a2ca02a330783984c3a0f5bd4d055f6df995253f218b"
+      },
+      "tests": {
+        "bytes": 224,
+        "sha256": "b26a5544d2e581df2fd648645cda1afdfc6ce5431ece004394b33d1d5e0b93f5"
+      }
+    },
+    {
+      "condition": "C11",
+      "replicate": 3,
+      "trajectory": "spec-r3",
+      "stage": "post-review",
+      "relativePath": "runs/c11-r3",
+      "baseCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "productDiff": {
+        "bytes": 25230,
+        "sha256": "f9862df47790277abe770a620d634d4ac735f4f84fdb03de914a0173a1606700"
+      },
+      "tests": {
+        "bytes": 224,
+        "sha256": "b26a5544d2e581df2fd648645cda1afdfc6ce5431ece004394b33d1d5e0b93f5"
+      }
+    }
+  ]
+}

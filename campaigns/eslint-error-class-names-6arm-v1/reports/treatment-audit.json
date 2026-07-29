@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 1,
+  "auditedAtUtc": "2026-07-24T16:30:38.1975937Z",
+  "allAdopted": true,
+  "rows": [
+    {
+      "runId": "a-r1",
+      "condition": "A",
+      "replicate": 1,
+      "sessionFiles": 3,
+      "expected": [],
+      "loaded": [],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "a-r2",
+      "condition": "A",
+      "replicate": 2,
+      "sessionFiles": 2,
+      "expected": [],
+      "loaded": [],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "a-r3",
+      "condition": "A",
+      "replicate": 3,
+      "sessionFiles": 2,
+      "expected": [],
+      "loaded": [],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "b-r1",
+      "condition": "B",
+      "replicate": 1,
+      "sessionFiles": 2,
+      "expected": [],
+      "loaded": [],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "b-r2",
+      "condition": "B",
+      "replicate": 2,
+      "sessionFiles": 3,
+      "expected": [],
+      "loaded": [],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "b-r3",
+      "condition": "B",
+      "replicate": 3,
+      "sessionFiles": 2,
+      "expected": [],
+      "loaded": [],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "c-r1",
+      "condition": "C",
+      "replicate": 1,
+      "sessionFiles": 7,
+      "expected": [
+        "requesting-code-review"
+      ],
+      "loaded": [
+        "requesting-code-review"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "c-r2",
+      "condition": "C",
+      "replicate": 2,
+      "sessionFiles": 6,
+      "expected": [
+        "requesting-code-review"
+      ],
+      "loaded": [
+        "requesting-code-review"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "c-r3",
+      "condition": "C",
+      "replicate": 3,
+      "sessionFiles": 6,
+      "expected": [
+        "requesting-code-review"
+      ],
+      "loaded": [
+        "requesting-code-review"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "d-r1",
+      "condition": "D",
+      "replicate": 1,
+      "sessionFiles": 8,
+      "expected": [
+        "brainstorming"
+      ],
+      "loaded": [
+        "brainstorming"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "d-r2",
+      "condition": "D",
+      "replicate": 2,
+      "sessionFiles": 9,
+      "expected": [
+        "brainstorming"
+      ],
+      "loaded": [
+        "brainstorming"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "d-r3",
+      "condition": "D",
+      "replicate": 3,
+      "sessionFiles": 8,
+      "expected": [
+        "brainstorming"
+      ],
+      "loaded": [
+        "brainstorming"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "e-r1",
+      "condition": "E",
+      "replicate": 1,
+      "sessionFiles": 12,
+      "expected": [
+        "brainstorming",
+        "requesting-code-review"
+      ],
+      "loaded": [
+        "brainstorming",
+        "requesting-code-review"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "e-r2",
+      "condition": "E",
+      "replicate": 2,
+      "sessionFiles": 13,
+      "expected": [
+        "brainstorming",
+        "requesting-code-review"
+      ],
+      "loaded": [
+        "brainstorming",
+        "requesting-code-review"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "e-r3",
+      "condition": "E",
+      "replicate": 3,
+      "sessionFiles": 12,
+      "expected": [
+        "brainstorming",
+        "requesting-code-review"
+      ],
+      "loaded": [
+        "brainstorming",
+        "requesting-code-review"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "f-r1",
+      "condition": "F",
+      "replicate": 1,
+      "sessionFiles": 15,
+      "expected": [
+        "brainstorming",
+        "writing-plans",
+        "test-driven-development",
+        "requesting-code-review",
+        "verification-before-completion"
+      ],
+      "loaded": [
+        "brainstorming",
+        "finishing-a-development-branch",
+        "requesting-code-review",
+        "subagent-driven-development",
+        "test-driven-development",
+        "using-git-worktrees",
+        "using-superpowers",
+        "verification-before-completion",
+        "writing-plans"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "f-r2",
+      "condition": "F",
+      "replicate": 2,
+      "sessionFiles": 25,
+      "expected": [
+        "brainstorming",
+        "writing-plans",
+        "test-driven-development",
+        "requesting-code-review",
+        "verification-before-completion"
+      ],
+      "loaded": [
+        "brainstorming",
+        "finishing-a-development-branch",
+        "requesting-code-review",
+        "subagent-driven-development",
+        "test-driven-development",
+        "using-git-worktrees",
+        "using-superpowers",
+        "verification-before-completion",
+        "writing-plans"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    },
+    {
+      "runId": "f-r3",
+      "condition": "F",
+      "replicate": 3,
+      "sessionFiles": 30,
+      "expected": [
+        "brainstorming",
+        "writing-plans",
+        "test-driven-development",
+        "requesting-code-review",
+        "verification-before-completion"
+      ],
+      "loaded": [
+        "brainstorming",
+        "finishing-a-development-branch",
+        "requesting-code-review",
+        "subagent-driven-development",
+        "systematic-debugging",
+        "test-driven-development",
+        "using-git-worktrees",
+        "using-superpowers",
+        "verification-before-completion",
+        "writing-plans"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "adopted": true
+    }
+  ]
+}

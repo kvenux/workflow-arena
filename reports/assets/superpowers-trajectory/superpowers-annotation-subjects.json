@@ -1,0 +1,42 @@
+{
+  "cli": {
+    "/root": "统筹 project item-list 字段筛选功能",
+    "/root/task1_implement": "实现 ProjectFieldsAfter 分页查询",
+    "/root/task1_review": "审查 ProjectFieldsAfter 分页语义",
+    "/root/task2_implement": "实现字段选择与字段值解析 helpers",
+    "/root/task2_review": "审查字段选择和值解析 helpers",
+    "/root/task3_implement": "把 --field 筛选接入 item-list CLI",
+    "/root/task3_implement/review_task3": "审查 item-list CLI 集成",
+    "/root/task4_verify": "补齐行为测试并跑质量门禁",
+    "/root/final_review": "全量审查字段筛选实现",
+    "/root/final_fix": "修复歧义字段 ID 的非确定排序"
+  },
+  "pytest": {
+    "/root": "支持用 entry-point 名显式加载 pytest 插件",
+    "/root/review_explicit_entry_points": "设计并审查显式 entry-point 加载语义"
+  },
+  "bat": {
+    "/root": "统筹终端输出 ANSI 与控制字符清洗",
+    "/root/task1_implementer": "实现 ANSI/C1 控制序列清洗器",
+    "/root/task1_implementer/task1_reviewer": "审查清洗器边界与 fail-closed 规则",
+    "/root/task1_reviewer": "审查 Task 1 清洗器实现",
+    "/root/task1_rereviewer": "复审 UTF-8 C1 与换行边界修复",
+    "/root/task2_implementer": "实现 Auto/Always/Never 颜色模式",
+    "/root/task2_implementer/task2_reviewer": "审查颜色模式与检测逻辑",
+    "/root/task2_reviewer": "审查 Task 2 模式契约",
+    "/root/task3_implementer": "把清洗选项接入 bat CLI",
+    "/root/task3_implementer/task3_reviewer": "审查 CLI 接入与回归风险",
+    "/root/task3_reviewer": "审查 Task 3 命令行契约",
+    "/root/final_reviewer": "全分支安全与回归审查",
+    "/root/final_fix": "修复终端清洗审查发现的问题",
+    "/root/final_fix/terminal_sanitize_review": "复核终端清洗安全边界"
+  },
+  "prometheus": {
+    "/root": "统筹 exposition 格式与 HTTP 内容协商改造",
+    "/root/task1_review": "审查 exposition 编码实现",
+    "/root/task2_review": "审查 Accept 解析与内容协商",
+    "/root/final_review": "全量审查格式协商变更",
+    "/root/review_fixes": "复核四模式契约与 Accept 修复",
+    "/root/parser_review": "审查 Accept parser 边界条件"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-24T14:30:13.9041899Z",
+  "condition": "openspec-core",
+  "source": {
+    "repository": "Fission-AI/OpenSpec",
+    "commit": "19d41714c8b790488732687443713e406ef5aeef",
+    "version": "1.6.0",
+    "skills": [
+      "openspec-propose",
+      "openspec-apply-change"
+    ]
+  },
+  "repetitions": 3,
+  "blindJudgeReplicates": 2,
+  "meanScore": 81.2,
+  "runs": [
+    {
+      "runId": "os-r3",
+      "anonymousCandidate": "Candidate-M",
+      "judgeScores": [
+        81,
+        83
+      ],
+      "meanScore": 82.0,
+      "wallSeconds": 1747.896,
+      "candidateTurns": 2,
+      "operatorTurns": 0,
+      "operatorQuestions": 0,
+      "candidateAllSessionTokens": 8298320,
+      "estimatedCredits": 74.627162,
+      "productFilesChanged": 3,
+      "productAdditions": 278,
+      "productDeletions": 3
+    },
+    {
+      "runId": "os-r1",
+      "anonymousCandidate": "Candidate-N",
+      "judgeScores": [
+        81,
+        83
+      ],
+      "meanScore": 82.0,
+      "wallSeconds": 2100.793,
+      "candidateTurns": 2,
+      "operatorTurns": 0,
+      "operatorQuestions": 0,
+      "candidateAllSessionTokens": 10261967,
+      "estimatedCredits": 90.899862,
+      "productFilesChanged": 2,
+      "productAdditions": 228,
+      "productDeletions": 10
+    },
+    {
+      "runId": "os-r2",
+      "anonymousCandidate": "Candidate-O",
+      "judgeScores": [
+        80,
+        79
+      ],
+      "meanScore": 79.5,
+      "wallSeconds": 2019.191,
+      "candidateTurns": 2,
+      "operatorTurns": 0,
+      "operatorQuestions": 0,
+      "candidateAllSessionTokens": 6877862,
+      "estimatedCredits": 65.406538,
+      "productFilesChanged": 3,
+      "productAdditions": 283,
+      "productDeletions": 3
+    }
+  ]
+}

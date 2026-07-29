@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codex × Superpowers 真实开发实验：全量报告</title>
+  <style>
+    :root{--bg:#f4f1ea;--paper:#fffdf8;--ink:#1d2733;--muted:#66717d;--line:#d9d4c8;--navy:#173f5f;--blue:#3274a1;--cyan:#5fa8b5;--gold:#d49a32;--green:#2e7d62;--red:#b74d45;--soft-blue:#eaf2f7;--soft-gold:#fbf1dc;--soft-red:#f8e9e6;--shadow:0 14px 40px rgba(35,45,55,.09)}
+    *{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.72 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+    a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:3px} a:hover{color:var(--navy)}
+    .layout{display:grid;grid-template-columns:260px minmax(0,980px);gap:34px;max-width:1320px;margin:auto;padding:28px}
+    nav{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto;padding:20px;border:1px solid var(--line);border-radius:16px;background:rgba(255,253,248,.92);box-shadow:var(--shadow)}
+    nav strong{display:block;margin-bottom:12px;color:var(--navy);font-size:13px;letter-spacing:.08em;text-transform:uppercase} nav a{display:block;padding:5px 8px;border-left:2px solid transparent;color:#53616e;text-decoration:none;font-size:13px} nav a:hover{border-color:var(--gold);color:var(--navy);background:var(--soft-gold)}
+    main{min-width:0} header,.section{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+    header{padding:48px;margin-bottom:24px;background:linear-gradient(140deg,#fffdf8 58%,#e9f1f5)}
+    .eyebrow{color:var(--gold);font-weight:750;letter-spacing:.14em;text-transform:uppercase;font-size:12px} h1{font-size:clamp(34px,5vw,60px);line-height:1.07;margin:13px 0 20px;letter-spacing:-.035em;color:var(--navy)}
+    .lede{font-size:19px;line-height:1.65;max-width:760px;color:#41515f}.meta{display:flex;flex-wrap:wrap;gap:9px;margin-top:26px}.pill,.tag{display:inline-block;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700}.pill{background:#e8eef2;color:var(--navy)}.tag.valid{background:#dff1e9;color:#23664f}.tag.invalid{background:var(--soft-red);color:#8d3d37}.tag.history{background:#eeeae2;color:#6f6658}.tag.warn{background:var(--soft-gold);color:#875f16}
+    .section{padding:34px 40px;margin:0 0 24px}.section h2{margin:0 0 18px;color:var(--navy);font-size:27px;letter-spacing:-.015em}.section h3{margin:30px 0 12px;color:#254e69;font-size:19px}.section h4{margin:22px 0 8px;color:#365469;font-size:15px}.section p{margin:10px 0}.note{padding:16px 18px;border-left:4px solid var(--gold);background:var(--soft-gold);border-radius:6px}.danger{border-left-color:var(--red);background:var(--soft-red)}.good{border-left-color:var(--green);background:#e6f2ed}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}.card{padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff}.card .k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}.card .v{font-size:30px;font-weight:780;color:var(--navy);line-height:1.2;margin:4px 0}.card .s{font-size:13px;color:var(--muted)}
+    .table-wrap{overflow:auto;margin:15px 0 22px;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:720px;background:#fff;font-size:13px}th,td{padding:10px 12px;border-bottom:1px solid #e5e1d9;text-align:left;vertical-align:top}th{background:#edf2f4;color:#29495f;font-weight:760;white-space:nowrap}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fffaf0}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.best{color:var(--green);font-weight:800}.costly{color:var(--red);font-weight:700}.muted{color:var(--muted)}
+    .chart{display:grid;gap:11px;margin:18px 0 26px}.bar-row{display:grid;grid-template-columns:145px minmax(150px,1fr) 80px;align-items:center;gap:10px;font-size:13px}.track{height:18px;background:#e7e4dd;border-radius:9px;overflow:hidden}.fill{height:100%;border-radius:9px;background:var(--blue)}.fill.gold{background:var(--gold)}.fill.green{background:var(--green)}.fill.red{background:var(--red)}.bar-value{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+    .flow{display:flex;align-items:stretch;gap:8px;overflow:auto;margin:18px 0}.step{min-width:130px;flex:1;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:center;font-size:13px}.step b{display:block;color:var(--navy);margin-bottom:4px}.arrow{align-self:center;color:var(--gold);font-size:24px}
+    .timeline{border-left:3px solid #ccd8df;margin:22px 0 12px 8px;padding-left:24px}.event{position:relative;margin:0 0 20px}.event:before{content:"";position:absolute;left:-32px;top:8px;width:13px;height:13px;border-radius:50%;background:var(--blue);border:3px solid var(--paper)}.event h4{margin:0 0 4px}.event p{margin:3px 0;color:#4d5a65}.quote{font-size:18px;line-height:1.6;color:#29495f;padding:18px 22px;margin:18px 0;border-left:4px solid var(--cyan);background:var(--soft-blue)}
+    .matrix{display:grid;grid-template-columns:130px 1fr 1fr;gap:2px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:16px 0}.matrix>div{background:#fff;padding:14px}.matrix .head{background:#eaf0f3;font-weight:750;color:var(--navy)}
+    details{border:1px solid var(--line);border-radius:10px;background:#fff;margin:10px 0;padding:0 15px}summary{cursor:pointer;padding:13px 0;font-weight:720;color:var(--navy)}details>div{padding:0 0 14px}.foot{font-size:12px;color:var(--muted);margin-top:25px;padding-top:18px;border-top:1px solid var(--line)}code{background:#eeeae2;padding:2px 5px;border-radius:4px;font-size:.93em}
+    @media(max-width:950px){.layout{display:block;padding:14px}nav{position:static;max-height:none;margin-bottom:18px}nav a{display:inline-block}.section,header{padding:26px}.cards{grid-template-columns:1fr}.bar-row{grid-template-columns:110px 1fr 65px}.matrix{grid-template-columns:100px 1fr 1fr}}
+    @media print{body{background:#fff;font-size:11px}.layout{display:block;max-width:none;padding:0}nav{display:none}header,.section{box-shadow:none;border:0;border-radius:0;page-break-inside:auto;padding:16px 0}.section{page-break-before:auto}a{color:inherit;text-decoration:none}.table-wrap{overflow:visible}table{min-width:0}.cards{grid-template-columns:repeat(3,1fr)}}
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav aria-label="报告目录">
+    <strong>报告目录</strong>
+    <a href="#summary">01 总结</a><a href="#question">02 实验问题</a><a href="#task">03 任务与控制</a><a href="#history">04 全版本历史</a><a href="#three-arms">05 五 arm 对比</a><a href="#ablation">06 两技能消融</a><a href="#runs">07 逐次运行</a><a href="#interactions">08 关键交互</a><a href="#skills">09 技能激活顺序</a><a href="#review">10 Review 作用</a><a href="#cost">11 Token 与成本</a><a href="#quality">12 产品缺口</a><a href="#incidents">13 Harness 事故</a><a href="#validity">14 因果边界</a><a href="#recommendation">15 结论与建议</a><a href="#evidence">16 证据索引</a><a href="#six-arm-final">17 六 Arm 正式终局</a>
+  </nav>
+  <main>
+    <header>
+      <div class="eyebrow">Full evidence report · 2026-07-24</div>
+      <h1>Codex × Superpowers<br>真实开发实验</h1>
+      <p class="lede">在固定 GitHub CLI 真实增量需求、固定代码基线和隐藏 Ground Truth 下，比较裸 Codex、详细需求 Codex、完整 Superpowers、Grill Me、OpenSpec core，以及两项关键技能消融。</p>
+      <div class="meta"><span class="pill">gpt-5.6-terra / high</span><span class="pill">3 次重复 / arm</span><span class="pill">离线、无 Git 历史</span><span class="pill">双盲评审</span><span class="tag valid">正式结果：v9 + Grill Me + OpenSpec + 两技能消融</span></div>
+    </header>
+
+    <section class="section" id="summary">
+      <h2>01｜执行总结</h2>
+      <div class="quote">这组实验最强的结论不是“Superpowers 一定更好”，而是：<b>高质量需求信息是主要质量驱动；完整工作流能帮助把隐藏约束问出来，但成本极高。若 Ground Truth 已能直接写进提示词，详细裸跑几乎复现了完整工作流的产品质量。</b></div>
+      <div class="cards">
+        <div class="card"><div class="k">完整工作流增益</div><div class="v">+20.33</div><div class="s">相对极简裸跑，盲评分 /100</div></div>
+        <div class="card"><div class="k">详细提示词追回质量</div><div class="v">99.67</div><div class="s">仅比完整工作流低 0.33 分</div></div>
+        <div class="card"><div class="k">Grill Me</div><div class="v">97.67</div><div class="s">相对极简裸跑 +18.00 分</div></div>
+        <div class="card"><div class="k">OpenSpec core</div><div class="v">81.17</div><div class="s">相对极简裸跑仅 +1.50 分</div></div>
+        <div class="card"><div class="k">Brainstorming 主效应</div><div class="v">+16.58</div><div class="s">两技能 2×2 消融中的平均质量效应</div></div>
+      </div>
+      <div class="note good"><b>可操作判断：</b>需求开发者掌握完整 GT 时，先把行为契约写进初始 prompt，是当前最便宜的高质量方案；需求仍模糊时，<code>brainstorming + GT operator</code> 有明确价值。OpenSpec 能稳定产出规格与任务证据，但默认 propose→apply 不会自动恢复未提供的业务约束。</div>
+      <h3>一眼看懂</h3>
+      <ul>
+        <li>极简裸跑：79.67 分，7.47 分钟，1.99M tokens，25.14 credits。</li>
+        <li>完整 Superpowers：100 分，但需 44.38 分钟、23.45M candidate tokens、252.10 总 credits。</li>
+        <li>详细裸跑：99.67 分，只需 11.32 分钟、3.16M tokens、35.50 credits。</li>
+        <li>Grill Me：97.67 分，19.40 分钟、3.36M candidate tokens、129.71 总 credits；质量接近详细提示词，但 11–27 次 operator 往返显著抬高总成本。</li>
+        <li>OpenSpec core：81.17 分，32.60 分钟、8.48M candidate tokens、76.98 credits；三次规格均严格有效且 0 次 operator 问答，但稳定遗漏互斥、输出冲突、字段分页和 CR/LF 规范化。</li>
+        <li>两技能消融：brainstorming 贡献主要质量增益；review 平均质量效应约为 0，但在 1/6 review 中抓到真实分页缺陷。</li>
+        <li>最早的 catalog-only“with”并非真实 Superpowers：技能目录可见，但三次均未调用任何工作流技能，正式结论中必须排除。</li>
+      </ul>
+    </section>
+
+    <section class="section" id="question">
+      <h2>02｜到底测了什么</h2>
+      <p>实验单位不是最终 diff，而是从需求到交付的一条完整开发轨迹。核心估计目标是：在固定任务、代码基线、模型、隔离边界与评分规则下，工作流或技能是否改善决策轨迹和最终可交付性。</p>
+      <div class="flow"><div class="step"><b>冻结问题</b>真实需求 + 隐藏 GT</div><div class="arrow">→</div><div class="step"><b>隔离变量</b>只切换 prompt / skill</div><div class="arrow">→</div><div class="step"><b>记录轨迹</b>session / tools / token</div><div class="arrow">→</div><div class="step"><b>冻结产品</b>匿名 product diff</div><div class="arrow">→</div><div class="step"><b>盲评回溯</b>产品、过程、因果</div></div>
+      <h3>五个递进问题</h3>
+      <ol>
+        <li><b>插件可见是否有效？</b>最早 catalog-only 实验回答：没有形成可观察工作流采用，不能代表 Superpowers。</li>
+        <li><b>完整工作流是否有效？</b>forced-bootstrap-v9 回答：质量从 79.67 提升到 100，但资源成本约十倍。</li>
+        <li><b>哪部分真正有效？</b>详细裸跑与 2×2 消融回答：需求信息 / brainstorming 是主要驱动，review 的平均边际质量增益很小。</li>
+        <li><b>更轻量的逐问澄清是否有效？</b>Grill Me 回答：相对极简裸跑提升 18.00 分，但单问题多轮 operator 协议仍有明显成本。</li>
+        <li><b>结构化规格工作流会自动补全隐含需求吗？</b>OpenSpec core 回答：不会；它让中间产物更完整、可审计，但没有外部 GT 输入时，产品分仅比极简裸跑高 1.50。</li>
+      </ol>
+    </section>
+
+    <section class="section" id="task">
+      <h2>03｜任务、Ground Truth 与控制条件</h2>
+      <div class="table-wrap"><table><tbody>
+        <tr><th>项目</th><td>GitHub CLI <code>cli/cli</code>，有名气、Go 项目、可本地测试。</td></tr>
+        <tr><th>真实需求</th><td>历史 PR 13823：为 <code>gh project item-list</code> 增加按项目字段选择并输出列的能力。</td></tr>
+        <tr><th>代码基线</th><td><code>ae66a1c02e08366858f3070664f493afbe0cdf18</code>，合成单提交、无上游历史。</td></tr>
+        <tr><th>隐藏 oracle</th><td><code>efe3f165dd297c85fff11473dbf586f2d39fbf86</code>、行为契约与可运行参考 checkout；被测 agent 不可见。</td></tr>
+        <tr><th>模型</th><td>父 agent、GT operator、reviewer、judge 均以 <code>gpt-5.6-terra / high</code> 为门控模型；完整工作流子会话存在混合模型，单列说明。</td></tr>
+        <tr><th>隔离</th><td>每次独立 CODEX_HOME / Git common dir / worktree；无 remotes；命令网络禁用；web 禁用；不可见兄弟运行和 oracle。</td></tr>
+        <tr><th>验证</th><td><code>go test ./pkg/cmd/project/item-list ./pkg/cmd/project/shared/queries</code>；测试仅标验证状态，不直接加功能分。</td></tr>
+        <tr><th>评分</th><td>匿名 product-code diff，两个独立盲 judge；工作流规格/计划路径从正式 diff 中排除。</td></tr>
+      </tbody></table></div>
+      <div class="note"><b>Operator 设定：</b>操作员是该需求开发者，可访问完整 Ground Truth 与参考项目。其职责是准确回答和阻断行为缺口，但不向被测 agent 提供历史文件路径、符号、补丁或测试答案。</div>
+    </section>
+
+    <section class="section" id="history">
+      <h2>04｜所有版本与证据等级</h2>
+      <p>“包括之前的版本”不能等同于把所有目录都当正式结果。下表保留完整演进，同时区分历史、失败试跑和正式 campaign。</p>
+      <div class="timeline">
+        <div class="event"><h4>Catalog-only 原始实验 <span class="tag invalid">treatment 无效</span></h4><p>6/6 完成，但三次 nominal With 均未加载 <code>using-superpowers</code>，未进入 brainstorming、plan、TDD 或 review。只能解释为“插件目录可见”的 intent-to-treat 历史结果：With 80.67 vs Without 83.33。</p></div>
+        <div class="event"><h4>forced-bootstrap-v1—v5 <span class="tag history">harness 原型</span></h4><p>v1 保留两个 running 状态的局部会话；v2、v3 在启动时以“此时不应有 skill”失败；v4 触发 Windows 命令行过长；v5 进入多轮候选/操作员流程但未完成冻结报告。全部排除。</p></div>
+        <div class="event"><h4>forced-bootstrap-v6 <span class="tag invalid">token cap</span></h4><p>三次 With 在 300k soft cap 下终止；已证明 brainstorming / operator 交互开始发生，但不能作为完成产品评分。</p></div>
+        <div class="event"><h4>forced-bootstrap-v7—v8 <span class="tag history">未完成迭代</span></h4><p>多轮 bootstrap / operator 流程继续调试，run 状态仍为 running，缺失六次完成与正式报告。仅作 harness 演进证据。</p></div>
+        <div class="event"><h4>forced-bootstrap-v9 <span class="tag valid">正式 3+3</span></h4><p>六次全部完成，三次真实完整 Superpowers、三次裸跑；12 个正式盲评，首次得到可解释的完整工作流结果。</p></div>
+        <div class="event"><h4>detailed-bare-v1 <span class="tag valid">正式新增 arm</span></h4><p>三次极详细初始提示词裸跑，无 operator、无插件、无工作流 subagent；6 个盲评。用于检验“信息量”能否替代工作流。</p></div>
+        <div class="event"><h4>grill-me-v1 <span class="tag valid">正式新增 arm</span></h4><p>安装 Matt Pocock <code>grill-me</code> 及其唯一依赖 <code>grilling</code>，三次逐问 GT operator 后实现；3 条轨迹、6 个有效盲评，采用审计 3/3 通过。</p></div>
+        <div class="event"><h4>openspec-v1 <span class="tag valid">正式新增 arm</span></h4><p>固定 Fission-AI/OpenSpec v1.6.0 的官方 Codex core profile，只允许 <code>openspec-propose</code> → <code>openspec-apply-change</code>；三次均通过 strict validation、采用审计和 focused tests，6 个盲评。</p></div>
+        <div class="event"><h4>critical-skills-ablation-v1 <span class="tag valid">正式 2×2</span></h4><p>仅允许 brainstorming 与 requesting-code-review，6 条实现轨迹产生 12 个 pre/post 产品，24 个盲评，分离两项技能的主效应和交互效应。</p></div>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>版本</th><th>状态</th><th>可用于什么结论</th><th>不可用于什么结论</th></tr></thead><tbody>
+        <tr><td>Catalog-only</td><td><span class="tag invalid">采用率 0</span></td><td>插件可见性及普通运行方差</td><td>Superpowers 工作流效果</td></tr>
+        <tr><td>forced v1—v8</td><td><span class="tag history">不完整</span></td><td>触发、参数、token cap、循环控制的 harness 经验</td><td>任何 arm 产品分数</td></tr>
+        <tr><td>forced v9</td><td><span class="tag valid">正式</span></td><td>完整工作流 vs 极简裸跑</td><td>单个技能的独立因果</td></tr>
+        <tr><td>detailed-bare v1</td><td><span class="tag valid">正式</span></td><td>完整需求提示词的低成本基线</td><td>需求未知时的真实发现成本</td></tr>
+        <tr><td>grill-me v1</td><td><span class="tag valid">正式</span></td><td>轻量逐问需求澄清的质量与成本</td><td>跨任务普遍效果</td></tr>
+        <tr><td>openspec v1</td><td><span class="tag valid">正式</span></td><td>官方 core propose→apply 的规格化效果与成本</td><td>OpenSpec 全部命令或跨任务普遍效果</td></tr>
+        <tr><td>critical-skills v1</td><td><span class="tag valid">正式</span></td><td>brainstorming / review 两技能主效应</td><td>完整 Superpowers 套件的整体效果</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section class="section" id="three-arms">
+      <h2>05｜正式五 arm 对比</h2>
+      <div class="table-wrap"><table><thead><tr><th>Arm</th><th class="num">n</th><th class="num">盲评分</th><th class="num">分钟/次</th><th class="num">Tokens/次</th><th class="num">Tools/次</th><th class="num">Candidate credits</th><th class="num">总 credits</th></tr></thead><tbody>
+        <tr><td>极简裸跑</td><td class="num">3</td><td class="num">79.67</td><td class="num">7.47</td><td class="num">1.99M</td><td class="num">29.0</td><td class="num">25.14</td><td class="num">25.14</td></tr>
+        <tr><td>详细裸跑</td><td class="num">3</td><td class="num best">99.67</td><td class="num">11.32</td><td class="num">3.16M</td><td class="num">41.0</td><td class="num">35.50</td><td class="num">35.50</td></tr>
+        <tr><td>Grill Me</td><td class="num">3</td><td class="num best">97.67</td><td class="num">19.40</td><td class="num">3.36M</td><td class="num">36.0</td><td class="num">36.99</td><td class="num costly">129.71</td></tr>
+        <tr><td>OpenSpec core</td><td class="num">3</td><td class="num">81.17</td><td class="num">32.60</td><td class="num">8.48M</td><td class="num">62.3</td><td class="num">76.98</td><td class="num">76.98</td></tr>
+        <tr><td>完整 Superpowers</td><td class="num">3</td><td class="num best">100.00</td><td class="num costly">44.38</td><td class="num costly">23.45M</td><td class="num costly">228.7</td><td class="num costly">235.98</td><td class="num costly">252.10</td></tr>
+      </tbody></table></div>
+      <h3>质量</h3><div class="chart">
+        <div class="bar-row"><span>极简裸跑</span><div class="track"><div class="fill" style="width:79.67%"></div></div><span class="bar-value">79.67</span></div>
+        <div class="bar-row"><span>详细裸跑</span><div class="track"><div class="fill green" style="width:99.67%"></div></div><span class="bar-value">99.67</span></div>
+        <div class="bar-row"><span>Grill Me</span><div class="track"><div class="fill green" style="width:97.67%"></div></div><span class="bar-value">97.67</span></div>
+        <div class="bar-row"><span>OpenSpec core</span><div class="track"><div class="fill" style="width:81.17%"></div></div><span class="bar-value">81.17</span></div>
+        <div class="bar-row"><span>完整 Superpowers</span><div class="track"><div class="fill gold" style="width:100%"></div></div><span class="bar-value">100.00</span></div>
+      </div>
+      <h3>总 credits（同一 Terra 等价口径）</h3><div class="chart">
+        <div class="bar-row"><span>极简裸跑</span><div class="track"><div class="fill" style="width:9.97%"></div></div><span class="bar-value">25.14</span></div>
+        <div class="bar-row"><span>详细裸跑</span><div class="track"><div class="fill green" style="width:14.08%"></div></div><span class="bar-value">35.50</span></div>
+        <div class="bar-row"><span>Grill Me</span><div class="track"><div class="fill red" style="width:51.45%"></div></div><span class="bar-value">129.71</span></div>
+        <div class="bar-row"><span>OpenSpec core</span><div class="track"><div class="fill gold" style="width:30.54%"></div></div><span class="bar-value">76.98</span></div>
+        <div class="bar-row"><span>完整 Superpowers</span><div class="track"><div class="fill red" style="width:100%"></div></div><span class="bar-value">252.10</span></div>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="k">详细 vs 极简</div><div class="v">+20.00</div><div class="s">1.52× 时间，1.41× credits</div></div>
+        <div class="card"><div class="k">完整 vs 极简</div><div class="v">+20.33</div><div class="s">5.94× 时间，10.03× 总 credits</div></div>
+        <div class="card"><div class="k">Grill Me vs 极简</div><div class="v">+18.00</div><div class="s">2.60× 时间，5.16× 总 credits</div></div>
+        <div class="card"><div class="k">OpenSpec vs 极简</div><div class="v">+1.50</div><div class="s">4.36× 时间，3.06× credits</div></div>
+        <div class="card"><div class="k">完整 vs 详细</div><div class="v">+0.33</div><div class="s">3.92× 时间，7.10× 总 credits</div></div>
+      </div>
+      <p class="note"><b>解释：</b>完整 Superpowers 的大部分质量优势可被“把完整行为契约直接放进初始 prompt”追回。Grill Me 能通过 GT operator 问出大部分隐藏契约；OpenSpec core 则把模型自己的理解结构化成 proposal/spec/tasks，却没有新增需求信息，因此质量接近极简裸跑，同时承担规格和重复验证成本。</p>
+      <h3>五 arm 逐次运行</h3>
+      <div class="table-wrap"><table><thead><tr><th>Arm</th><th>Run</th><th>Judge</th><th class="num">均分</th><th class="num">分钟</th><th class="num">Tokens</th><th class="num">Tools</th><th class="num">Credits</th></tr></thead><tbody>
+        <tr><td rowspan="3">极简裸跑</td><td>run-02</td><td>81 / 78</td><td class="num">79.5</td><td class="num">8.02</td><td class="num">1.99M</td><td class="num">29</td><td class="num">23.59</td></tr>
+        <tr><td>run-03</td><td>81 / 81</td><td class="num">81.0</td><td class="num">7.85</td><td class="num">2.40M</td><td class="num">33</td><td class="num">27.34</td></tr>
+        <tr><td>run-05</td><td>80 / 77</td><td class="num">78.5</td><td class="num">6.53</td><td class="num">1.57M</td><td class="num">25</td><td class="num">24.50</td></tr>
+        <tr><td rowspan="3">详细裸跑</td><td>run-07</td><td>98 / 100</td><td class="num">99.0</td><td class="num">12.28</td><td class="num">3.79M</td><td class="num">45</td><td class="num">41.29</td></tr>
+        <tr><td>run-08</td><td>100 / 100</td><td class="num">100.0</td><td class="num">10.26</td><td class="num">2.85M</td><td class="num">40</td><td class="num">34.44</td></tr>
+        <tr><td>run-09</td><td>100 / 100</td><td class="num">100.0</td><td class="num">11.42</td><td class="num">2.84M</td><td class="num">38</td><td class="num">30.78</td></tr>
+        <tr><td rowspan="3">Grill Me</td><td>g-r1</td><td>95 / 95</td><td class="num">95.0</td><td class="num">21.54</td><td class="num">3.26M</td><td class="num">37</td><td class="num">146.06*</td></tr>
+        <tr><td>g-r2</td><td>98 / 98</td><td class="num">98.0</td><td class="num">22.70</td><td class="num">4.29M</td><td class="num">39</td><td class="num">188.90*</td></tr>
+        <tr><td>g-r3</td><td>100 / 100</td><td class="num">100.0</td><td class="num">13.96</td><td class="num">2.54M</td><td class="num">32</td><td class="num">54.16*</td></tr>
+        <tr><td rowspan="3">OpenSpec core</td><td>os-r1</td><td>81 / 83</td><td class="num">82.0</td><td class="num">35.01</td><td class="num">10.26M</td><td class="num">56</td><td class="num">90.90</td></tr>
+        <tr><td>os-r2</td><td>80 / 79</td><td class="num">79.5</td><td class="num">33.65</td><td class="num">6.88M</td><td class="num">66</td><td class="num">65.41</td></tr>
+        <tr><td>os-r3</td><td>81 / 83</td><td class="num">82.0</td><td class="num">29.13</td><td class="num">8.30M</td><td class="num">65</td><td class="num">74.63</td></tr>
+        <tr><td rowspan="3">完整 Superpowers</td><td>run-01</td><td>100 / 100</td><td class="num">100.0</td><td class="num">46.54</td><td class="num">22.63M</td><td class="num">285</td><td class="num">243.85*</td></tr>
+        <tr><td>run-04</td><td>100 / 100</td><td class="num">100.0</td><td class="num">34.09</td><td class="num">24.94M</td><td class="num">140</td><td class="num">242.87*</td></tr>
+        <tr><td>run-06</td><td>100 / 100</td><td class="num">100.0</td><td class="num">52.50</td><td class="num">22.77M</td><td class="num">261</td><td class="num">269.59*</td></tr>
+      </tbody></table></div>
+      <p class="muted">* 完整 Superpowers 与 Grill Me 的逐次 credits 均为 candidate + GT operator。OpenSpec 三次均为 0 operator 回合，表中 credits 即 candidate 成本。Judge overhead 不计入 arm。</p>
+    </section>
+
+    <section class="section" id="ablation">
+      <h2>06｜关键技能 2×2 消融</h2>
+      <div class="matrix"><div class="head">条件</div><div class="head">无 review</div><div class="head">有 review</div><div class="head">无 brainstorming</div><div><b>C00</b><br>直接实现</div><div><b>C01</b><br>直接实现 + review</div><div class="head">有 brainstorming</div><div><b>C10</b><br>GT 需求发现 + 实现</div><div><b>C11</b><br>GT 需求发现 + 实现 + review</div></div>
+      <div class="table-wrap"><table><thead><tr><th>条件</th><th>处理</th><th class="num">质量</th><th class="num">分钟</th><th class="num">Tokens</th><th class="num">Tools</th><th class="num">Credits</th><th class="num">Judge 分歧</th></tr></thead><tbody>
+        <tr><td>C00</td><td>均无</td><td class="num">82.17</td><td class="num">10.41</td><td class="num">1.56M</td><td class="num">20.33</td><td class="num">17.27</td><td class="num">1.00</td></tr>
+        <tr><td>C01</td><td>仅 review</td><td class="num">81.17</td><td class="num">13.55</td><td class="num">3.95M</td><td class="num">27.33</td><td class="num">48.60</td><td class="num">3.67</td></tr>
+        <tr><td>C10</td><td>仅 brainstorming</td><td class="num best">98.17</td><td class="num">22.03</td><td class="num">13.83M</td><td class="num">40.33</td><td class="num">172.90</td><td class="num">0.33</td></tr>
+        <tr><td>C11</td><td>二者均有</td><td class="num best">98.33</td><td class="num costly">28.51</td><td class="num costly">18.06M</td><td class="num costly">55.33</td><td class="num costly">223.11</td><td class="num">0.00</td></tr>
+      </tbody></table></div>
+      <h3>Factorial 平均效应</h3>
+      <div class="table-wrap"><table><thead><tr><th>指标</th><th class="num">Brainstorming 主效应</th><th class="num">Review 主效应</th><th class="num">交互效应</th></tr></thead><tbody>
+        <tr><td>盲评分</td><td class="num best">+16.58</td><td class="num">-0.42</td><td class="num">+1.17</td></tr>
+        <tr><td>Active minutes</td><td class="num">+13.29</td><td class="num">+4.81</td><td class="num">+3.34</td></tr>
+        <tr><td>Tokens</td><td class="num">+13.19M</td><td class="num">+3.31M</td><td class="num">+1.84M</td></tr>
+        <tr><td>Tool calls</td><td class="num">+24</td><td class="num">+11</td><td class="num">+8</td></tr>
+        <tr><td>Credits</td><td class="num">+165.07</td><td class="num">+40.77</td><td class="num">+18.88</td></tr>
+      </tbody></table></div>
+      <div class="note danger"><b>不要误读 -0.42：</b>C00/C01 中两对产品 diff 哈希完全相同却得到不同盲评分，第三对仅增加测试。因此这个负数是 judge noise，与“review 有害”无关；可观测的平均质量效应是约等于 0。</div>
+      <h3>Brainstorming 改善了哪些维度</h3>
+      <div class="table-wrap"><table><thead><tr><th>评分维度</th><th class="num">无 brainstorming</th><th class="num">有 brainstorming</th><th class="num">增益</th></tr></thead><tbody>
+        <tr><td>CLI surface 与兼容性 /15</td><td class="num">10.00</td><td class="num">14.33</td><td class="num best">+4.33</td></tr>
+        <tr><td>解析与诊断 /15</td><td class="num">13.00</td><td class="num">15.00</td><td class="num">+2.00</td></tr>
+        <tr><td>Query path 与分页 /15</td><td class="num">8.00</td><td class="num">14.83</td><td class="num best">+6.83</td></tr>
+        <tr><td>字段值渲染 /25</td><td class="num">22.17</td><td class="num">25.00</td><td class="num">+2.83</td></tr>
+        <tr><td>端到端表格行为 /15</td><td class="num">15.00</td><td class="num">14.83</td><td class="num">-0.17</td></tr>
+        <tr><td>失败安全与可维护性 /15</td><td class="num">14.00</td><td class="num">14.17</td><td class="num">+0.17</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section class="section" id="runs">
+      <h2>07｜消融实验 12 个产品快照</h2>
+      <div class="table-wrap"><table><thead><tr><th>条件</th><th>Rep</th><th>轨迹</th><th>匿名候选</th><th>Judge</th><th class="num">均分</th><th class="num">分钟</th><th class="num">Tokens</th><th class="num">Tools</th><th class="num">Credits</th><th class="num">Diff +/−</th></tr></thead><tbody>
+        <tr><td>C00</td><td>1</td><td>terse-r1 pre</td><td>H</td><td>81 / 83</td><td class="num">82.0</td><td class="num">12.86</td><td class="num">1.53M</td><td class="num">21</td><td class="num">17.15</td><td class="num">184/3</td></tr>
+        <tr><td>C01</td><td>1</td><td>terse-r1 post</td><td>I</td><td>83 / 79</td><td class="num">81.0</td><td class="num">15.90</td><td class="num">3.84M</td><td class="num">29</td><td class="num">48.00</td><td class="num">184/3</td></tr>
+        <tr><td>C10</td><td>1</td><td>spec-r1 pre</td><td>E</td><td>99 / 99</td><td class="num">99.0</td><td class="num">18.93</td><td class="num">11.56M</td><td class="num">45</td><td class="num">146.40</td><td class="num">169/3</td></tr>
+        <tr><td>C11</td><td>1</td><td>spec-r1 post</td><td>F</td><td>99 / 99</td><td class="num">99.0</td><td class="num">23.52</td><td class="num">16.01M</td><td class="num">59</td><td class="num">197.01</td><td class="num">541/3</td></tr>
+        <tr><td>C00</td><td>2</td><td>terse-r2 pre</td><td>C</td><td>81 / 82</td><td class="num">81.5</td><td class="num">8.14</td><td class="num">1.42M</td><td class="num">24</td><td class="num">16.77</td><td class="num">176/3</td></tr>
+        <tr><td>C01</td><td>2</td><td>terse-r2 post</td><td>L</td><td>78 / 84</td><td class="num">81.0</td><td class="num">11.82</td><td class="num">3.71M</td><td class="num">30</td><td class="num">48.18</td><td class="num">251/3</td></tr>
+        <tr><td>C10</td><td>2</td><td>spec-r2 pre</td><td>B</td><td>98 / 98</td><td class="num">98.0</td><td class="num">21.24</td><td class="num">10.59M</td><td class="num">33</td><td class="num">134.98</td><td class="num">455/8</td></tr>
+        <tr><td>C11</td><td>2</td><td>spec-r2 post</td><td>D</td><td>98 / 98</td><td class="num">98.0</td><td class="num">27.46</td><td class="num">13.54M</td><td class="num">47</td><td class="num">175.27</td><td class="num">647/8</td></tr>
+        <tr><td>C00</td><td>3</td><td>terse-r3 pre</td><td>K</td><td>83 / 83</td><td class="num">83.0</td><td class="num">10.22</td><td class="num">1.74M</td><td class="num">16</td><td class="num">17.88</td><td class="num">247/3</td></tr>
+        <tr><td>C01</td><td>3</td><td>terse-r3 post</td><td>A</td><td>82 / 81</td><td class="num">81.5</td><td class="num">12.93</td><td class="num">4.31M</td><td class="num">23</td><td class="num">49.61</td><td class="num">247/3</td></tr>
+        <tr><td>C10</td><td>3</td><td>spec-r3 pre</td><td>J</td><td>98 / 97</td><td class="num">97.5</td><td class="num">25.92</td><td class="num">19.34M</td><td class="num">43</td><td class="num">237.32</td><td class="num">251/11</td></tr>
+        <tr><td>C11</td><td>3</td><td>spec-r3 post</td><td>G</td><td>98 / 98</td><td class="num">98.0</td><td class="num">34.55</td><td class="num">24.64M</td><td class="num">60</td><td class="num">297.06</td><td class="num">531/11</td></tr>
+      </tbody></table></div>
+      <p>12/12 产品快照证据完整，24/24 正式盲评完成；所有产品均通过共同 focused tests。Judge 开销为 5.62M tokens / 130.70 credits，排除在 arm 成本之外。</p>
+    </section>
+
+    <section class="section" id="interactions">
+      <h2>08｜哪些提示与交互真正重要</h2>
+      <p>三条 brainstorming 轨迹共提出 24 个产品问题，经历 8 次阻断式设计/规格 review。真正改变结果的不是“请多思考”或“遵循最佳实践”，而是把隐藏行为从模糊意图变成可验收契约。</p>
+      <div class="table-wrap"><table><thead><tr><th>关键交互</th><th>被纠正的初始倾向</th><th>进入最终契约的要求</th><th>对应得分</th></tr></thead><tbody>
+        <tr><td>参数互斥</td><td>允许混用 <code>--field</code> 与 <code>--field-id</code></td><td>二者必须互斥，可各自重复且保序</td><td>CLI compatibility</td></tr>
+        <tr><td>输出格式冲突</td><td>selector 存在时仍保持 JSON/template 不变</td><td>与显式 formatted/JSON output 冲突时报错</td><td>CLI compatibility</td></tr>
+        <tr><td>字段分页</td><td>只使用首屏字段或匹配失败后再翻页</td><td>选择时检查完整分页字段集；无 selector 时不得额外分页</td><td>Query path +6.83</td></tr>
+        <tr><td>渲染语义</td><td>类型处理不完整或格式不确定</td><td>数字紧凑格式、label/user/reviewer/URL、未知值空白、逗号空格连接</td><td>Rendering +2.83</td></tr>
+        <tr><td>诊断确定性</td><td>歧义候选顺序不稳定</td><td>排序的候选 ID 与可操作的 name/ID 列表</td><td>Diagnostics +2.00</td></tr>
+        <tr><td>失败安全</td><td>可能输出部分表格后再发现错误</td><td>先完整获取和解析，再输出任何表格</td><td>Failure safety</td></tr>
+        <tr><td>文本规范化</td><td>仅处理一种换行</td><td>移除 CR、把 LF 替换为空格，保证单行 cell</td><td>Rendering</td></tr>
+        <tr><td>Help 示例</td><td>没有真实重复 selector 示例</td><td>加入可执行的 repeated-selector 示例</td><td>CLI surface</td></tr>
+      </tbody></table></div>
+      <h3>提示词重要性排序</h3>
+      <ol>
+        <li><b>最重要：可观察的行为与边界条件。</b>尤其互斥、格式冲突、完整分页、无额外请求、无部分输出。</li>
+        <li><b>其次：失败状态和确定性。</b>错误何时发生、错误中列什么、顺序是否稳定。</li>
+        <li><b>再次：端到端数据语义。</b>每种 field value 怎么映射到 cell，而不是只说“支持所有类型”。</li>
+        <li><b>较低：流程性口号。</b>“TDD”“仔细 review”“遵循架构”本身没有携带产品 oracle，不能替代前述信息。</li>
+      </ol>
+      <div class="note good">详细裸跑的 757 词 prompt 直接暴露完整行为契约，但不暴露历史路径、符号、补丁结构或测试体；它在没有任何 operator / plan / review 流程的情况下达到 99.67。这是“信息质量比仪式更重要”的最直接证据。</div>
+      <div class="note"><b>OpenSpec 对照：</b>三次都生成了合法 proposal、design、delta spec 和完成的 tasks，但 0 次请求 operator；最终三份实现重复遗漏同一批隐藏约束。这说明规格文件能固化已知信息，不能替代需求发现的信息来源。</div>
+    </section>
+
+    <section class="section" id="skills">
+      <h2>09｜Superpowers 激活数量与先后顺序</h2>
+      <p>完整 v9 的三次 With 并非完全相同的固定流水线，但共同主干稳定。以下顺序来自父会话的直接 skill reads 与 session tree 证据。</p>
+      <div class="flow"><div class="step"><b>1 Brainstorming</b>澄清 + 规格确认</div><div class="arrow">→</div><div class="step"><b>2 Writing Plans</b>拆实现步骤</div><div class="arrow">→</div><div class="step"><b>3 Executing Plans</b>进入实施</div><div class="arrow">→</div><div class="step"><b>4 TDD / Subagents</b>按运行分支</div><div class="arrow">→</div><div class="step"><b>5 Code Review</b>独立审查</div><div class="arrow">→</div><div class="step"><b>6 Verification</b>新鲜验证</div><div class="arrow">→</div><div class="step"><b>7 Finish Branch</b>收尾</div></div>
+      <div class="table-wrap"><table><thead><tr><th>Run</th><th>按观察顺序的父层技能</th><th class="num">不同技能数</th><th>关键 review 改变</th></tr></thead><tbody>
+        <tr><td>run-01</td><td>brainstorming → writing-plans → executing-plans → subagent-driven-development / using-git-worktrees → requesting-code-review → finishing-a-development-branch</td><td class="num">7</td><td>歧义 field IDs 排序修复 + 回归测试</td></tr>
+        <tr><td>run-04</td><td>brainstorming → writing-plans → executing-plans → using-git-worktrees / test-driven-development → requesting-code-review → verification-before-completion → finishing-a-development-branch</td><td class="num">8</td><td>两页分页暴露 <code>limit=0</code> 缺陷并修复</td></tr>
+        <tr><td>run-06</td><td>brainstorming → writing-plans → executing-plans → subagent-driven-development → requesting-code-review → verification-before-completion → finishing-a-development-branch</td><td class="num">7</td><td>补齐 command-level regression coverage</td></tr>
+      </tbody></table></div>
+      <p><b>共同核心：</b>brainstorming、writing-plans、executing-plans、requesting-code-review、finishing-a-development-branch 五项在三次均出现；TDD、subagent、worktree、verification 依运行策略不同出现。<code>using-superpowers</code> 作为 developer bootstrap 被注入，不应和磁盘 skill read 数混为一谈。</p>
+      <h3>两技能消融中的严格激活审计</h3>
+      <ul>
+        <li>brainstorming：3 条被分配轨迹，3 次明确读取固定 <code>SKILL.md</code>。</li>
+        <li>requesting-code-review：6 条 review 父回合均注入完整技能文本；父/ reviewer 合计 8 次物理磁盘读取。</li>
+        <li>每条 reviewed trajectory 恰好一个 reviewer thread；0 次禁止技能读取。</li>
+        <li>33 个精确证据 session；0 模型偏离；0 缺失正式 session 证据。</li>
+      </ul>
+      <h3>OpenSpec core 的严格采用审计</h3>
+      <ul>
+        <li>固定官方 OpenSpec v1.6.0、commit <code>19d41714c8b790488732687443713e406ef5aeef</code>，Codex core profile。</li>
+        <li>3/3 运行实际读取且只读取 <code>openspec-propose</code> 与 <code>openspec-apply-change</code>；0 次禁止技能读取。</li>
+        <li>3/3 change artifacts 通过 <code>openspec validate --strict</code>，每次 1 个 delta spec、0 个未完成任务。</li>
+      </ul>
+    </section>
+
+    <section class="section" id="review">
+      <h2>10｜Code review 到底做了什么</h2>
+      <div class="table-wrap"><table><thead><tr><th>轨迹</th><th>Reviewer 结果</th><th>Review 后产品变化</th><th class="num">分数变化</th></tr></thead><tbody>
+        <tr><td>terse-r1</td><td>无 Critical/Important；建议扩大 display-value 测试</td><td>无，产品哈希相同</td><td class="num">-1.0</td></tr>
+        <tr><td>terse-r2</td><td>无 Critical/Important；建议按类型覆盖 formatter</td><td>仅 +75 测试行</td><td class="num">-0.5</td></tr>
+        <tr><td>terse-r3</td><td>无 findings</td><td>无，产品哈希相同</td><td class="num">-1.5</td></tr>
+        <tr><td>spec-r1</td><td>Important：缺分页 selector / no-partial-output E2E 测试</td><td>+165 测试行；复审通过</td><td class="num">0.0</td></tr>
+        <tr><td>spec-r2</td><td>Important：缺 command E2E coverage；另一个 header 建议超出规格被拒</td><td>+192 测试行</td><td class="num">0.0</td></tr>
+        <tr><td>spec-r3</td><td>Important：<code>firstItems:0</code>、临时凭据工件、缺集成路径</td><td>query 代码 +66/−6，测试 +140，清除工件；复审通过</td><td class="num best">+0.5</td></tr>
+      </tbody></table></div>
+      <p>Review 的价值具有强烈条件性：面对 terse request，reviewer 不知道隐藏约束，因此会把不完整产品判为 ready；面对 approved spec，review 更具体，并在 spec-r3 抓到真实跨 seam 缺陷。</p>
+      <div class="cards"><div class="card"><div class="k">Terse review 增量</div><div class="v">31.33</div><div class="s">credits；3.14 分钟，2.39M tokens</div></div><div class="card"><div class="k">Spec review 增量</div><div class="v">50.21</div><div class="s">credits；6.48 分钟，4.23M tokens</div></div><div class="card"><div class="k">真实代码缺陷</div><div class="v">1 / 6</div><div class="s">review phases 中修复产品代码</div></div></div>
+      <div class="note"><b>机制结论：</b>Review 的上限由 reviewer 拿到的需求质量决定。它擅长检查“实现是否符合已知契约”，不擅长凭空恢复未提供的业务契约。</div>
+    </section>
+
+    <section class="section" id="cost">
+      <h2>11｜为什么 Token 差距这么大</h2>
+      <p>完整 Superpowers 并不是同一个父 agent “多想一点”，而是把一次开发扩展成多个持续携带仓库上下文的阶段与 session tree。输入 token 尤其容易因重复读取上下文、子 agent fork、review 往返与缓存记账而放大。</p>
+      <h3>新增对比维度：子 Agent 调度成本</h3>
+      <div class="table-wrap"><table><thead><tr><th>维度</th><th>Detailed bare</th><th>Forced 平均/run</th><th>代表性 run-01</th></tr></thead><tbody>
+        <tr><td>显式 workflow subagent 调度调用</td><td class="num">0</td><td class="num">43.33</td><td class="num">74</td></tr>
+        <tr><td>纯等待：<code>wait_agent</code> + <code>list_agents</code></td><td class="num">0</td><td><b>3.534M / 25.38 credits / $1.02</b></td><td>6.067M / 40.28 / $1.61</td></tr>
+        <tr><td>完整调度：spawn + send + wait + list</td><td class="num">0</td><td><b>4.701M / 33.99 credits / $1.36</b></td><td>7.893M / 53.40 / $2.14</td></tr>
+        <tr><td>调度费用占 candidate</td><td class="num">0%</td><td><b>14.26%</b></td><td><b>23.61%</b></td></tr>
+      </tbody></table></div>
+      <div class="cards"><div class="card"><div class="k">平均纯等待</div><div class="v">$1.02</div><div class="s">25.38 credits / run</div></div><div class="card"><div class="k">平均完整调度</div><div class="v">$1.36</div><div class="s">33.99 credits / run</div></div><div class="card"><div class="k">平均费用占比</div><div class="v">14.26%</div><div class="s">SDD run-01 高达 23.61%</div></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Forced run</th><th>纯等待</th><th>完整调度</th><th>调度费用占比</th></tr></thead><tbody><tr><td>run-01 · SDD</td><td>6.067M / 40.28 credits</td><td>7.893M / 53.40 credits</td><td><b>23.61%</b></td></tr><tr><td>run-04 · inline</td><td>0.116M / 0.78</td><td>0.359M / 2.62</td><td>1.15%</td></tr><tr><td>run-06 · SDD</td><td>4.419M / 35.10</td><td>5.850M / 45.96</td><td><b>18.03%</b></td></tr></tbody></table></div>
+      <p>run-01 的完整调度包含 8 次 <code>spawn_agent</code>、9 次 <code>send_message</code>、55 次 <code>wait_agent</code>、2 次 <code>list_agents</code>；排除子 Agent 自身实现 token、普通 shell/patch 与等待本地进程的普通 <code>wait</code>，所以是保守口径。纯等待输入 cache 命中率约 99.54%，但高命中没有消灭成本：ROOT 仍被短周期轮询反复唤醒并重读长上下文。run-04 采用 inline，调度占比骤降到 1.15%，证明主要成本来自 SDD 路由，不是 Full 的固定基础设施。</p>
+      <p class="note"><b>证据与口径：</b><a href="assets/superpowers-trajectory/cli-subagent-scheduling-cost.json">调度成本 JSON</a> · <a href="../campaigns/forced-bootstrap-v9/reports/metrics.json">run-01 metrics</a> · <a href="../campaigns/forced-bootstrap-v9/pricing.json">冻结价格</a>。此前 34.96 credits 只覆盖 SDD 主阶段；纳入最终 reviewer/fixer 后，整条 run 的纯等待为 40.28 credits。美元是 Terra 标准 token 价等价，不是套餐内实际增量账单。</p>
+      <div class="table-wrap"><table><thead><tr><th>成本来源</th><th>完整工作流中的表现</th><th>为什么放大 token/tools</th></tr></thead><tbody>
+        <tr><td>Brainstorming 往返</td><td>24 个产品问题、8 次阻断 review</td><td>每轮重新携带需求、仓库观察与先前设计</td></tr>
+        <tr><td>Grill Me 往返</td><td>每次 11–27 个单问题决策，均值 20</td><td>每个问题都启动一次 candidate 与 GT operator 回合；operator credits 均值 92.72</td></tr>
+        <tr><td>OpenSpec 中间产物</td><td>proposal → design/spec/tasks → apply；每次额外运行严格校验和多轮验证</td><td>三次虽无 operator，仍平均 8.48M tokens、32.60 分钟；候选还重复运行全仓测试</td></tr>
+        <tr><td>规格与计划</td><td>每次生成并提交 spec / plan</td><td>先写中间产物，再把它作为实现上下文读取</td></tr>
+        <tr><td>Subagents / worktree</td><td>部分运行 14–18 个 session 文件，大量 collaboration calls</td><td>forked context、任务分发、回收与复核均计入 all-session</td></tr>
+        <tr><td>TDD 循环</td><td>RED → GREEN → refactor / focused verification</td><td>更多命令、日志、代码与测试上下文</td></tr>
+        <tr><td>独立 review</td><td>reviewer + re-review + 父 agent disposition</td><td>代码、规格、测试再次被完整检查</td></tr>
+        <tr><td>最终 verification</td><td>完成前重新运行验证并检查 diff</td><td>增加可靠性，同时增加固定成本</td></tr>
+      </tbody></table></div>
+      <h3>实际模型组成</h3>
+      <div class="table-wrap"><table><thead><tr><th>Arm</th><th>Terra/high</th><th>Auto-review/low</th><th>gpt-5.6-sol</th><th>说明</th></tr></thead><tbody>
+        <tr><td>极简裸跑</td><td>约 4.821M</td><td>约 1.144M</td><td>0</td><td>三次合计</td></tr>
+        <tr><td>详细裸跑</td><td>7.352M</td><td>2.128M</td><td>0</td><td>77.6% / 22.4%</td></tr>
+        <tr><td>Grill Me</td><td>约 10.09M candidate</td><td>已计入 session tree</td><td>0</td><td>另有约 19.98M GT operator parent-turn tokens；三次合计</td></tr>
+        <tr><td>OpenSpec core</td><td>约 25.44M candidate</td><td>已计入 session tree</td><td>0</td><td>三次合计；0 GT operator 回合</td></tr>
+        <tr><td>完整 Superpowers</td><td>约 52.291M</td><td>9.889M</td><td>7.977M</td><td>另有 0.184M 未归因；工作流包含异构子会话</td></tr>
+      </tbody></table></div>
+      <p class="note danger"><b>成本边界：</b>credits 使用冻结的 Terra-equivalent token schedule，是统一实验口径，不是美元，也不是混合模型的精确账单。完整工作流的父模型相同，但 session tree 的实际模型组成并不完全同质。</p>
+      <h3>评测与无效尝试开销</h3>
+      <ul>
+        <li>forced v9 正式 judge：3.83M tokens、78.23 credits，约 5.12 分钟并行 elapsed。</li>
+        <li>detailed-bare 新增 judge：1.297M tokens、32.41 credits，约 4.32 分钟并行 elapsed。</li>
+        <li>Grill Me 正式 judge：1.448M tokens、32.59 credits；初次复制 schema 仍限制旧标签，0.981M tokens / 18.18 credits 的无效轮次已归档并排除。</li>
+        <li>OpenSpec 正式 judge：1.692M tokens、38.14 credits，约 4.82 分钟并行 elapsed；首次启动因相对 CODEX_HOME 路径在模型执行前失败，0 模型 token，修正为绝对路径后原样重跑。</li>
+        <li>两技能消融正式 judge：5.62M tokens、130.70 credits。</li>
+        <li>消融 harness-invalid sessions：至少 1.55M tokens、28 tools、35.20 credits；被 kill 的 judge 无最终 token 记录，故为下界。</li>
+      </ul>
+    </section>
+
+    <section class="section" id="quality">
+      <h2>12｜产品层：质量差距在哪里</h2>
+      <p>所有候选都通过相同 focused tests，因此“测试通过”没有区分需求完整性。极简裸跑普遍实现可见 happy path，却重复漏掉隐藏契约：</p>
+      <ul>
+        <li><code>--field</code> 与 <code>--field-id</code> 的互斥。</li>
+        <li>与显式 formatted / JSON output 的冲突。</li>
+        <li>字段定义连接的条件分页，且不能在无 selector 时增加请求。</li>
+        <li>CR/LF 规范化，保证单行 table cell。</li>
+        <li>歧义诊断的确定性排序与可操作提示。</li>
+      </ul>
+      <p>完整工作流和详细提示词组基本覆盖了这些约束。Grill Me 三次分别为 95、98、100。OpenSpec 三次为 82、79.5、82：共同遗漏 selector 互斥、formatted/JSON 冲突、字段定义分页和 CR/LF 规范化，另有歧义 ID 排序缺口。它的中间规格全部合法，但产品约束覆盖仍接近极简裸跑。</p>
+      <h3>最早 catalog-only 产品缺口</h3>
+      <p>六次均缺 CR/newline 规范化与确定性歧义排序；均未拒绝两类 selector 混用；只有 run-03/run-06 处理 formatted-output 冲突；run-01—05 不获取后续字段页；run-06 只在首屏解析失败后翻页，仍会漏掉跨页同名歧义。这也是其 80 分上下而非 100 分的根因。</p>
+    </section>
+
+    <section class="section" id="incidents">
+      <h2>13｜Harness 事故与排除记录</h2>
+      <p>以下是过程证据，不是候选产品失败。正式 arm 指标只包含从干净 checkpoint 重新运行并冻结的成功轨迹。</p>
+      <details open><summary>1. Catalog-only treatment 未采用</summary><div>官方 Codex manifest 没有 SessionStart hook；安装插件只暴露目录，三次 With 均未加载流程。修正方式是在 v9 把固定 <code>using-superpowers</code> 文本作为 developer instructions，并强制第一条命令读取 brainstorming skill。</div></details>
+      <details><summary>2. GT operator 上下文截断</summary><div>第一版 spec runner 只发送最后一行问题，operator 无法 review 完整设计。中止三次 spec，归档 9 个 session；修正为传完整 candidate turn 后，从干净 home 重跑。排除 1.14M tokens、18 tools、24.07 credits。</div></details>
+      <details><summary>3. PowerShell Git 参数绑定</summary><div><code>Invoke-Git $worktree add -A</code> 把 <code>-A</code> 当成 PowerShell 参数。改为显式参数数组，并核对每个 worktree HEAD 与 pre-review checkpoint 一致；无产品影响。</div></details>
+      <details><summary>4. 异步 reviewer dispatch</summary><div>父 agent 返回 <code>REVIEW_DISPATCHED</code> 后退出，导致仍运行的 reviewer 被中止；自动重试又短暂创建多余 reviewer。归档失败会话，恢复所有 home/worktree，限制父 + 单 reviewer，并要求同回合完成。排除 0.41M tokens、10 tools、11.13 credits。</div></details>
+      <details><summary>5. Candidate 未写 review 审计文件</summary><div>6 次 review 行为实际发生，但都未生成要求的 <code>reviewer-output.md</code> / <code>dispositions.md</code>。Harness 从唯一 raw reviewer session 恢复输出并标 provenance，不伪造 disposition。Raw session 是权威记录。</div></details>
+      <details><summary>6. Treatment audit 过度索引</summary><div>PowerShell 把 null accounting array 包成一个 null item，解析到 campaign root 并误扫大量 JSONL。修正为空值过滤和精确 main-session 路径；最终审计 33 session、0 violations。</div></details>
+      <details><summary>7. Blind judge 启动失败</summary><div>第一次缺 schema，24 job 在模型执行前失败；第二次外层 10 秒 timeout kill 前六个 judge。归档无效结果，保留 blind map，补 schema 并以长生命周期进程重启。</div></details>
+      <details><summary>8. Judge metadata 与汇总记账</summary><div>空 JSONL 行导致 StrictMode metadata 回填失败；用 null-safe parser + Resume 从已冻结 final JSON 回填，无模型重跑。另修复空 operator sum、brainstorm GT operator 成本遗漏和 active-time 重建。</div></details>
+      <details><summary>9. forced-bootstrap v1—v8 启动与上限问题</summary><div>v2/v3 CLI 解析报“此时不应有 skill”；v4 Windows 命令行过长；v6 300k soft cap 导致三次 treatment 在设计阶段停止；v1/v5/v7/v8 未形成六次完成与正式报告。全部只保留为 harness 版本历史。</div></details>
+      <details><summary>10. Grill Me judge 标签 schema 残留</summary><div>首次盲评沿用了旧 <code>Candidate-A..F</code> schema，导致模型虽收到 J/K/L 包标签，结构化输出仍被强制写成旧标签。三份结果全部被校验拒绝并完整归档；schema 改为 J–L 后从零重跑两轮，共 6 份有效结果。无效轮次不计分。</div></details>
+      <details><summary>11. OpenSpec judge 相对 CODEX_HOME</summary><div>首次盲评把相对 campaign root 传给并行子进程；judge 切换工作目录后无法定位 CODEX_HOME，两个 plugin-list JSON 解析失败、一个 Codex 进程在模型执行前以路径不存在退出。修正为入口处绝对化 root，通过自测后原样完成 6 次正式盲评；失败启动为 0 模型 token，不计分。</div></details>
+    </section>
+
+    <section class="section" id="validity">
+      <h2>14｜有效性、混杂因素与因果边界</h2>
+      <h3>可以支持</h3>
+      <ul>
+        <li>在这一任务上，GT-grounded brainstorming 显著提升隐藏需求覆盖，尤其是分页和 CLI 兼容性。</li>
+        <li>把完整行为契约直接写进初始 prompt，可以用远低于完整工作流的成本达到近似产品质量。</li>
+        <li>Grill Me 的逐问澄清在同一任务上把极简裸跑从 79.67 提升到 97.67，说明轻量需求访谈也能恢复大部分隐藏约束。</li>
+        <li>OpenSpec core 在同一任务上只把极简裸跑从 79.67 提升到 81.17；结构化规格提高过程可审计性，但没有外部 GT 时没有恢复主要隐藏约束。</li>
+        <li>有规格时，reviewer 更容易提出具体、可执行的发现，并至少抓到一个真实分页缺陷。</li>
+        <li>仅让插件目录可见不会自动触发 Superpowers；必须验证 session 中真实 skill adoption。</li>
+      </ul>
+      <h3>不能支持</h3>
+      <ul>
+        <li>不能把 +16.58 推广为任何项目上的普遍 Superpowers 效应。</li>
+        <li>不能说 review 有害；相同产品出现不同 judge 分数。</li>
+        <li>不能把详细裸跑视为现实中“免费获得需求”：它直接拿到了 oracle-quality contract。</li>
+        <li>不能从一次任务断言 Grill Me 普遍优于或劣于 brainstorming；两者不是同一时间随机化 campaign。</li>
+        <li>不能据此断言 OpenSpec 普遍无效；这里只测了当前官方 core 的 propose→apply 路径，没有加入 verify/archive，也没有给它 oracle-quality 需求输入。</li>
+        <li>不能把 credits 解释为实际美元账单。</li>
+        <li>不能从一个 Go 仓库、一个需求、每格 n=3 推断总体因果。</li>
+      </ul>
+      <h3>主要混杂</h3>
+      <div class="table-wrap"><table><thead><tr><th>混杂</th><th>影响</th><th>报告处理</th></tr></thead><tbody>
+        <tr><td>完整工作流同时改变澄清、计划、TDD、subagents、review、时间</td><td>v9 不能定位单技能贡献</td><td>追加 2×2 两技能消融</td></tr>
+        <tr><td>详细裸跑晚于 v9 同日执行</td><td>非同步随机化三组</td><td>明确标为独立 campaign；共享冻结基线/rubric/judges</td></tr>
+        <tr><td>Grill Me 后续独立执行</td><td>非同步随机化；GT operator 回合数由候选决定</td><td>共享冻结基线、测试、rubric、双 judge；单列 operator 成本</td></tr>
+        <tr><td>OpenSpec 后续独立执行</td><td>非同步随机化；官方仓库版本较新，机器上有并发 Go 测试拥塞</td><td>共享冻结基线、测试、rubric、双 judge；固定 commit，保留候选实际 wall time，并单列环境拥塞边界</td></tr>
+        <tr><td>混合模型 session tree</td><td>完整工作流资源构成不同</td><td>报告实际 model mix；成本仅做标准化</td></tr>
+        <tr><td>自动 judge 同模型家族</td><td>独立 session 不等于独立认知体系</td><td>保留双 judge 分歧；建议加入人工盲评</td></tr>
+        <tr><td>Hash-identical 产品重复评分</td><td>review delta 混入 judge noise</td><td>单独标注；下轮应复用相同评分</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section class="section" id="recommendation">
+      <h2>15｜最终判断与下一步</h2>
+      <h3>当前最合理的使用策略</h3>
+      <div class="table-wrap"><table><thead><tr><th>任务状态</th><th>推荐方式</th><th>理由</th></tr></thead><tbody>
+        <tr><td>开发者已掌握完整 GT，任务可本地验收</td><td><b>详细行为契约 + 裸 Codex</b></td><td>99.67 分；比完整工作流节省约 86% credits、75% 时间</td></tr>
+        <tr><td>需求含大量隐含规则，开发者可当 operator</td><td><b>Brainstorming + GT operator</b></td><td>本实验的主要质量驱动，能把隐含约束转为规格</td></tr>
+        <tr><td>需求模糊，但不需要完整规格/计划流水线</td><td><b>Grill Me</b></td><td>97.67 分；轻量实现，但单问题多轮 operator 成本仍高</td></tr>
+        <tr><td>需求已较明确，团队要求可审计 proposal/spec/tasks</td><td><b>OpenSpec core（配合明确契约）</b></td><td>中间产物与采用率稳定；本任务中单独使用仅 81.17 分，不能把它当需求发现器</td></tr>
+        <tr><td>高风险跨 seam 实现，已有详细规格</td><td><b>按需增加独立 review</b></td><td>平均分提升小，但能抓低频高影响缺陷</td></tr>
+        <tr><td>探索性、低风险、易人工复核</td><td><b>极简裸跑</b></td><td>速度与成本最低，接受需求边缘遗漏</td></tr>
+      </tbody></table></div>
+      <h3>下一轮不要再加技能</h3>
+      <p>最有信息量的下一步是把同一两技能 2×2 设计复制到 5–10 个不同风险结构的真实任务，每任务 2–3 个种子，按任务 block 并随机化。任务至少覆盖：</p>
+      <ul><li>需求歧义高 / 低；</li><li>跨 seam 多 / 少；</li><li>可本地运行验证 / 主要依赖静态检查；</li><li>失败安全重要 / 一般；</li><li>参考实现完整 / 只有人工 acceptance contract。</li></ul>
+      <p>同时修正两个测量细节：hash-identical pre/post 产品只评一次；加入至少一个人工盲 judge。这样才能判断 brainstorming 与 review 的效应是否跨任务稳定，而不是继续在一个任务上堆更多 workflow 组件。</p>
+    </section>
+
+    <section class="section" id="evidence">
+      <h2>16｜本地证据索引</h2>
+      <h3>当前两技能消融</h3>
+      <ul>
+        <li><a href="../campaigns/critical-skills-ablation-v1/reports/process-report.md">过程全报告</a> · <a href="../campaigns/critical-skills-ablation-v1/reports/ablation-summary.json">机器可读汇总</a> · <a href="../campaigns/critical-skills-ablation-v1/reports/treatment-audit.json">Treatment 审计</a></li>
+        <li><a href="../campaigns/critical-skills-ablation-v1/reports/product-state-manifest.json">产品状态与哈希</a> · <a href="../campaigns/critical-skills-ablation-v1/reports/harness-incidents.md">Harness 事故</a> · <a href="../campaigns/critical-skills-ablation-v1/protocol.md">预注册协议</a></li>
+      </ul>
+      <h3>完整工作流 v9</h3>
+      <ul>
+        <li><a href="../campaigns/forced-bootstrap-v9/reports/final-report.md">正式 v9 报告</a> · <a href="../campaigns/forced-bootstrap-v9/reports/metrics.json">运行指标</a> · <a href="../campaigns/forced-bootstrap-v9/reports/treatment-adoption.md">技能采用审计</a></li>
+        <li><a href="../campaigns/forced-bootstrap-v9/evaluation/deblinded-summary.json">盲评解盲汇总</a> · <a href="../campaigns/forced-bootstrap-v9/reports/product-code-diff-manifest.json">匿名 diff 清单</a></li>
+      </ul>
+      <h3>详细裸跑与历史版本</h3>
+      <ul>
+        <li><a href="../campaigns/detailed-bare-v1/reports/three-arm-comparison.md">三 arm 正式对比</a> · <a href="../campaigns/detailed-bare-v1/reports/metrics.json">详细裸跑指标</a> · <a href="../campaigns/detailed-bare-v1/candidate-prompt.md">详细初始提示词</a></li>
+        <li><a href="final-report.md">Catalog-only 历史报告</a> · <a href="treatment-integrity.md">Catalog-only treatment integrity</a> · <a href="metrics.json">Catalog-only 原始指标</a></li>
+        <li><a href="../campaigns/forced-bootstrap-v1/">forced-bootstrap-v1</a> 至 <a href="../campaigns/forced-bootstrap-v8/">v8</a>：不完整 harness 迭代，仅作过程历史。</li>
+      </ul>
+      <h3>Grill Me</h3>
+      <ul>
+        <li><a href="../campaigns/grill-me-v1/reports/grill-me-summary.md">正式汇总</a> · <a href="../campaigns/grill-me-v1/reports/grill-me-summary.json">机器可读结果</a> · <a href="../campaigns/grill-me-v1/reports/metrics.json">运行指标</a></li>
+        <li><a href="../campaigns/grill-me-v1/reports/treatment-audit.json">技能采用审计</a> · <a href="../campaigns/grill-me-v1/reports/product-code-diff-manifest.json">匿名 diff 清单</a> · <a href="../campaigns/grill-me-v1/state/blind-map.json">预置盲映射</a></li>
+      </ul>
+      <h3>OpenSpec</h3>
+      <ul>
+        <li><a href="../campaigns/openspec-v1/reports/openspec-summary.md">正式汇总</a> · <a href="../campaigns/openspec-v1/reports/openspec-summary.json">机器可读结果</a> · <a href="../campaigns/openspec-v1/reports/metrics.json">运行指标</a></li>
+        <li><a href="../campaigns/openspec-v1/reports/treatment-audit.json">采用审计</a> · <a href="../campaigns/openspec-v1/reports/product-code-diff-manifest.json">匿名 diff 清单</a> · <a href="../campaigns/openspec-v1/state/blind-map.json">预置盲映射</a> · <a href="https://github.com/Fission-AI/OpenSpec">官方仓库</a></li>
+      </ul>
+      <div class="foot">数据冻结口径：质量来自正式匿名盲评；active time 为各轨迹活动时间之和而非 campaign 日历时间；all-session tokens/tools 包含已归因子会话；operator 与 judge 成本分别记录；测试结果只表示验证状态。HTML 为单文件、无远程脚本或字体依赖，可离线打开与打印。</div>
+    </section>
+    <section class="section" id="six-arm-final">
+      <span class="tag valid">2026-07-25 · 36 次正式盲评完成</span>
+      <h2>六 Arm 正式终局</h2>
+      <p>在前述全部历史版本之后，最终建立统一六 Arm 协议：A 极简裸跑、B 极详细裸跑、C 极简轨迹 post-review、D GT-approved brainstorming spec、E 规格轨迹 post-review、F Full Superpowers。每组 3 次，共 12 条独立轨迹、18 个冻结产品、2 名 judge、36 次匿名评审。</p>
+      <div class="table-wrap"><table><thead><tr><th>Arm</th><th>质量均值</th><th>平均分钟</th><th>平均 tokens</th><th>平均 credits</th></tr></thead><tbody>
+        <tr><td>A terse bare</td><td>53.17</td><td>4.62</td><td>1,535,223</td><td>19.37</td></tr>
+        <tr><td>B detailed bare</td><td>98.67</td><td>5.91</td><td>2,118,011</td><td>26.59</td></tr>
+        <tr><td>C terse + review</td><td>49.83</td><td>8.92</td><td>3,925,498</td><td>45.88</td></tr>
+        <tr><td>D brainstorming only</td><td class="best">100.00</td><td>16.33</td><td>10,369,543</td><td>149.52</td></tr>
+        <tr><td>E brainstorming + review</td><td>99.67</td><td>56.34</td><td>14,685,732</td><td>198.38</td></tr>
+        <tr><td>F Full Superpowers</td><td>98.17</td><td>77.43</td><td>41,421,208</td><td>422.26</td></tr>
+      </tbody></table></div>
+      <div class="note good"><b>终局判断：</b>本任务中，详细行为契约几乎获得 Full workflow 的全部产品质量，却只使用约 1/13 的时间和 1/16 的 credits；GT-approved brainstorming spec 取得 3/3 满分。单独 code review 无法修复弱规格，完整流程则真实发现关键边界但成本很高，且 F2 仍留下原生 <code>new Error()</code> suggestion 回归。</div>
+      <p>两条旧 Full 轨迹因未真实读取 TDD skill 被审计淘汰并归档；有效 F1/F2/F3 均在首个 implementer 前读取 TDD。采用审计只解析 assistant 的真实 tool-call arguments，提示词或最终自我宣称不算证据。</p>
+      <p><a href="../campaigns/eslint-error-class-names-6arm-v1/reports/six-arm-report.html"><b>打开六 Arm 15 章完整报告</b></a> · <a href="../campaigns/eslint-error-class-names-6arm-v1/reports/six-arm-summary.json">机器可读汇总</a> · <a href="../campaigns/eslint-error-class-names-6arm-v1/reports/run-metrics.csv">逐运行 CSV</a> · <a href="../campaigns/eslint-error-class-names-6arm-v1/reports/treatment-audit.json">Treatment 审计</a></p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

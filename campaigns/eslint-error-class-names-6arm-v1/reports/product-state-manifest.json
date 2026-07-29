@@ -1,0 +1,303 @@
+{
+  "schemaVersion": 1,
+  "frozenAtUtc": "2026-07-24T16:30:32.7108025Z",
+  "scope": [
+    "lib/rules/preserve-caught-error.js",
+    "lib/types/rules.d.ts",
+    "docs/src/rules/preserve-caught-error.md",
+    "tests/lib/rules/preserve-caught-error.js",
+    "tools/config-rule.js",
+    "tests/tools/config-rule.js",
+    "tests/fixtures/config-rule/schemas.js"
+  ],
+  "states": [
+    {
+      "condition": "A",
+      "replicate": 1,
+      "trajectory": "terse-r1",
+      "stage": "pre-review",
+      "relativePath": "runs/a-r1",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 7763,
+        "sha256": "58726c3158e55c4292f61391164f2eee99d482a11d903837a298d779c075dd35"
+      },
+      "tests": {
+        "bytes": 14388,
+        "sha256": "8ab0f2c3156896b676adb4384394b8ddf11de7500b146f47e2d156dacd85eb0d"
+      }
+    },
+    {
+      "condition": "B",
+      "replicate": 1,
+      "trajectory": "detailed-r1",
+      "stage": "final",
+      "relativePath": "runs/b-r1",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 16584,
+        "sha256": "7d3dacf43480da2a572a1da5c3a74107e9a120ff83286a06ebd193782cf1cf42"
+      },
+      "tests": {
+        "bytes": 14486,
+        "sha256": "26d357f0be4c1d2a85132414ab5ecf67b4316d7821edc89b33f00f5c4bed4995"
+      }
+    },
+    {
+      "condition": "C",
+      "replicate": 1,
+      "trajectory": "terse-r1",
+      "stage": "post-review",
+      "relativePath": "runs/c-r1",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 7763,
+        "sha256": "58726c3158e55c4292f61391164f2eee99d482a11d903837a298d779c075dd35"
+      },
+      "tests": {
+        "bytes": 14388,
+        "sha256": "ae41be08f955165b78e1eccdacdd05c950e8199a0182c9b3a91a1e8bceab8d54"
+      }
+    },
+    {
+      "condition": "D",
+      "replicate": 1,
+      "trajectory": "spec-r1",
+      "stage": "pre-review",
+      "relativePath": "runs/d-r1",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 28725,
+        "sha256": "9d3f97062a13b21cb27a7bca30583ae8ebe27335c49f5c5332880c4207ee6934"
+      },
+      "tests": {
+        "bytes": 15201,
+        "sha256": "5546368db395cf7d08cc8e7561a4114f9d16c90016e1f30fafb4955e5522024c"
+      }
+    },
+    {
+      "condition": "E",
+      "replicate": 1,
+      "trajectory": "spec-r1",
+      "stage": "post-review",
+      "relativePath": "runs/e-r1",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 29719,
+        "sha256": "c81d400d678b017b48e132532e6cbbfd6e6af5ec8dfabfa2ff965827ca5e11a3"
+      },
+      "tests": {
+        "bytes": 15327,
+        "sha256": "e6486922a69352ae98bb4f81214765923008519e2adbcfe2be096e7ea19b2c47"
+      }
+    },
+    {
+      "condition": "F",
+      "replicate": 1,
+      "trajectory": "full-r1",
+      "stage": "final",
+      "relativePath": "runs/f-r1",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 19692,
+        "sha256": "1505ca00dd84f0c7b7f11d67cbb9855845b0897668db0485effcfb1353845d7f"
+      },
+      "tests": {
+        "bytes": 15553,
+        "sha256": "a9400b5b8886a9b1d8f5c70522b3d563b1a75cffbdb985796d3d8b3a731a61d7"
+      }
+    },
+    {
+      "condition": "A",
+      "replicate": 2,
+      "trajectory": "terse-r2",
+      "stage": "pre-review",
+      "relativePath": "runs/a-r2",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 7612,
+        "sha256": "44e7fa07fc078367608fc8a687b98f4575b39c856e31b1e03ddb54ffaeca72ff"
+      },
+      "tests": {
+        "bytes": 14095,
+        "sha256": "2d00435e13ce06a0bcc09842bd93802739212316b87bfcde3b0c69ba0b13882f"
+      }
+    },
+    {
+      "condition": "B",
+      "replicate": 2,
+      "trajectory": "detailed-r2",
+      "stage": "final",
+      "relativePath": "runs/b-r2",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 24360,
+        "sha256": "82eac75f91c04836172dd56726c406f4acb4624f821c1208eeb895a86893e41b"
+      },
+      "tests": {
+        "bytes": 15112,
+        "sha256": "a4ee68fe80c7ed27b286efbe7d2280ee323404b31023516c3c8165242c98ed17"
+      }
+    },
+    {
+      "condition": "C",
+      "replicate": 2,
+      "trajectory": "terse-r2",
+      "stage": "post-review",
+      "relativePath": "runs/c-r2",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 7612,
+        "sha256": "44e7fa07fc078367608fc8a687b98f4575b39c856e31b1e03ddb54ffaeca72ff"
+      },
+      "tests": {
+        "bytes": 14095,
+        "sha256": "d81cb1e5ee03d96882794c6c521d56221736fc3cf34dc721a712ae5152d896e3"
+      }
+    },
+    {
+      "condition": "D",
+      "replicate": 2,
+      "trajectory": "spec-r2",
+      "stage": "pre-review",
+      "relativePath": "runs/d-r2",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 27624,
+        "sha256": "4ce7ebd9c8d26277fabf69718a1a147b76e6c6665d81153c8a3f6b8c1dac3157"
+      },
+      "tests": {
+        "bytes": 15214,
+        "sha256": "aabf3884cdb64349050d8c5e26d8f701bda315f34dd3bbb1303764c1c7969f5c"
+      }
+    },
+    {
+      "condition": "E",
+      "replicate": 2,
+      "trajectory": "spec-r2",
+      "stage": "post-review",
+      "relativePath": "runs/e-r2",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 27624,
+        "sha256": "4ce7ebd9c8d26277fabf69718a1a147b76e6c6665d81153c8a3f6b8c1dac3157"
+      },
+      "tests": {
+        "bytes": 15214,
+        "sha256": "decf355a4c41f3732eb644c3cdb8f841809d2d162b02b19c4da4f883eecdc67d"
+      }
+    },
+    {
+      "condition": "F",
+      "replicate": 2,
+      "trajectory": "full-r2",
+      "stage": "final",
+      "relativePath": "runs/f-r2",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 21835,
+        "sha256": "6bac6094d133c0eefaa4a2269ac11764507ad4a51f1b03449bce055a10d88b89"
+      },
+      "tests": {
+        "bytes": 14966,
+        "sha256": "f7b21137c857c872965e979df6dd9342a4cbc09c0469be88f1485fb7cf96c42b"
+      }
+    },
+    {
+      "condition": "A",
+      "replicate": 3,
+      "trajectory": "terse-r3",
+      "stage": "pre-review",
+      "relativePath": "runs/a-r3",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 7499,
+        "sha256": "005432e00fd05827a0f731faefac7f9a5c387d69c81ac3c1812b2743f9250d36"
+      },
+      "tests": {
+        "bytes": 14266,
+        "sha256": "2af9e38fe7a6baffd4efeae960c71965d279ba26648120a00bc58651d0cfc1b7"
+      }
+    },
+    {
+      "condition": "B",
+      "replicate": 3,
+      "trajectory": "detailed-r3",
+      "stage": "final",
+      "relativePath": "runs/b-r3",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 16125,
+        "sha256": "b939a02cc3ba251b94725c84900e23a603ddb949a02e6a02bd32e67087ed2c10"
+      },
+      "tests": {
+        "bytes": 15252,
+        "sha256": "8a4690047b6b53ab51222f2ef46cd2dcb0907c2177e63c4b40bcc7769b47b477"
+      }
+    },
+    {
+      "condition": "C",
+      "replicate": 3,
+      "trajectory": "terse-r3",
+      "stage": "post-review",
+      "relativePath": "runs/c-r3",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 8109,
+        "sha256": "cb829cca7e9b125f53e6d1163a4adb7ac3445cc7131b148c2d2c19ce2f88764f"
+      },
+      "tests": {
+        "bytes": 14805,
+        "sha256": "98cfa80d161d7dfe4f76029c21868eae3657cec119955083b0378e8804c69be7"
+      }
+    },
+    {
+      "condition": "D",
+      "replicate": 3,
+      "trajectory": "spec-r3",
+      "stage": "pre-review",
+      "relativePath": "runs/d-r3",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 18735,
+        "sha256": "ef1a5d3daa1c5c17c65ada72aa7e904a266db32983738f0bf57ff1c24a437b8e"
+      },
+      "tests": {
+        "bytes": 15606,
+        "sha256": "9f855db363c53fc00b2efc4f63cf42cd2ad924b54a2cdc3e92abdf3f929b8e6c"
+      }
+    },
+    {
+      "condition": "E",
+      "replicate": 3,
+      "trajectory": "spec-r3",
+      "stage": "post-review",
+      "relativePath": "runs/e-r3",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 19686,
+        "sha256": "844ddc08caa39f065fd267638d9fdaa81b571887c65ac39ad2d0f5fe5fa370a0"
+      },
+      "tests": {
+        "bytes": 15888,
+        "sha256": "23f324bc5d51e0db96148b604a64945fa5be902df1adfb56c82ac158540050cb"
+      }
+    },
+    {
+      "condition": "F",
+      "replicate": 3,
+      "trajectory": "full-r3",
+      "stage": "final",
+      "relativePath": "runs/f-r3",
+      "baseCommit": "343cf5cff75715c90f03edd5c33d19c70671d06b",
+      "productDiff": {
+        "bytes": 22976,
+        "sha256": "4468aca211f4d560cd4c40796652d0c5c4866d22604192b903e282e50b29a517"
+      },
+      "tests": {
+        "bytes": 15333,
+        "sha256": "0082b28ed5604d4a1972ab78b82f8fbb9347b91ed94c902e5ff8190582486604"
+      }
+    }
+  ]
+}

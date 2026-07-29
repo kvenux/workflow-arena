@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+  <title id="title">Superpowers Token 计量的三层视角</title>
+  <desc id="desc">分别展示八任务平均已记录候选 token、CLI SDD 运行中显式协作动作所在 ROOT 回合的用量，以及 bat 超时运行父协调器与完整 session tree 的 token 差距。协作动作相关回合用量不是可删除管理税，也不是子 agent 的边际因果成本。</desc>
+  <style>
+    .bg{fill:#fbfaf6}.panel{fill:#fffdf9;stroke:#d8d2c7;stroke-width:1.5}.title{font:700 27px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#18242e}.h{font:700 20px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#24313d}.txt{font:15px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#394653}.small{font:13px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#66727d}.num{font:700 15px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#17212b}.axis{stroke:#cfc9bd;stroke-width:1}.bare{fill:#718096}.matrix{fill:#25816a}.sp{fill:#b8473e}.base{fill:#c8d8e6}.schedule{fill:#e6a23c}.wait{fill:#9b5f14}.parent{fill:#587a98}.tree{fill:#b8473e}.tag{fill:#f5e3df;stroke:#d9a6a0}.tagtext{font:700 13px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#8e352e}
+  </style>
+  <rect class="bg" width="1200" height="900" rx="18"/>
+  <text class="title" x="55" y="48">Superpowers Token：候选总量、协作相关回合与完整子树</text>
+  <text class="small" x="55" y="74">cached input 是 input 的子集，不能重复相加；reasoning output 是 output 的子集。</text>
+
+  <rect class="panel" x="45" y="100" width="1110" height="230" rx="14"/>
+  <text class="h" x="75" y="135">A. 八任务平均 Candidate tokens / run</text>
+  <text class="txt" x="75" y="183">Bare</text><rect class="bare" x="230" y="162" width="80" height="28" rx="5"/><text class="num" x="320" y="182">2.22M</text>
+  <text class="txt" x="75" y="230">MatrixSpec L0</text><rect class="matrix" x="230" y="209" width="309" height="28" rx="5"/><text class="num" x="549" y="229">8.57M</text>
+  <text class="txt" x="75" y="277">Full Superpowers</text><rect class="sp" x="230" y="256" width="844" height="28" rx="5"/><text class="num" x="982" y="276" fill="#fff">23.44M</text>
+  <text class="small" x="230" y="310">相对 Bare 10.6×；相对 L0 2.74×。质量分别为 73.54、90.27、84.08。</text>
+
+  <rect class="panel" x="45" y="350" width="1110" height="250" rx="14"/>
+  <text class="h" x="75" y="385">B. CLI Forced run-01：协作动作所在 ROOT 回合记录 7.893M</text>
+  <text class="small" x="75" y="411">候选完整 session 22.631M；74 个显式动作：8 spawn、9 send、55 wait、2 list。</text>
+  <rect class="base" x="75" y="445" width="950" height="54" rx="8"/>
+  <rect class="schedule" x="694" y="445" width="331" height="54" rx="8"/>
+  <rect class="wait" x="771" y="445" width="254" height="54" rx="8"/>
+  <text class="num" x="95" y="477">其余候选工作 14.738M</text>
+  <text class="num" x="705" y="466">协作动作相关 7.893M</text><text x="786" y="489" style="font:700 13px 'Segoe UI','Microsoft YaHei',sans-serif;fill:white">wait/list 相关 6.067M</text>
+  <rect class="tag" x="75" y="520" width="445" height="48" rx="8"/><text class="tagtext" x="92" y="541">相关回合费用占 candidate 的 23.61%</text><text class="small" x="92" y="559">wait/list 相关占17.81%；cache 命中约99.54%</text>
+  <text class="small" x="545" y="540">该统计不含子 Agent 真正实现、测试、review 的 token；</text><text class="small" x="545" y="560">也不等于可删除“管理税”或 subagent 的边际因果成本。</text>
+
+  <rect class="panel" x="45" y="620" width="1110" height="220" rx="14"/>
+  <text class="h" x="75" y="655">C. bat s-r1：只看父协调器会漏掉完整 session tree</text>
+  <text class="txt" x="75" y="705">父协调器报告</text><rect class="parent" x="230" y="684" width="214" height="30" rx="5"/><text class="num" x="454" y="705">18.99M</text>
+  <text class="txt" x="75" y="754">完整候选 tree</text><rect class="tree" x="230" y="733" width="843" height="30" rx="5"/><text x="983" y="754" style="font:700 15px 'Segoe UI','Microsoft YaHei',sans-serif;fill:white">74.92M</text>
+  <text class="small" x="230" y="794">34 个 session · 651 个工具调用 · 13 次 spawn · 109 次 wait_agent · 3.79 小时后 timeout</text>
+  <text class="small" x="75" y="824">父/树为不同归因视角，不把差值机械当作精确子 Agent 费用；3.95× 差距显示 parent-only 统计覆盖不完整。</text>
+  <text class="small" x="55" y="875">来源：正式八任务经济表、cli-subagent-scheduling-cost.json、bat-sanitize-5arm-v1/reports/metrics.json。</text>
+</svg>

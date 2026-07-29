@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "auditedAtUtc": "2026-07-27T09:41:59.7783669Z",
+  "allAdopted": true,
+  "rows": [
+    {
+      "runId": "d-r1",
+      "arm": "D",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .experiment-skills\\\\brainstorming\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "d-r2",
+      "arm": "D",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .experiment-skills\\\\brainstorming\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "e-r1",
+      "arm": "E",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/brainstorming/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/requesting-code-review/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "e-r2",
+      "arm": "E",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/brainstorming/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/requesting-code-review/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    }
+  ]
+}

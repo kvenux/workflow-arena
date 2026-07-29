@@ -1,0 +1,243 @@
+{
+  "generatedAtUtc": "2026-07-26T16:47:07.5643738Z",
+  "runs": [
+    {
+      "runId": "ax-l0-r1",
+      "arm": "L0",
+      "profile": "light",
+      "fullBaseline": false,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": true,
+      "productDiffSha256": "03352aa39cf8679aa3d738f3e081d6773427199468c6e2d39d7fa8dc1e634ea1"
+    },
+    {
+      "runId": "ax-l0-r2",
+      "arm": "L0",
+      "profile": "light",
+      "fullBaseline": false,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [
+        "focused-tests-failed"
+      ],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": false,
+      "productDiffSha256": "ba37d7e169b0958c6f9e980af22b62a3ae5a12664365c180e375cd172ae467d5"
+    },
+    {
+      "runId": "ax-l0-r3",
+      "arm": "L0",
+      "profile": "light",
+      "fullBaseline": false,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [
+        "entry-skill-read-not-observed",
+        "focused-tests-failed"
+      ],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": false,
+      "productDiffSha256": "58c73502c2fec1a2eac4e2f494ad2e0d59fe8e4410eb3ae656c7778463164e4f"
+    },
+    {
+      "runId": "ax-l1-r1",
+      "arm": "L1",
+      "profile": "light",
+      "fullBaseline": true,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [
+        "focused-tests-failed"
+      ],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": false,
+      "productDiffSha256": "3dc2d0a9af52c41cc99b2a794e3fe1325f716fda39d135bfb6d1c76a58841031"
+    },
+    {
+      "runId": "ax-l1-r2",
+      "arm": "L1",
+      "profile": "light",
+      "fullBaseline": true,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": true,
+      "productDiffSha256": "495c3ac9ef6791a170a199e6eced8f70d27f6f2bede2c502cb3466890f71614f"
+    },
+    {
+      "runId": "ax-l1-r3",
+      "arm": "L1",
+      "profile": "light",
+      "fullBaseline": true,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": true,
+      "productDiffSha256": "38276a9e5e87f9b895c043ae21b20a829b63ca592841d3f490630c0b1def9a6e"
+    },
+    {
+      "runId": "ax-s0-r1",
+      "arm": "S0",
+      "profile": "standard",
+      "fullBaseline": false,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [
+        "focused-tests-failed",
+        "post-review-full-doc-finalization-missing"
+      ],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "validation.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": false,
+      "productDiffSha256": "de4f22f2d4b3b326411c1a7ba0897f723ed500dba3714942cf323ba0709e03e4"
+    },
+    {
+      "runId": "ax-s0-r2",
+      "arm": "S0",
+      "profile": "standard",
+      "fullBaseline": false,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "validation.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": true,
+      "productDiffSha256": "c8239f0f417f6d1a997b04a2d882dc6ad47da876a74d21952b1fe783051820e5"
+    },
+    {
+      "runId": "ax-s0-r3",
+      "arm": "S0",
+      "profile": "standard",
+      "fullBaseline": false,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "validation.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": true,
+      "productDiffSha256": "96f7444575f7472f01a792fb8bf1d50f2466b04d6d702cfa646170cbb848578b"
+    },
+    {
+      "runId": "ax-s1-r1",
+      "arm": "S1",
+      "profile": "standard",
+      "fullBaseline": true,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [
+        "focused-tests-failed"
+      ],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "validation.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": false,
+      "productDiffSha256": "bf9aa8c0f35ee4c70a587f52f22c859fe3de3202ad14217c90953b36b6b92692"
+    },
+    {
+      "runId": "ax-s1-r2",
+      "arm": "S1",
+      "profile": "standard",
+      "fullBaseline": true,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [
+        "focused-tests-failed"
+      ],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "validation.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": false,
+      "productDiffSha256": "7e77646c3d5229cfa7bde5f283ef041fac1ac68a8fa7d82d57645e813abd35d3"
+    },
+    {
+      "runId": "ax-s1-r3",
+      "arm": "S1",
+      "profile": "standard",
+      "fullBaseline": true,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [
+        "focused-tests-failed"
+      ],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "validation.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": false,
+      "productDiffSha256": "4690f8b7c788908f1dceaca1637645244e0e92c5995e20cf46b67b1e0422069d"
+    }
+  ]
+}

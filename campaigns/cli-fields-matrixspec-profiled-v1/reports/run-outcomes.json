@@ -1,0 +1,35 @@
+{
+  "generatedAtUtc": "2026-07-26T18:10:16.6658710Z",
+  "outcomes": [
+    {
+      "runId": "cf-l1-r1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "cf-l1-r2",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "cf-l1-r3",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "cf-s1-r1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "cf-s1-r2",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "cf-s1-r3",
+      "ok": true,
+      "error": null
+    }
+  ]
+}

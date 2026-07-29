@@ -1,0 +1,120 @@
+{
+  "generatedAtUtc": "2026-07-27T10:28:33.1455390Z",
+  "runs": [
+    {
+      "runId": "btn-l0-r1",
+      "arm": "L0",
+      "profile": "light",
+      "fullBaseline": false,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [
+        "focused-tests-failed"
+      ],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": false,
+      "productDiffSha256": "168b77146d8d9b254c069c9b704bcad5d38668210c3a32f216b0e0d013a46c83"
+    },
+    {
+      "runId": "btn-l0-r2",
+      "arm": "L0",
+      "profile": "light",
+      "fullBaseline": false,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": true,
+      "productDiffSha256": "d018c518524695c272e2395fa6d6607b93f0a23f715ca73b503c77e2e7c80373"
+    },
+    {
+      "runId": "btn-l0-r3",
+      "arm": "L0",
+      "profile": "light",
+      "fullBaseline": false,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [
+        "focused-tests-failed"
+      ],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": false,
+      "productDiffSha256": "9220fdacdb81843b96508a68d701776302ed9619b6de12bb7601f546cc0d137a"
+    },
+    {
+      "runId": "btn-s0-r1",
+      "arm": "S0",
+      "profile": "standard",
+      "fullBaseline": false,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "validation.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": true,
+      "productDiffSha256": "8e2b5ee741183fc92901ec6d56c2fa1ac582b810d62c486e5a9d59cf50a7ed8a"
+    },
+    {
+      "runId": "btn-s0-r2",
+      "arm": "S0",
+      "profile": "standard",
+      "fullBaseline": false,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "validation.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": true,
+      "productDiffSha256": "b2e8e33014cfd01df0ef9c8fa4052272f3aa683e969df9303b040369c93d87b6"
+    },
+    {
+      "runId": "btn-s0-r3",
+      "arm": "S0",
+      "profile": "standard",
+      "fullBaseline": false,
+      "passed": true,
+      "findings": [],
+      "workflowCompleted": true,
+      "workflowFindings": [],
+      "stageFiles": [
+        "proposal.md",
+        "delta-spec.md",
+        "tasks.md",
+        "validation.md",
+        "review.md"
+      ],
+      "focusedTestsPassed": true,
+      "productDiffSha256": "3e48a579fb3f42915cc77ef24d6dfefdffa0717006676c40af0d381345465367"
+    }
+  ]
+}

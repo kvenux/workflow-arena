@@ -1,0 +1,220 @@
+{
+  "schema_version": 1,
+  "description": "Evidence-reviewed high-level annotations for the CLI Superpowers representative session.",
+  "annotations": [
+    {
+      "thread_id": "019f91b3-3855-7371-8b6a-21e4839df098",
+      "start_step": 1,
+      "end_step": 28,
+      "kind": "plan",
+      "label": "brainstorming",
+      "status": "neutral",
+      "source": "manual",
+      "evidence": ["steps 1-28: brainstorming, operator questions, spec edits and self-review"]
+    },
+    {
+      "thread_id": "019f91b3-3855-7371-8b6a-21e4839df098",
+      "start_step": 29,
+      "end_step": 40,
+      "kind": "plan",
+      "label": "writing-plans",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 29-40: writing-plans skill, implementation plan creation and checks"]
+    },
+    {
+      "thread_id": "019f91b3-3855-7371-8b6a-21e4839df098",
+      "start_step": 41,
+      "end_step": 68,
+      "kind": "verify",
+      "label": "subagent-driven-development (SDD) · setup",
+      "status": "mixed",
+      "source": "manual",
+      "evidence": ["steps 41-68: execution skills, worktree checks, baseline tests and Windows symlink limitation"]
+    },
+    {
+      "thread_id": "019f91b3-3855-7371-8b6a-21e4839df098",
+      "start_step": 69,
+      "end_step": 90,
+      "kind": "review",
+      "label": "SDD · task 1",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 69-90: task1 implementation spawn/return followed by independent review spawn/return"]
+    },
+    {
+      "thread_id": "019f91b3-3855-7371-8b6a-21e4839df098",
+      "start_step": 91,
+      "end_step": 111,
+      "kind": "review",
+      "label": "SDD · task 2",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 91-111: task2 implementation and independent review lifecycle"]
+    },
+    {
+      "thread_id": "019f91b3-3855-7371-8b6a-21e4839df098",
+      "start_step": 112,
+      "end_step": 154,
+      "kind": "implement",
+      "label": "SDD · task 3",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 112-154: task3 implementation lifecycle ending in reviewed completion"]
+    },
+    {
+      "thread_id": "019f91b3-3855-7371-8b6a-21e4839df098",
+      "start_step": 155,
+      "end_step": 167,
+      "kind": "verify",
+      "label": "SDD · task 4",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 155-167: task4 verification spawn, monitoring and return"]
+    },
+    {
+      "thread_id": "019f91b3-3855-7371-8b6a-21e4839df098",
+      "start_step": 168,
+      "end_step": 187,
+      "kind": "conclude",
+      "label": "requesting-code-review",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 168-187: whole-feature review, final fix, returned evidence and IMPLEMENTATION_COMPLETE"]
+    },
+
+    {
+      "thread_id": "019f91c4-6b7a-7700-ac6a-37d62bbf7cf1",
+      "start_step": 1,
+      "end_step": 14,
+      "kind": "implement",
+      "label": "探索实现",
+      "status": "mixed",
+      "source": "manual",
+      "evidence": ["steps 1-14: locate query, add failing test, implement and pass focused test"]
+    },
+    {
+      "thread_id": "019f91c4-6b7a-7700-ac6a-37d62bbf7cf1",
+      "start_step": 15,
+      "end_step": 25,
+      "kind": "verify",
+      "label": "验证",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 15-25: format, package tests, commit and report evidence"]
+    },
+
+    {
+      "thread_id": "019f91c8-8c7f-7a30-8feb-dcfdc4187400",
+      "start_step": 1,
+      "end_step": 3,
+      "kind": "review",
+      "label": "基础审查",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 1-3"]
+    },
+    {
+      "thread_id": "019f91c9-c13d-7122-8a21-579873266995",
+      "start_step": 1,
+      "end_step": 20,
+      "kind": "implement",
+      "label": "核心实现",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 1-20"]
+    },
+    {
+      "thread_id": "019f91cc-b249-70f1-937c-a5739d8198c0",
+      "start_step": 1,
+      "end_step": 6,
+      "kind": "review",
+      "label": "核心审查",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 1-6"]
+    },
+
+    {
+      "thread_id": "019f91cd-f6ff-7323-a1c3-72a46c4fd5c3",
+      "start_step": 1,
+      "end_step": 14,
+      "kind": "explore",
+      "label": "定位集成点",
+      "status": "neutral",
+      "source": "manual",
+      "evidence": ["steps 1-14"]
+    },
+    {
+      "thread_id": "019f91cd-f6ff-7323-a1c3-72a46c4fd5c3",
+      "start_step": 15,
+      "end_step": 36,
+      "kind": "implement",
+      "label": "集成迭代",
+      "status": "mixed",
+      "source": "manual",
+      "evidence": ["steps 15-36: repeated patch/test cycles, field resolution and error paths"]
+    },
+    {
+      "thread_id": "019f91cd-f6ff-7323-a1c3-72a46c4fd5c3",
+      "start_step": 37,
+      "end_step": 49,
+      "kind": "review",
+      "label": "审查门禁",
+      "status": "mixed",
+      "source": "manual",
+      "evidence": ["steps 37-49: self-review, delegated review, package/full tests and lint"]
+    },
+    {
+      "thread_id": "019f91cd-f6ff-7323-a1c3-72a46c4fd5c3",
+      "start_step": 50,
+      "end_step": 63,
+      "kind": "conclude",
+      "label": "修复提交",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 50-63: coordinate reviewer, rerun focused checks, fix, commit and report"]
+    },
+
+    {
+      "thread_id": "019f91d5-c13e-7801-91d4-f3798ba0f8e8",
+      "start_step": 1,
+      "end_step": 11,
+      "kind": "review",
+      "label": "集成审查",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 1-11"]
+    },
+    {
+      "thread_id": "019f91d9-e243-7851-9fdb-e4a89e51a2d5",
+      "start_step": 1,
+      "end_step": 20,
+      "kind": "verify",
+      "label": "测试与门禁",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 1-20"]
+    },
+    {
+      "thread_id": "019f91dd-5588-7e12-9491-f36f87fb3d7d",
+      "start_step": 1,
+      "end_step": 17,
+      "kind": "review",
+      "label": "全量审查",
+      "status": "fail",
+      "source": "manual",
+      "evidence": ["steps 1-17: deterministic ordering defect reported"]
+    },
+    {
+      "thread_id": "019f91df-afd8-74e1-ab41-f00f32ad47ae",
+      "start_step": 1,
+      "end_step": 12,
+      "kind": "implement",
+      "label": "问题修复",
+      "status": "pass",
+      "source": "manual",
+      "evidence": ["steps 1-12"]
+    }
+  ]
+}

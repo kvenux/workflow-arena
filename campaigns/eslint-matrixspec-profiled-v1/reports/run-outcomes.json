@@ -1,0 +1,35 @@
+{
+  "generatedAtUtc": "2026-07-26T18:05:29.6386810Z",
+  "outcomes": [
+    {
+      "runId": "es-l1-r1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "es-l1-r2",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "",
+      "ok": false,
+      "error": "MatrixSpec done failed after finalization repair: {\"ok\":false,\"code\":\"DELTA_COVERAGE_MISSING\",\"message\":\"全量规格尚未覆盖所有 delta requirement 标识。\",\"delta\":\"matspec/changes/AR20260724-eslint-preserve-caught-error/delta-spec.md\",\"full\":\"matspec/specs/spec.md\",\"missing\":[\"REQ-PCE-001\",\"REQ-PCE-002\",\"REQ-PCE-003\",\"REQ-PCE-004\"],\"change\":\"AR20260724-eslint-preserve-caught-error\"}"
+    },
+    {
+      "runId": "",
+      "ok": false,
+      "error": "MatrixSpec done failed after finalization repair: {\"ok\":false,\"code\":\"DELTA_COVERAGE_MISSING\",\"message\":\"全量规格尚未覆盖所有 delta requirement 标识。\",\"delta\":\"matspec/changes/AR20260724-eslint-preserve-caught-error/delta-spec.md\",\"full\":\"matspec/specs/spec.md\",\"missing\":[\"REQ-001\",\"REQ-002\",\"REQ-003\",\"REQ-004\",\"REQ-005\",\"REQ-006\",\"REQ-007\"],\"change\":\"AR20260724-eslint-preserve-caught-error\"}"
+    },
+    {
+      "runId": "",
+      "ok": false,
+      "error": "candidate-main did not finish with an accepted MatrixSpec stage sentinel."
+    },
+    {
+      "runId": "es-s1-r3",
+      "ok": true,
+      "error": null
+    }
+  ]
+}

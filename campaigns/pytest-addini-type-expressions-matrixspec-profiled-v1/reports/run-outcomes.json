@@ -1,0 +1,35 @@
+{
+  "generatedAtUtc": "2026-07-26T18:16:40.6136430Z",
+  "outcomes": [
+    {
+      "runId": "pa-l1-r1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "pa-l1-r2",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "",
+      "ok": false,
+      "error": "MatrixSpec validation remained revise after 3 attempts."
+    },
+    {
+      "runId": "pa-l1-r3",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "",
+      "ok": false,
+      "error": "Unsupported validation repair target: proposal, delta-spec, tasks"
+    },
+    {
+      "runId": "pa-s1-r2",
+      "ok": true,
+      "error": null
+    }
+  ]
+}

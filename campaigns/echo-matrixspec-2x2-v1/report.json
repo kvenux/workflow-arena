@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "campaign": "echo-matrixspec-2x2-v1",
+  "generatedAt": "2026-07-26",
+  "exploratory": true,
+  "replicatesPerCell": 1,
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "task": "Echo MustUnixTime documentation correction",
+  "operatorUsageIncluded": false,
+  "arms": {
+    "lightFullBaseline": {
+      "run": "../echo-light-superpowers-v1/runs/matrixspec-light-r1l",
+      "profile": "light",
+      "baseline": "full",
+      "oracleExact": true,
+      "goTestAll": "passed",
+      "codexCalls": 8,
+      "inputTokens": 1264504,
+      "cachedInputTokens": 1077760,
+      "nonCachedInputTokens": 186744,
+      "outputTokens": 24600,
+      "inputPlusOutputTokens": 1289104,
+      "toolCalls": 56,
+      "agentMetricSeconds": 714.936,
+      "endToEndSeconds": 742.9,
+      "operatorTokens": 0,
+      "usdCost": null
+    },
+    "lightNoBaseline": {
+      "run": "../echo-light-baseline-ablation-v1/runs/matrixspec-light-no-baseline-r3",
+      "profile": "light",
+      "baseline": "none",
+      "oracleExact": true,
+      "goTestAll": "passed",
+      "codexCalls": 6,
+      "inputTokens": 1204284,
+      "cachedInputTokens": 1066752,
+      "nonCachedInputTokens": 137532,
+      "outputTokens": 23439,
+      "inputPlusOutputTokens": 1227723,
+      "toolCalls": 52,
+      "agentMetricSeconds": 603.472,
+      "endToEndSeconds": 630.8,
+      "operatorTokens": 0,
+      "usdCost": null
+    },
+    "standardFullBaseline": {
+      "run": "runs/matrixspec-standard-with-baseline-r3",
+      "profile": "standard",
+      "baseline": "full",
+      "oracleExact": true,
+      "goTestAll": "passed",
+      "codexCalls": 9,
+      "inputTokens": 1460138,
+      "cachedInputTokens": 1244672,
+      "nonCachedInputTokens": 215466,
+      "outputTokens": 27471,
+      "inputPlusOutputTokens": 1487609,
+      "toolCalls": 50,
+      "agentMetricSeconds": 765.825,
+      "endToEndSeconds": 817.604,
+      "endToEndProvenance": "reconstructed from first and final frozen evidence timestamps",
+      "operatorTokens": 0,
+      "usdCost": null
+    },
+    "standardNoBaseline": {
+      "run": "runs/matrixspec-standard-no-baseline-r4",
+      "profile": "standard",
+      "baseline": "none",
+      "oracleExact": true,
+      "goTestAll": "passed",
+      "codexCalls": 7,
+      "inputTokens": 1252395,
+      "cachedInputTokens": 1062144,
+      "nonCachedInputTokens": 190251,
+      "outputTokens": 25457,
+      "inputPlusOutputTokens": 1277852,
+      "toolCalls": 56,
+      "agentMetricSeconds": 630.829,
+      "endToEndSeconds": 661.3,
+      "operatorTokens": 0,
+      "usdCost": null
+    }
+  },
+  "effects": {
+    "noBaselineMinusFullLight": {"totalTokens": -61381, "totalTokensPercent": -4.8, "toolCalls": -4, "toolCallsPercent": -7.1, "agentSeconds": -111.464, "agentSecondsPercent": -15.6, "e2eSeconds": -112.1, "e2eSecondsPercent": -15.1},
+    "noBaselineMinusFullStandard": {"totalTokens": -209757, "totalTokensPercent": -14.1, "toolCalls": 6, "toolCallsPercent": 12.0, "agentSeconds": -134.996, "agentSecondsPercent": -17.6, "e2eSeconds": -156.304, "e2eSecondsPercent": -19.1},
+    "standardMinusLightFull": {"totalTokens": 198505, "totalTokensPercent": 15.4, "toolCalls": -6, "toolCallsPercent": -10.7, "agentSeconds": 50.889, "agentSecondsPercent": 7.1, "e2eSeconds": 74.704, "e2eSecondsPercent": 10.1},
+    "standardMinusLightNone": {"totalTokens": 50129, "totalTokensPercent": 4.1, "toolCalls": 4, "toolCallsPercent": 7.7, "agentSeconds": 27.357, "agentSecondsPercent": 4.5, "e2eSeconds": 30.5, "e2eSecondsPercent": 4.8}
+  },
+  "standardValidation": {
+    "fullBaseline": {"inputTokens": 381830, "cachedInputTokens": 336128, "outputTokens": 5359, "toolCalls": 9, "durationMs": 148039, "verdict": "allow", "productRepairTriggered": false},
+    "noBaseline": {"inputTokens": 184067, "cachedInputTokens": 159232, "outputTokens": 4846, "toolCalls": 7, "durationMs": 106512, "verdict": "allow", "productRepairTriggered": false}
+  },
+  "finalDocumentBreadth": {
+    "lightFullBaseline": {"specLines": 233, "designLines": 266},
+    "lightNoBaseline": {"specLines": 54, "designLines": 55},
+    "standardFullBaseline": {"specLines": 199, "designLines": 207},
+    "standardNoBaseline": {"specLines": 33, "designLines": 34}
+  },
+  "excludedInvalidOverhead": {
+    "r1HiddenProcessPsmuxFailure": {"modelTokens": 0},
+    "r2SharedPsmuxBufferTimeout": {"modelTokens": 0},
+    "standardNoBaselineR3TreatmentControlFailure": {"modelCalls": 4, "inputTokens": 548495, "cachedInputTokens": 443648, "outputTokens": 14528, "toolCalls": 22, "agentSeconds": 330.887}
+  },
+  "cost": {
+    "usdAvailable": false,
+    "withinProfileConclusion": "No-baseline uses fewer tokens in every billed token category than full-baseline for both Light and Standard, so it is cheaper within each profile under any non-negative token price schedule.",
+    "crossProfileCaveat": "Light no-baseline has 4608 more cached-input tokens but 52719 fewer non-cached-input and 2018 fewer output tokens than Standard no-baseline; exact USD difference requires model rates."
+  },
+  "executionTiming": {
+    "standardFormalPairSimultaneousStart": false,
+    "standardFormalPairPartiallyOverlapped": true,
+    "note": "Full-baseline r3 started with an invalid no-baseline r3. Formal no-baseline r4 was launched after the validation treatment-control correction and overlapped only the later portion of r3."
+  },
+  "verdict": "All four cells tied on observable product correctness. Light no-baseline had the lowest total tokens, calls, agent time, and E2E time. Standard validation produced no repair or product change on this small task. Full baseline mainly bought broader project documents and increased context cost, especially in Standard validation."
+}

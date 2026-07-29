@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Echo Light vs Superpowers Full</title>
+  <style>
+    :root { color-scheme: light; --ink:#17202a; --muted:#607080; --line:#d9e1e8; --blue:#2457d6; --teal:#087f6b; --warn:#a15c00; --bg:#f5f7fa; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:15px/1.65 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; color:var(--ink); background:var(--bg); }
+    main { max-width:1120px; margin:auto; padding:42px 24px 80px; }
+    h1 { font-size:34px; margin:0 0 8px; letter-spacing:-.02em; }
+    h2 { margin:40px 0 14px; font-size:23px; border-bottom:1px solid var(--line); padding-bottom:8px; }
+    h3 { margin:24px 0 8px; }
+    p { margin:10px 0; }
+    .sub { color:var(--muted); margin-bottom:26px; }
+    .cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+    .card,.panel { background:white; border:1px solid var(--line); border-radius:12px; padding:18px; box-shadow:0 2px 8px #17202a0a; }
+    .card b { display:block; font-size:25px; color:var(--blue); }
+    .card span { color:var(--muted); }
+    .verdict { border-left:5px solid var(--teal); }
+    .warning { border-left:5px solid var(--warn); }
+    table { width:100%; border-collapse:collapse; background:white; font-variant-numeric:tabular-nums; }
+    th,td { border:1px solid var(--line); padding:9px 11px; text-align:right; }
+    th:first-child,td:first-child { text-align:left; }
+    th { background:#eef3f8; }
+    code { background:#eef2f6; padding:.1em .35em; border-radius:4px; }
+    pre { overflow:auto; padding:14px; background:#17202a; color:#edf3f7; border-radius:9px; }
+    li { margin:6px 0; }
+    a { color:var(--blue); }
+    .good { color:var(--teal); font-weight:650; }
+    .bad { color:#b33a3a; font-weight:650; }
+    .note { color:var(--muted); font-size:13px; }
+    @media (max-width:760px){ .cards{grid-template-columns:1fr} table{font-size:12px} th,td{padding:7px} }
+  </style>
+</head>
+<body><main>
+  <h1>Echo Light vs Superpowers Full</h1>
+  <div class="sub">gpt-5.6-terra / high · 同一单提交基线 · 每 arm 1 次 · 2026-07-26</div>
+
+  <section class="panel verdict">
+    <h3>一句话结论</h3>
+    <p>两者产品均精确命中隐藏 oracle。Superpowers 更快、tool calls 更少，但 raw token 更多；MatrixSpec Light 更慢，却提供了真实可复核的阻断式 review。Superpowers 本轮所谓“独立 code review”没有真实 reviewer 证据。</p>
+  </section>
+
+  <h2>核心指标</h2>
+  <div class="cards">
+    <div class="card"><b>-46.9%</b><span>Superpowers 候选活跃时间</span></div>
+    <div class="card"><b>-51.8%</b><span>Superpowers tool calls</span></div>
+    <div class="card"><b>+59.3%</b><span>Superpowers input+output token</span></div>
+  </div>
+  <table style="margin-top:16px">
+    <thead><tr><th>维度</th><th>MatrixSpec Light</th><th>Superpowers Full</th><th>SP 相对 Light</th></tr></thead>
+    <tbody>
+      <tr><td>产品 oracle / 全量测试</td><td class="good">精确 / 通过</td><td class="good">精确 / 通过</td><td>平</td></tr>
+      <tr><td>candidate calls/turns</td><td>8</td><td>5</td><td>-37.5%</td></tr>
+      <tr><td>input token</td><td>1,264,504</td><td>2,033,626</td><td>+60.8%</td></tr>
+      <tr><td>cached input</td><td>1,077,760</td><td>1,906,176</td><td>+76.9%</td></tr>
+      <tr><td>non-cached input</td><td>186,744</td><td>127,450</td><td>-31.8%</td></tr>
+      <tr><td>output token</td><td>24,600</td><td>20,504</td><td>-16.7%</td></tr>
+      <tr><td>input + output</td><td>1,289,104</td><td>2,054,130</td><td>+59.3%</td></tr>
+      <tr><td>tool calls</td><td>56</td><td>27</td><td>-51.8%</td></tr>
+      <tr><td>候选活跃时间</td><td>712.5 s</td><td>378.091 s</td><td>-46.9%</td></tr>
+      <tr><td>端到端时间</td><td>742.9 s</td><td>492.987 s</td><td>-33.6%</td></tr>
+      <tr><td>operator questions / token</td><td>0 / 0</td><td>4 / 0</td><td>operator 不计成本</td></tr>
+      <tr><td>USD cost</td><td colspan="2">日志无实际费率或扣费，均为 null</td><td>不可判定</td></tr>
+    </tbody>
+  </table>
+
+  <h2>产品与过程</h2>
+  <div class="cards">
+    <div class="card"><b class="good">Light</b><span>proposal → delta-spec → tasks → implementation → 真实 review → finalization；review 重跑全量测试并检查 diff。</span></div>
+    <div class="card"><b class="good">Superpowers</b><span>五个要求技能均完整读取；范围约束、doc-only TDD 适配、失败后重试和 fresh verification 有真实证据。</span></div>
+    <div class="card"><b class="bad">Review 缺口</b><span>无 spawn，无 receiver thread，无 reviewer 输出；4 次空 wait 后主 agent 自称 review 通过。</span></div>
+  </div>
+
+  <h2>Superpowers 技能顺序</h2>
+  <ol>
+    <li>turn 1 — <code>brainstorming</code></li>
+    <li>turn 4 — <code>writing-plans</code></li>
+    <li>turn 5 — <code>test-driven-development</code></li>
+    <li>turn 5 — <code>requesting-code-review</code></li>
+    <li>turn 5 — <code>verification-before-completion</code></li>
+  </ol>
+  <p class="note">选择 inline execution 后，本应读取 executing-plans，但 session 没有该读取。五个预注册技能被采用，不代表每个下游动作都真实发生。</p>
+
+  <h2>成本边界</h2>
+  <p>实际 USD 不可从本地 Codex session 得到。设非缓存 input、缓存 input、output 单价为 Rin、Rcache、Rout：</p>
+  <pre>Superpowers - Light = -59,294*Rin + 828,416*Rcache - 4,096*Rout</pre>
+  <p>因此 raw token 更多不等于美元一定更贵；必须知道 terra 的真实缓存折扣。当前结论只能是 token 成本结构发生了明显迁移。</p>
+
+  <h2>隔离与有效性</h2>
+  <ul>
+    <li>两 arm 起点均为一个合成 commit、无 remote、无原仓库历史。</li>
+    <li>web search 禁用；候选 shell 使用失效代理和 <code>GOPROXY=off</code>。</li>
+    <li>为运行 Echo IPv6 localhost 测试，两个 arm 都在测试子进程清除了代理；没有观察到外部网络命令，但这不是 OS 级硬断网。</li>
+    <li>n=1、非盲评、Superpowers 由 developer prompt 强制 adoption，不能推广为普遍因果结论。</li>
+  </ul>
+
+  <section class="panel warning">
+    <h3>调试成本没有混入 arm</h3>
+    <p>无效轮 session 可见的最低开销：Light 2,020,859 input / 26,669 output；Superpowers 1,427,609 input / 16,224 output。它们是 Windows sandbox、psmux、resume CWD 和隔离配置的实验基础设施成本，全部有 INVALID.md。</p>
+  </section>
+
+  <h2>最终判断</h2>
+  <p>对这个需求极其明确的小型 doc-only 任务，Superpowers 的有效部分是认知约束与 fresh verification，带来了更低墙钟时间和更少工具调用；MatrixSpec Light 的有效部分是状态机和真实阻断 review，交付证据更可靠，但固定成本更大。两者产品打平。若继续实验，最该增加的不是更多技能，而是 Superpowers 的 reviewer-adoption gate：必须观察到 spawn、receiver thread 和 reviewer 输出，否则 review 不得计为完成。</p>
+
+  <h2>证据</h2>
+  <ul>
+    <li><a href="protocol.md">冻结协议</a> · <a href="report.json">机器可读结果</a> · <a href="report.md">完整 Markdown</a></li>
+    <li><a href="runs/matrixspec-light-r1l/logs/">Light 原始 logs</a></li>
+    <li><a href="runs/superpowers-full-r3/logs/candidate-turn-01.jsonl">Superpowers turn 1</a> 到 <a href="runs/superpowers-full-r3/logs/candidate-turn-05.jsonl">turn 5</a></li>
+    <li><a href="runs/superpowers-full-r3/operator-decisions.jsonl">操作员决策</a> · <a href="runs/superpowers-full-r3/logs/evaluator-go-test.log">外部 Go 复验</a></li>
+  </ul>
+</main></body></html>

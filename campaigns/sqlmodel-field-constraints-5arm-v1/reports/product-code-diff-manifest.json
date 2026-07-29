@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "frozenAtUtc": "2026-07-26T10:09:58.1083377Z",
+  "runs": [
+    {
+      "runId": "b-r1",
+      "path": "runs/b-r1/product-code.diff",
+      "bytes": 9112,
+      "sha256": "9dd754b67e395558c27a8c4b01167bc5ed9d316328c01c90731ce89a6de3155d"
+    },
+    {
+      "runId": "b-r2",
+      "path": "runs/b-r2/product-code.diff",
+      "bytes": 7857,
+      "sha256": "ebb56a2bdcb4ba9de249040db4229684fb17ea8a1619a87e6c1e6ef55e33685c"
+    },
+    {
+      "runId": "b-r3",
+      "path": "runs/b-r3/product-code.diff",
+      "bytes": 8939,
+      "sha256": "2eb3eb498162cb51c94d4fd01f572a35a9da10ed39555553fb12686e9747f3a3"
+    },
+    {
+      "runId": "s-r1",
+      "path": "runs/s-r1/product-code.diff",
+      "bytes": 7236,
+      "sha256": "1120078d468125a99b5c46c9a8405936fac92bf4aef41b6f4bc7f2cc97e00699"
+    },
+    {
+      "runId": "s-r2",
+      "path": "runs/s-r2/product-code.diff",
+      "bytes": 9279,
+      "sha256": "1f6dd2ba41816d890cb01e60f9525c7c5b566c8537ec7bfa1a6aac9750c3989a"
+    },
+    {
+      "runId": "s-r3",
+      "path": "runs/s-r3/product-code.diff",
+      "bytes": 6800,
+      "sha256": "aa07e1af1a7c71d2b6fba15d073c6780715aa3d43ef5001d4bd5e3fd00fcde36"
+    },
+    {
+      "runId": "o-r1",
+      "path": "runs/o-r1/product-code.diff",
+      "bytes": 8275,
+      "sha256": "aba30b624d15050f2ea783f0f56fbb9c75a1a1473ef61199ef38d90caa0d0b82"
+    },
+    {
+      "runId": "o-r2",
+      "path": "runs/o-r2/product-code.diff",
+      "bytes": 6069,
+      "sha256": "8bd9879020d404e841f1a678d03b296a3f808ac28a8f3724ae28755ccde03c42"
+    },
+    {
+      "runId": "o-r3",
+      "path": "runs/o-r3/product-code.diff",
+      "bytes": 5408,
+      "sha256": "467120ee2456abee8816fb00fcbf3ac5e2b30d827af3c7f85a64b07e8ed1d386"
+    },
+    {
+      "runId": "g-r1",
+      "path": "runs/g-r1/product-code.diff",
+      "bytes": 7909,
+      "sha256": "f1123a27e42f7dab68704c026496eb4424c8c63db8d0204bcd65a7c2a64b83d4"
+    },
+    {
+      "runId": "g-r2",
+      "path": "runs/g-r2/product-code.diff",
+      "bytes": 7477,
+      "sha256": "2c6d6fdb3e8970b8075b96b72d3d69e2f5a15bc8a9530e7771e24920349c0895"
+    },
+    {
+      "runId": "g-r3",
+      "path": "runs/g-r3/product-code.diff",
+      "bytes": 4262,
+      "sha256": "4921debbea1a5c17171dc5ae58d8f1064fd3273d919000890a7cc941472ee80f"
+    },
+    {
+      "runId": "p-r1",
+      "path": "runs/p-r1/product-code.diff",
+      "bytes": 8017,
+      "sha256": "93277e696e8d334a5eb54bf70c82dbb7ca5c1a8bc218d01cae472ecd903effe3"
+    },
+    {
+      "runId": "p-r2",
+      "path": "runs/p-r2/product-code.diff",
+      "bytes": 6759,
+      "sha256": "c361b11d0b7f453710cc9f3c66d05e57aa2d0d731f873de7b2991634a405a1fe"
+    },
+    {
+      "runId": "p-r3",
+      "path": "runs/p-r3/product-code.diff",
+      "bytes": 7740,
+      "sha256": "3c8c4d87a5da88a5f1a6c2e3b1351462df9078c68ea0504ee0cd9a5401de4a94"
+    }
+  ]
+}

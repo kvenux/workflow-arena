@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "frozenAtUtc": "2026-07-24T18:12:08.8918276Z",
+  "runs": [
+    {
+      "runId": "b-r1",
+      "path": "runs/b-r1/product-code.diff",
+      "bytes": 8219,
+      "sha256": "7ec6b96917f3df32174ed26774c6595b054fc9fa007fa1fdf94cbbd36dc33def"
+    },
+    {
+      "runId": "b-r2",
+      "path": "runs/b-r2/product-code.diff",
+      "bytes": 6905,
+      "sha256": "e3ecd79f3f4a7cbad910c0c84fc7061475eb0dc0f3f14c523cc19b622890dff9"
+    },
+    {
+      "runId": "b-r3",
+      "path": "runs/b-r3/product-code.diff",
+      "bytes": 6815,
+      "sha256": "d84085a421619516869383daaf16fd190220908251e276eb6c47dcf822a10d89"
+    },
+    {
+      "runId": "s-r1",
+      "path": "runs/s-r1/product-code.diff",
+      "bytes": 7109,
+      "sha256": "97550afdd7e0ae5f128586f8fe2beb0c15a0b8252bbb45068c7281bacc0416bf"
+    },
+    {
+      "runId": "s-r2",
+      "path": "runs/s-r2/product-code.diff",
+      "bytes": 13038,
+      "sha256": "c1bdf941245a48bded91f1ac7912b575d8bc4a862e8efd51f8adef0cf932ee2b"
+    },
+    {
+      "runId": "s-r3",
+      "path": "runs/s-r3/product-code.diff",
+      "bytes": 9357,
+      "sha256": "9b4c7df1a941ef2decc7ea5be34c0374cc7e0fb3bb369445d8b48c23d5d59251"
+    },
+    {
+      "runId": "o-r1",
+      "path": "runs/o-r1/product-code.diff",
+      "bytes": 5997,
+      "sha256": "3f620a80379e084cc9e15d9bd76261c3d86eaeecd4a801519975b0cfd4e773a0"
+    },
+    {
+      "runId": "o-r2",
+      "path": "runs/o-r2/product-code.diff",
+      "bytes": 5932,
+      "sha256": "47ca09323f846f12400b32e087a5fa92f96b9fd23670238032193389f0a2a0de"
+    },
+    {
+      "runId": "o-r3",
+      "path": "runs/o-r3/product-code.diff",
+      "bytes": 5067,
+      "sha256": "71a3b77cabbf9e1f1dc54f919fb8e7390b43b06a3a8e0a5cc4e2592550e8646c"
+    },
+    {
+      "runId": "g-r1",
+      "path": "runs/g-r1/product-code.diff",
+      "bytes": 7763,
+      "sha256": "117e87445bae80a6fa2ab8c22ab185201da897e49c485117054ec540d003a7f3"
+    },
+    {
+      "runId": "g-r2",
+      "path": "runs/g-r2/product-code.diff",
+      "bytes": 6980,
+      "sha256": "47e71e93065113f10d36ca3ed6b7bf3ce86cec1dfc6fa2d6d532ddfd9bef92aa"
+    },
+    {
+      "runId": "g-r3",
+      "path": "runs/g-r3/product-code.diff",
+      "bytes": 7333,
+      "sha256": "9758a047398102e85902c76cd329cd0ddb6091e3e3d266c4ddd16125d2c251ba"
+    },
+    {
+      "runId": "p-r1",
+      "path": "runs/p-r1/product-code.diff",
+      "bytes": 8426,
+      "sha256": "1ae88caa8aa163503d6a421a4d92b685c0f76567b704b6397376c6e468f0127a"
+    },
+    {
+      "runId": "p-r2",
+      "path": "runs/p-r2/product-code.diff",
+      "bytes": 5571,
+      "sha256": "779c42fc19d1e38e05a4e57b2faff9fe57007a4bbb2561996b42e3ee053a6e33"
+    },
+    {
+      "runId": "p-r3",
+      "path": "runs/p-r3/product-code.diff",
+      "bytes": 5184,
+      "sha256": "e06594a8ad86500b7b9e3650565a9d6a56075c24e2e20581dac6232df6839d1d"
+    },
+    {
+      "runId": "m0-r1",
+      "path": "runs/m0-r1/product-code.diff",
+      "bytes": 8314,
+      "sha256": "1c6deb683e27ccfe4793547b7ba2bc6aa9716f09921f1b9a215c722a8f7ddce4"
+    },
+    {
+      "runId": "m0-r2",
+      "path": "runs/m0-r2/product-code.diff",
+      "bytes": 5444,
+      "sha256": "9ddd95e321fea9a8f77e34350012a5baf8c9100ce5bc2a66a4117359e5105f1f"
+    },
+    {
+      "runId": "m0-r3",
+      "path": "runs/m0-r3/product-code.diff",
+      "bytes": 5128,
+      "sha256": "1eaccfec15b8dec72fc09c9fb563cb9b7a8d4384891eed11076ca74dca9c180f"
+    },
+    {
+      "runId": "m1-r1",
+      "path": "runs/m1-r1/product-code.diff",
+      "bytes": 8261,
+      "sha256": "4e09c502079f42d0141451d75673deeb20f7a1a05577c2a235efb496e2d23202"
+    },
+    {
+      "runId": "m1-r2",
+      "path": "runs/m1-r2/product-code.diff",
+      "bytes": 5774,
+      "sha256": "289e3987b69bc54b4c86e4b3c5254cb0efb9f76d25223d14307ea05d5fc53cb8"
+    },
+    {
+      "runId": "m1-r3",
+      "path": "runs/m1-r3/product-code.diff",
+      "bytes": 9033,
+      "sha256": "1443eb71ac5ebdd564a39c7f2fdf17b746584f55c953a71fb0c25b835ee89700"
+    }
+  ]
+}

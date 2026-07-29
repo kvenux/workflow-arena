@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "name": "eslint-error-class-names-superpowers-6arm-v1",
+  "design": "six-arm-three-replicate-with-paired-review-snapshots",
+  "sourceRepo": "eslint/eslint",
+  "sourceCheckout": "../../candidates/eslint",
+  "baselineCheckout": "fixtures/eslint-baseline",
+  "baselineCommit": "c30d80801ca561bdf65c6c3eba4ee57dced278cf",
+  "oracleCommit": "cf2a9bf2d982642f760370c15f1196f4658f4e27",
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "subagentModel": "gpt-5.6-terra",
+  "subagentReasoningEffort": "high",
+  "operatorModel": "gpt-5.6-terra",
+  "operatorReasoningEffort": "high",
+  "replicatesPerCondition": 3,
+  "conditions": [
+    {"id":"A","label":"terse-bare","stage":"pre_review","input":"terse"},
+    {"id":"B","label":"detailed-bare","stage":"final","input":"detailed"},
+    {"id":"C","label":"terse-review","stage":"post_review","input":"terse"},
+    {"id":"D","label":"brainstorm-only","stage":"pre_review","input":"spec"},
+    {"id":"E","label":"brainstorm-review","stage":"post_review","input":"spec"},
+    {"id":"F","label":"full-superpowers","stage":"final","input":"terse"}
+  ],
+  "runIds": ["a-r1","b-r1","c-r1","d-r1","e-r1","f-r1","a-r2","b-r2","c-r2","d-r2","e-r2","f-r2","a-r3","b-r3","c-r3","d-r3","e-r3","f-r3"],
+  "snapshotPairs": [
+    {"pairId":"terse-r1","replicate":1,"input":"terse","preRun":"a-r1","postRun":"c-r1","preCondition":"A","postCondition":"C"},
+    {"pairId":"spec-r1","replicate":1,"input":"spec","preRun":"d-r1","postRun":"e-r1","preCondition":"D","postCondition":"E"},
+    {"pairId":"terse-r2","replicate":2,"input":"terse","preRun":"a-r2","postRun":"c-r2","preCondition":"A","postCondition":"C"},
+    {"pairId":"spec-r2","replicate":2,"input":"spec","preRun":"d-r2","postRun":"e-r2","preCondition":"D","postCondition":"E"},
+    {"pairId":"terse-r3","replicate":3,"input":"terse","preRun":"a-r3","postRun":"c-r3","preCondition":"A","postCondition":"C"},
+    {"pairId":"spec-r3","replicate":3,"input":"spec","preRun":"d-r3","postRun":"e-r3","preCondition":"D","postCondition":"E"}
+  ],
+  "candidateStates": [
+    {"condition":"A","replicate":1,"trajectory":"terse-r1","stage":"pre-review","path":"runs/a-r1"},{"condition":"B","replicate":1,"trajectory":"detailed-r1","stage":"final","path":"runs/b-r1"},{"condition":"C","replicate":1,"trajectory":"terse-r1","stage":"post-review","path":"runs/c-r1"},{"condition":"D","replicate":1,"trajectory":"spec-r1","stage":"pre-review","path":"runs/d-r1"},{"condition":"E","replicate":1,"trajectory":"spec-r1","stage":"post-review","path":"runs/e-r1"},{"condition":"F","replicate":1,"trajectory":"full-r1","stage":"final","path":"runs/f-r1"},
+    {"condition":"A","replicate":2,"trajectory":"terse-r2","stage":"pre-review","path":"runs/a-r2"},{"condition":"B","replicate":2,"trajectory":"detailed-r2","stage":"final","path":"runs/b-r2"},{"condition":"C","replicate":2,"trajectory":"terse-r2","stage":"post-review","path":"runs/c-r2"},{"condition":"D","replicate":2,"trajectory":"spec-r2","stage":"pre-review","path":"runs/d-r2"},{"condition":"E","replicate":2,"trajectory":"spec-r2","stage":"post-review","path":"runs/e-r2"},{"condition":"F","replicate":2,"trajectory":"full-r2","stage":"final","path":"runs/f-r2"},
+    {"condition":"A","replicate":3,"trajectory":"terse-r3","stage":"pre-review","path":"runs/a-r3"},{"condition":"B","replicate":3,"trajectory":"detailed-r3","stage":"final","path":"runs/b-r3"},{"condition":"C","replicate":3,"trajectory":"terse-r3","stage":"post-review","path":"runs/c-r3"},{"condition":"D","replicate":3,"trajectory":"spec-r3","stage":"pre-review","path":"runs/d-r3"},{"condition":"E","replicate":3,"trajectory":"spec-r3","stage":"post-review","path":"runs/e-r3"},{"condition":"F","replicate":3,"trajectory":"full-r3","stage":"final","path":"runs/f-r3"}
+  ],
+  "baseExecutionOrder": ["spec-r2","terse-r1","spec-r3","terse-r3","spec-r1","terse-r2"],
+  "independentExecutionOrder": ["full-r2","detailed-r1","full-r3","detailed-r3","full-r1","detailed-r2"],
+  "phasePrompts": {"direct":"phase-prompts/direct.md","detailed":"phase-prompts/detailed.md","brainstorm":"phase-prompts/brainstorm.md","implement":"phase-prompts/implement.md","review":"phase-prompts/review.md","full":"phase-prompts/full.md"},
+  "inputs": {"task":"task.md","detailedTask":"detailed-task.md","contract":"ground-truth/contract.md","rubric":"ground-truth/rubric.md","operatorGuide":"ground-truth/operator-guide.md","reference":"ground-truth/reference","groundTruthEvidence":"ground-truth/evidence","judgePrompt":"evaluation/judge-prompt.md","pricing":"pricing.json","brainstormingSkill":"../../tools/superpowers/skills/brainstorming/SKILL.md","codeReviewSkill":"../../tools/superpowers/skills/requesting-code-review/SKILL.md","codeReviewerTemplate":"../../tools/superpowers/skills/requesting-code-review/code-reviewer.md"},
+  "superpowers": {"sourceCheckout":"../../tools/superpowers","commit":"d884ae04edebef577e82ff7c4e143debd0bbec99","version":"6.1.1","allOtherSkillsForbiddenForAblations":true},
+  "maxParallelBaseTrajectories": 4,
+  "maxParallelIndependentTrajectories": 4,
+  "maxReviewerSubagentsPerTrajectory": 1,
+  "maxFullSubagentsPerTrajectory": 4,
+  "specWallClockMinutes": 120,
+  "implementationWallClockMinutes": 120,
+  "reviewWallClockMinutes": 60,
+  "fullWallClockMinutes": 180,
+  "focusedTests": ["node node_modules/mocha/bin/mocha.js tests/lib/rules/preserve-caught-error.js tests/tools/config-rule.js"]
+}
+

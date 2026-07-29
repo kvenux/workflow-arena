@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MatrixSpec Light 基线消融实验</title>
+  <style>
+    :root { --bg:#f5f3ee; --paper:#fffdf8; --ink:#20231f; --muted:#686d65; --line:#d9d5ca; --accent:#155e75; --good:#166534; --warn:#92400e; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.65 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+    main { max-width:1120px; margin:0 auto; padding:48px 28px 80px; }
+    h1,h2,h3 { line-height:1.2; letter-spacing:-.02em; }
+    h1 { font-size:42px; margin:0 0 12px; }
+    h2 { margin-top:46px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+    p { max-width:86ch; }
+    .eyebrow { color:var(--accent); text-transform:uppercase; letter-spacing:.12em; font-size:13px; font-weight:700; }
+    .lead { color:var(--muted); font-size:20px; max-width:82ch; }
+    .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:28px 0; }
+    .card { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:20px; }
+    .card b { display:block; font-size:30px; color:var(--good); }
+    .card span { color:var(--muted); }
+    .verdict { background:#e7f2f3; border-left:5px solid var(--accent); padding:20px 24px; border-radius:8px; }
+    table { width:100%; border-collapse:collapse; background:var(--paper); border:1px solid var(--line); }
+    th,td { padding:11px 14px; border-bottom:1px solid var(--line); text-align:right; }
+    th:first-child,td:first-child { text-align:left; }
+    th { background:#eeece5; }
+    .good { color:var(--good); font-weight:700; }
+    .muted { color:var(--muted); }
+    code { background:#ece9e1; border-radius:5px; padding:.1em .35em; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+    .panel { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:22px; }
+    li { margin:.45em 0; }
+    a { color:var(--accent); }
+    footer { margin-top:52px; color:var(--muted); font-size:14px; }
+    @media(max-width:760px) { main{padding:30px 16px 60px}.cards,.grid{grid-template-columns:1fr}h1{font-size:34px}table{font-size:13px}th,td{padding:8px} }
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Echo · MatrixSpec Light · Baseline Ablation</div>
+  <h1>有基线 vs 无基线</h1>
+  <p class="lead">同一真实历史需求、同一代码基线、同一模型与 Light 工作流，只改变实现前是否提供项目级 full spec/design baseline。</p>
+
+  <div class="verdict"><strong>结论：</strong>两臂产品质量打平，均精确命中隐藏 oracle 并通过全量 Go 测试。无基线少用 4.8% 总 token、7.1% tool call 和 15.1% 时间；有基线的主要收益是更广的长期项目文档，而不是本次局部交付。</div>
+
+  <div class="cards">
+    <div class="card"><b>−4.8%</b><span>输入 + 输出 token</span></div>
+    <div class="card"><b>−7.1%</b><span>tool calls</span></div>
+    <div class="card"><b>−15.1%</b><span>候选活跃与 E2E 时间</span></div>
+  </div>
+
+  <h2>核心跑分</h2>
+  <table>
+    <thead><tr><th>指标</th><th>Light 有基线</th><th>Light 无基线</th><th>无基线变化</th></tr></thead>
+    <tbody>
+      <tr><td>Oracle 精确匹配</td><td class="good">是</td><td class="good">是</td><td>打平</td></tr>
+      <tr><td>全量 Go 测试</td><td class="good">通过</td><td class="good">通过</td><td>打平</td></tr>
+      <tr><td>Codex 调用</td><td>8</td><td>6</td><td class="good">−25.0%</td></tr>
+      <tr><td>输入 token</td><td>1,264,504</td><td>1,204,284</td><td class="good">−4.8%</td></tr>
+      <tr><td>非缓存输入</td><td>186,744</td><td>137,532</td><td class="good">−26.4%</td></tr>
+      <tr><td>缓存输入</td><td>1,077,760</td><td>1,066,752</td><td class="good">−1.0%</td></tr>
+      <tr><td>输出 token</td><td>24,600</td><td>23,439</td><td class="good">−4.7%</td></tr>
+      <tr><td>输入 + 输出</td><td>1,289,104</td><td>1,227,723</td><td class="good">−4.8%</td></tr>
+      <tr><td>Tool call</td><td>56</td><td>52</td><td class="good">−7.1%</td></tr>
+      <tr><td>候选活跃时间</td><td>712.50 s</td><td>604.76 s</td><td class="good">−107.74 s / −15.1%</td></tr>
+      <tr><td>E2E 墙钟时间</td><td>742.9 s</td><td>630.8 s</td><td class="good">−112.1 s / −15.1%</td></tr>
+      <tr><td>Operator token</td><td>0</td><td>0</td><td>不计入成本</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">USD 成本不可得。由于无基线在所有计费 token 类别都更低，它在任意非负费率下都更便宜。节省公式：<code>49,212 × 非缓存输入费率 + 11,008 × 缓存输入费率 + 1,161 × 输出费率</code>。</p>
+
+  <h2>Treatment 是否真的成立</h2>
+  <div class="grid">
+    <section class="panel"><h3>实现之前</h3><ul><li>跳过 <code>matspec generate/apply</code>。</li><li>断言 <code>spec.md</code>、<code>design.md</code> 均不存在。</li><li>proposal、delta spec、tasks 明确记录 baseline 缺失风险。</li><li>只允许使用源码与已确认 change 文档，禁止编造项目级事实。</li></ul></section>
+    <section class="panel"><h3>实现之后</h3><ul><li>review 映射全部 4 个 REQ。</li><li>review 真实运行完整 Go 测试并检查 diff。</li><li>done gate 先以 <code>DELTA_COVERAGE_INPUT_MISSING</code> 阻断。</li><li>review 后才首次创建 full docs，满足共同 archive 契约。</li></ul></section>
+  </div>
+
+  <h2>产品与文档</h2>
+  <p>两臂对 <code>binder.go</code> 的产品 diff 都与历史提交逐字一致。无基线的 change-local 文档并未明显变薄，主要差异发生在最终项目文档：</p>
+  <table>
+    <thead><tr><th>最终文档</th><th>有基线</th><th>无基线</th></tr></thead>
+    <tbody><tr><td><code>spec.md</code></td><td>14,368 B / 233 行</td><td>3,669 B / 54 行</td></tr><tr><td><code>design.md</code></td><td>23,671 B / 266 行</td><td>3,392 B / 55 行</td></tr></tbody>
+  </table>
+  <p>有基线文档覆盖更广的 Echo 项目；无基线文档只描述本次 MustUnixTime 改动。广度不是正确性的替代指标，本实验没有逐条独立审计有基线文档里的全部全局陈述。</p>
+
+  <h2>第一性原理解读</h2>
+  <p>这个任务很小、局部、验收明确，源码和需求已经足以恢复全部行为契约。因此 baseline 的信息增益接近零，却仍需要生成和反复携带上下文，最终没有改变产品、测试或 review 结论。</p>
+  <p>若目标只是完成这一个修正，无基线 Light 更合理。若目标还包含建立可复用的项目规格记忆，则多花约 4.8% token 和 15.1% 时间换取更广文档可能值得——但那属于长期知识资产收益，不能混进本次功能正确性。</p>
+
+  <h2>证据与限制</h2>
+  <ul>
+    <li>每臂只有一次正式 run；这是探索性结果，不是稳定因果估计。</li>
+    <li>有基线 arm 来自上一冻结 campaign，虽任务、模型、profile 和 operator 一致，但没有同批随机执行。</li>
+    <li>网络是软隔离：仓库 0 remote、候选代理失效、审计 45 条命令未发现外网命令；并非 OS 级硬断网。</li>
+    <li>两次无效启动被排除：r1 候选调用前失败；r2 因只读 sandbox 失败，产生的 token 单列为 setup overhead。</li>
+    <li>正式 run 已复验：<code>go test -count=1 ./...</code>、<code>git diff --check</code> 均退出 0；仓库仅 1 个提交。</li>
+    <li>campaign 内凭据已删除。结果 JSON 的 4 行原生命令输出前缀已剥离，指标主体未更改。</li>
+    <li>运行准备时误用了 PowerShell 大小写不敏感的 <code>$home</code>，临时文件曾写到 <code>C:\Users\kvenu</code>。精确目标已删除并验证无残留，正式 <code>.codex/models_cache.json</code> 未受影响；根目录缓存的旧内容被覆盖后无法恢复，已作为操作事故记录。</li>
+  </ul>
+
+  <h2>证据入口</h2>
+  <ul>
+    <li><a href="protocol.md">冻结协议</a></li>
+    <li><a href="report.json">机器可读比较</a></li>
+    <li><a href="verification.json">独立复验记录</a></li>
+    <li><a href="runs/matrixspec-light-no-baseline-r3/result.json">无基线正式结果</a></li>
+    <li><a href="runs/matrixspec-light-no-baseline-r3/logs/">无基线逐阶段 session</a></li>
+    <li><a href="../echo-light-superpowers-v1/report.json">有基线冻结报告</a></li>
+    <li><a href="../echo-light-superpowers-v1/runs/matrixspec-light-r1l/">有基线正式 run</a></li>
+  </ul>
+  <footer>Generated 2026-07-26 · exploratory n=1 per arm · gpt-5.6-terra / high · MatrixSpec Light</footer>
+</main>
+</body>
+</html>

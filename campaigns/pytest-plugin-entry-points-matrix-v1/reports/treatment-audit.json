@@ -1,0 +1,281 @@
+{
+  "schemaVersion": 1,
+  "auditedAtUtc": "2026-07-24T18:12:43.2990631Z",
+  "allAdopted": true,
+  "rows": [
+    {
+      "runId": "b-r1",
+      "arm": "B",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "b-r2",
+      "arm": "B",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "b-r3",
+      "arm": "B",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "s-r1",
+      "arm": "S",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/using-superpowers/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/brainstorming/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$p='\"'testing/test_config.py'; \"'$lines=Get-Content $p; $lines[600..735]; $lines[1595..1645]; Get-Content -Raw .experiment-skills/writing-plans/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/executing-plans/SKILL.md; git status --short'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/requesting-code-review/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"rg -n \\\"- \\\\[ \\\\]\\\" docs\\\\superpowers\\\\plans\\\\2026-07-25-explicit-plugin-entry-point-names.md; Get-Content -Raw .experiment-skills/verification-before-completion/SKILL.md\"",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/receiving-code-review/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/finishing-a-development-branch/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "s-r2",
+      "arm": "S",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/using-superpowers/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-ChildItem -Force; Get-ChildItem -Directory .experiment-skills | Select-Object -ExpandProperty Name; Get-ChildItem -Recurse -Filter AGENTS.md -File | Select-Object -ExpandProperty FullName; Get-ChildItem -Recurse -Filter SKILL.md -File .experiment-skills | Select-Object -ExpandProperty FullName'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$paths = @('\"'.experiment-skills/using-superpowers/references/codex-tools.md','.experiment-skills/brainstorming/SKILL.md','.experiment-skills/writing-plans/SKILL.md','.experiment-skills/executing-plans/SKILL.md','.experiment-skills/test-driven-development/SKILL.md','.experiment-skills/requesting-code-review/SKILL.md','.experiment-skills/receiving-code-review/SKILL.md','.experiment-skills/verification-before-completion/SKILL.md','.experiment-skills/finishing-a-development-branch/SKILL.md'); foreach (\"'$path in $paths) { \"`n===== $path =====`n\"; Get-Content -Raw $path }'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/test-driven-development/SKILL.md; \"`n===== EXECUTING PLANS =====`n\"; Get-Content -Raw .experiment-skills/executing-plans/SKILL.md; \"`n===== REQUESTING REVIEW =====`n\"; Get-Content -Raw .experiment-skills/requesting-code-review/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "s-r3",
+      "arm": "S",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/using-superpowers/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-ChildItem -Force .experiment-skills; Get-Content -Raw .experiment-skills/using-superpowers/references/codex-tools.md; rg --files -g SKILL.md .experiment-skills'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/brainstorming/SKILL.md; Get-Content -Raw .experiment-skills/writing-plans/SKILL.md; Get-Content -Raw .experiment-skills/test-driven-development/SKILL.md; Get-Content -Raw .experiment-skills/requesting-code-review/SKILL.md; Get-Content -Raw .experiment-skills/verification-before-completion/SKILL.md; Get-Content -Raw .experiment-skills/executing-plans/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "o-r1",
+      "arm": "O",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .codex/skills/openspec-propose/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Item openspec\\\\changes\\\\support-entry-point-names-in-explicit-plugin-specifications\\\\proposal.md,openspec\\\\changes\\\\support-entry-point-names-in-explicit-plugin-specifications\\\\design.md,openspec\\\\changes\\\\support-entry-point-names-in-explicit-plugin-specifications\\\\tasks.md,openspec\\\\changes\\\\support-entry-point-names-in-explicit-plugin-specifications\\\\specs\\\\explicit-plugin-entry-point-names\\\\spec.md | Select-Object FullName,Length; Get-Content -Raw .codex\\\\skills\\\\openspec-apply-change\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "o-r2",
+      "arm": "O",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .codex/skills/openspec-propose/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .codex/skills/openspec-apply-change/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "o-r3",
+      "arm": "O",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .codex/skills/openspec-propose/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-ChildItem -Recurse -File openspec\\\\changes\\\\explicit-plugin-entry-point-names | Select-Object FullName,Length; Get-Content -Raw .codex\\\\skills\\\\openspec-apply-change\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "g-r1",
+      "arm": "G",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grill-me/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grilling/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "g-r2",
+      "arm": "G",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grill-me/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grilling/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "g-r3",
+      "arm": "G",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grill-me/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grilling/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "p-r1",
+      "arm": "P",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/ponytail/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "p-r2",
+      "arm": "P",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .experiment-skills\\\\ponytail\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "p-r3",
+      "arm": "P",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .experiment-skills\\\\ponytail\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "m0-r1",
+      "arm": "M0",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; Get-Content -Raw .agents/skills/matspec/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; Get-Content -Raw .matspec-cli'\"\\\\config.yaml; Get-Content -Raw .agents\\\\skills\\\\matspec-proposal\\\\SKILL.md; Get-Content -Raw .agents\\\\skills\\\\matspec-delta-spec\\\\SKILL.md; Get-Content -Raw .agents\\\\skills\\\\matspec-delta-design\\\\SKILL.md; Get-Content -Raw .agents\\\\skills\\\\matspec-tasks\\\\SKILL.md; Get-Content -Raw .agents\\\\skills\\\\matspec-validation\\\\SKILL.md; Get-Content -Raw .agents\\\\skills\\\\matspec-implement\\\\SKILL.md; Get-Content -Raw .agents\\\\skills\\\\matspec-review\\\\SKILL.md; Get-Content -Raw .agents\\\\skills\\\\matspec-audit\\\\SKILL.md; Get-Content -Raw .agents\\\\skills\\\\matspec-back\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "m0-r2",
+      "arm": "M0",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:PATH = \"$PWD'\"\\\\.experiment-bin;\"'$env:PATH\"; Get-Content -Raw .agents/skills/matspec/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .agents/skills/matspec-proposal/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .agents/skills/matspec-delta-spec/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:PATH = \"$PWD'\"\\\\.experiment-bin;\"'$env:PATH\"; matspec accept --json; matspec go --json; Get-Content -Raw .agents/skills/matspec-delta-design/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:PATH = \"$PWD'\"\\\\.experiment-bin;\"'$env:PATH\"; matspec accept --json; matspec go --json; Get-Content -Raw .agents/skills/matspec-tasks/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:PATH = \"$PWD'\"\\\\.experiment-bin;\"'$env:PATH\"; matspec accept --json; matspec go --json; Get-Content -Raw .agents/skills/matspec-validation/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:PATH = \"$PWD'\"\\\\.experiment-bin;\"'$env:PATH\"; matspec accept --json; matspec go --json; Get-Content -Raw .agents/skills/matspec-implement/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .agents/skills/matspec-review/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "m0-r3",
+      "arm": "M0",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "Get-Content -Raw .agents/skills/matspec/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .agents\\\\skills\\\\matspec-proposal\\\\SKILL.md\"",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .agents\\\\skills\\\\matspec-delta-spec\\\\SKILL.md\"",
+        "Get-Content -Raw .agents'\"\\\\skills\\\\matspec-delta-design\\\\SKILL.md\"",
+        "Get-Content -Raw .agents'\"\\\\skills\\\\matspec-tasks\\\\SKILL.md\"",
+        "Get-Content -Raw .agents'\"\\\\skills\\\\matspec-validation\\\\SKILL.md\"",
+        "Get-Content -Raw .agents'\"\\\\skills\\\\matspec-implement\\\\SKILL.md\"",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .agents\\\\skills\\\\matspec-review\\\\SKILL.md"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "m1-r1",
+      "arm": "M1",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; Get-Content -Raw .agents/skills/matspec/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; Get-Content -Raw .agents/skills/matspec-proposal/SKILL.md; matspec go --json'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; matspec accept --json; Get-Content -Raw .agents/skills/matspec-delta-spec/SKILL.md; matspec go --json'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; matspec accept --json; Get-Content -Raw .agents/skills/matspec-delta-design/SKILL.md; matspec go --json'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; matspec accept --json; Get-Content -Raw .agents/skills/matspec-tasks/SKILL.md; matspec go --json'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; matspec accept --json; Get-Content -Raw .agents/skills/matspec-validation/SKILL.md; matspec go --json'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; matspec accept --json; Get-Content -Raw .agents/skills/matspec-implement/SKILL.md; matspec go --json'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .agents/skills/matspec-review/SKILL.md; $env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; matspec review REQ202604270001-plugin-entry-point-names --json; matspec go --json'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "m1-r2",
+      "arm": "M1",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:PATH = \"$PWD'\"\\\\.experiment-bin;\"'$env:PATH\"; Get-Content -Raw .agents/skills/matspec/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:PATH = \"$PWD'\"\\\\.experiment-bin;\"'$env:PATH\"; Get-ChildItem matspec -Recurse -Force | Select-Object FullName,Length; Get-ChildItem .agents/skills/matspec* -Recurse -Filter SKILL.md | ForEach-Object { \"`n--- $($_.FullName) ---\"; Get-Content -Raw $_.FullName }; rg -n \"baseline|generate|apply|full repository|FULL\" .agents matspec .matspec-cli -g '\"'*.md' -g '*.json' -g '*.js' -g '*.cjs' -g '*.mjs'\"",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .agents\\\\skills\\\\matspec-implement\\\\SKILL.md; Get-Content -Raw .agents\\\\skills\\\\matspec-review\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "m1-r3",
+      "arm": "M1",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; Get-Content -Raw .agents'\"\\\\skills\\\\matspec\\\\SKILL.md\"",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .agents\\\\skills\\\\matspec-proposal\\\\SKILL.md; \"'$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; matspec go --json; git status --short'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .agents\\\\skills\\\\matspec-delta-spec\\\\SKILL.md; Get-Content -Raw matspec\\\\changes\\\\REQ202604270001-feature-name\\\\proposal.md; rg -n \\\"import_plugin|consider_preparse|pytest_plugins|PYTEST_PLUGINS|load_setuptools_entrypoints|import_plugin\\\" src\\\\_pytest testing | Select-Object -First 180\"",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; matspec accept --json; matspec go --json; Get-Content -Raw .agents'\"\\\\skills\\\\matspec-delta-design\\\\SKILL.md\"",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; matspec accept --json; matspec go --json; Get-Content -Raw .agents'\"\\\\skills\\\\matspec-tasks\\\\SKILL.md\"",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; matspec accept --json; matspec go --json; Get-Content -Raw .agents'\"\\\\skills\\\\matspec-validation\\\\SKILL.md\"",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; matspec accept --json; matspec go --json; Get-Content -Raw .agents'\"\\\\skills\\\\matspec-implement\\\\SKILL.md; Get-Content -Raw matspec\\\\changes\\\\REQ202604270001-feature-name\\\\tasks.md; Get-Content -Raw matspec\\\\changes\\\\REQ202604270001-feature-name\\\\delta-spec.md; Get-Content -Raw matspec\\\\changes\\\\REQ202604270001-feature-name\\\\delta-design.md; Get-Content -Raw matspec\\\\changes\\\\REQ202604270001-feature-name\\\\validation.md\"",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$env:Path = \"$PWD'\"\\\\.experiment-bin;\"'$env:Path\"; matspec accept --json; matspec go --json; Get-Content -Raw .agents'\"\\\\skills\\\\matspec-review\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    }
+  ]
+}

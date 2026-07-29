@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 2,
+  "protocolStatus": "valid-with-baseline-context",
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "candidates": [
+    { "candidate": "Candidate-A", "score": 81, "tokens": 333783, "credits": 7.7778625, "activeSeconds": 160.50 },
+    { "candidate": "Candidate-B", "score": 88, "tokens": 424765, "credits": 8.0127125, "activeSeconds": 156.10 },
+    { "candidate": "Candidate-C", "score": 81, "tokens": 368778, "credits": 6.4141250, "activeSeconds": 116.11 },
+    { "candidate": "Candidate-D", "score": 79, "tokens": 337606, "credits": 6.9132625, "activeSeconds": 125.00 },
+    { "candidate": "Candidate-E", "score": 83, "tokens": 98393, "credits": 3.6902500, "activeSeconds": 90.60 },
+    { "candidate": "Candidate-F", "score": 80, "tokens": 131128, "credits": 3.8916500, "activeSeconds": 83.35 }
+  ],
+  "judgeOverhead": {
+    "tokens": 1694453,
+    "credits": 36.699861,
+    "modelActiveSeconds": 732.285,
+    "observedWallSpanSeconds": 247.088,
+    "parallelThroughput": 2.964
+  }
+}

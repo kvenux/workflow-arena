@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "design": "fresh-ponytail-vs-historical-bare-with-fresh-blind-rejudge",
+  "task": "eslint-preserve-caught-error",
+  "source": {
+    "repository": "DietrichGebert/ponytail",
+    "commit": "16f29800fd2681bdf24f3eb4ccffe38be3baec6b",
+    "treatment": "full"
+  },
+  "historicalControl": {
+    "campaign": "eslint-error-class-names-6arm-v1",
+    "runs": ["a-r1", "a-r2", "a-r3"],
+    "judgeCampaign": "eslint-bare-rejudge-v1",
+    "candidateRunsRepeated": false
+  },
+  "groups": {
+    "historicalBare": {"n": 3, "meanScore": 54.83, "meanWallSeconds": 277.4, "meanTokens": 1535223, "meanToolCalls": 18.3, "meanCredits": 19.37, "meanFiles": 4.7, "meanAdditions": 120.3, "meanDeletions": 23.0},
+    "ponytailFull": {"n": 3, "meanScore": 51.0, "meanWallSeconds": 395.3, "meanTokens": 1863323, "meanToolCalls": 27.3, "meanCredits": 24.27, "meanFiles": 5.3, "meanAdditions": 109.7, "meanDeletions": 23.0}
+  },
+  "scoreDifference": -3.83,
+  "relativeChangePercent": {"wallSeconds": 42.5, "tokens": 21.4, "toolCalls": 49.2, "credits": 25.3, "files": 12.8, "additions": -8.8}
+}

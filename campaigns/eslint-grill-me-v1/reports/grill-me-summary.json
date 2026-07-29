@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-24T16:05:34.7207358Z",
+  "condition": "grill-me-eslint",
+  "source": {
+    "repository": "mattpocock/skills",
+    "commit": "ed37663cc5fbef691ddfecd080dff42f7e7e350d",
+    "skills": [
+      "grill-me",
+      "grilling"
+    ]
+  },
+  "repetitions": 3,
+  "blindJudgeReplicates": 2,
+  "meanScore": 99.2,
+  "runs": [
+    {
+      "runId": "eg-r2",
+      "anonymousCandidate": "Candidate-V",
+      "judgeScores": [
+        100,
+        100
+      ],
+      "meanScore": 100.0,
+      "wallSeconds": 1164.283,
+      "candidateTurns": 23,
+      "operatorTurns": 22,
+      "operatorQuestions": 22,
+      "candidateAllSessionTokens": 4661622,
+      "estimatedCredits": 111.52405,
+      "productFilesChanged": 4,
+      "productAdditions": 444,
+      "productDeletions": 29
+    },
+    {
+      "runId": "eg-r3",
+      "anonymousCandidate": "Candidate-W",
+      "judgeScores": [
+        95,
+        100
+      ],
+      "meanScore": 97.5,
+      "wallSeconds": 987.908,
+      "candidateTurns": 19,
+      "operatorTurns": 18,
+      "operatorQuestions": 18,
+      "candidateAllSessionTokens": 3838545,
+      "estimatedCredits": 81.369725,
+      "productFilesChanged": 6,
+      "productAdditions": 509,
+      "productDeletions": 49
+    },
+    {
+      "runId": "eg-r1",
+      "anonymousCandidate": "Candidate-X",
+      "judgeScores": [
+        100,
+        100
+      ],
+      "meanScore": 100.0,
+      "wallSeconds": 2010.167,
+      "candidateTurns": 37,
+      "operatorTurns": 36,
+      "operatorQuestions": 36,
+      "candidateAllSessionTokens": 4187270,
+      "estimatedCredits": 231.851324,
+      "productFilesChanged": 4,
+      "productAdditions": 351,
+      "productDeletions": 30
+    }
+  ]
+}

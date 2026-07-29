@@ -1,0 +1,35 @@
+{
+  "generatedAtUtc": "2026-07-27T10:23:33.2512590Z",
+  "outcomes": [
+    {
+      "runId": "btn-l0-r2",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "btn-l0-r1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "btn-l0-r3",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "btn-s0-r1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "btn-s0-r2",
+      "ok": true,
+      "error": null
+    },
+    {
+      "runId": "btn-s0-r3",
+      "ok": true,
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,385 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-26T10:28:37.3058474Z",
+  "design": "fresh-five-arm-no-matrixspec",
+  "task": "sqlmodel-field-constraints",
+  "groups": [
+    {
+      "arm": "B",
+      "tool": "bare",
+      "n": 3,
+      "meanScore": 85.0,
+      "meanWallSeconds": 351.7,
+      "meanTokens": 1183396.0,
+      "meanToolCalls": 22.0,
+      "meanCredits": 17.2,
+      "meanOperatorDecisions": 0.0,
+      "meanFiles": 2.0,
+      "meanAdditions": 250.7,
+      "meanDeletions": 54.7,
+      "allTestsPassed": true
+    },
+    {
+      "arm": "S",
+      "tool": "superpowers",
+      "n": 3,
+      "meanScore": 85.67,
+      "meanWallSeconds": 1103.5,
+      "meanTokens": 8068924.0,
+      "meanToolCalls": 80.0,
+      "meanCredits": 95.37,
+      "meanOperatorDecisions": 5.3,
+      "meanFiles": 4.3,
+      "meanAdditions": 518.3,
+      "meanDeletions": 11.3,
+      "allTestsPassed": true
+    },
+    {
+      "arm": "O",
+      "tool": "openspec",
+      "n": 3,
+      "meanScore": 73.5,
+      "meanWallSeconds": 488.0,
+      "meanTokens": 1801004.0,
+      "meanToolCalls": 35.0,
+      "meanCredits": 24.39,
+      "meanOperatorDecisions": 0.0,
+      "meanFiles": 2.0,
+      "meanAdditions": 203.0,
+      "meanDeletions": 5.7,
+      "allTestsPassed": false
+    },
+    {
+      "arm": "G",
+      "tool": "grill-me",
+      "n": 3,
+      "meanScore": 81.67,
+      "meanWallSeconds": 401.9,
+      "meanTokens": 1049174.0,
+      "meanToolCalls": 24.0,
+      "meanCredits": 15.96,
+      "meanOperatorDecisions": 3.7,
+      "meanFiles": 2.0,
+      "meanAdditions": 176.3,
+      "meanDeletions": 10.0,
+      "allTestsPassed": true
+    },
+    {
+      "arm": "P",
+      "tool": "ponytail",
+      "n": 3,
+      "meanScore": 79.17,
+      "meanWallSeconds": 327.5,
+      "meanTokens": 1022268.0,
+      "meanToolCalls": 19.7,
+      "meanCredits": 15.54,
+      "meanOperatorDecisions": 0.0,
+      "meanFiles": 2.0,
+      "meanAdditions": 190.0,
+      "meanDeletions": 7.0,
+      "allTestsPassed": false
+    }
+  ],
+  "runs": [
+    {
+      "runId": "o-r1",
+      "arm": "O",
+      "tool": "openspec",
+      "candidate": "Candidate-A",
+      "scores": [
+        87,
+        85
+      ],
+      "meanScore": 86.0,
+      "wallSeconds": 505.71,
+      "tokens": 2257396,
+      "toolCalls": 39,
+      "credits": 27.485062,
+      "files": 2,
+      "additions": 231,
+      "deletions": 13,
+      "testsPassed": true,
+      "operatorDecisions": 0
+    },
+    {
+      "runId": "b-r1",
+      "arm": "B",
+      "tool": "bare",
+      "candidate": "Candidate-B",
+      "scores": [
+        85,
+        85
+      ],
+      "meanScore": 85.0,
+      "wallSeconds": 324.364,
+      "tokens": 1271844,
+      "toolCalls": 22,
+      "credits": 16.987988,
+      "files": 2,
+      "additions": 336,
+      "deletions": 138,
+      "testsPassed": true,
+      "operatorDecisions": 0
+    },
+    {
+      "runId": "s-r3",
+      "arm": "S",
+      "tool": "superpowers",
+      "candidate": "Candidate-C",
+      "scores": [
+        87,
+        85
+      ],
+      "meanScore": 86.0,
+      "wallSeconds": 1042.094,
+      "tokens": 6992443,
+      "toolCalls": 73,
+      "credits": 87.297762,
+      "files": 5,
+      "additions": 463,
+      "deletions": 15,
+      "testsPassed": true,
+      "operatorDecisions": 6
+    },
+    {
+      "runId": "p-r2",
+      "arm": "P",
+      "tool": "ponytail",
+      "candidate": "Candidate-D",
+      "scores": [
+        68,
+        68
+      ],
+      "meanScore": 68.0,
+      "wallSeconds": 402.503,
+      "tokens": 1491556,
+      "toolCalls": 26,
+      "credits": 20.2278,
+      "files": 2,
+      "additions": 187,
+      "deletions": 0,
+      "testsPassed": false,
+      "operatorDecisions": 0
+    },
+    {
+      "runId": "s-r2",
+      "arm": "S",
+      "tool": "superpowers",
+      "candidate": "Candidate-E",
+      "scores": [
+        85,
+        84
+      ],
+      "meanScore": 84.5,
+      "wallSeconds": 1161.335,
+      "tokens": 8684144,
+      "toolCalls": 86,
+      "credits": 99.666438,
+      "files": 4,
+      "additions": 584,
+      "deletions": 14,
+      "testsPassed": true,
+      "operatorDecisions": 4
+    },
+    {
+      "runId": "g-r2",
+      "arm": "G",
+      "tool": "grill-me",
+      "candidate": "Candidate-F",
+      "scores": [
+        85,
+        85
+      ],
+      "meanScore": 85.0,
+      "wallSeconds": 387.991,
+      "tokens": 828868,
+      "toolCalls": 19,
+      "credits": 14.691212,
+      "files": 2,
+      "additions": 217,
+      "deletions": 12,
+      "testsPassed": true,
+      "operatorDecisions": 4
+    },
+    {
+      "runId": "g-r3",
+      "arm": "G",
+      "tool": "grill-me",
+      "candidate": "Candidate-G",
+      "scores": [
+        75,
+        75
+      ],
+      "meanScore": 75.0,
+      "wallSeconds": 389.9,
+      "tokens": 1021449,
+      "toolCalls": 26,
+      "credits": 13.80855,
+      "files": 2,
+      "additions": 95,
+      "deletions": 10,
+      "testsPassed": true,
+      "operatorDecisions": 3
+    },
+    {
+      "runId": "o-r2",
+      "arm": "O",
+      "tool": "openspec",
+      "candidate": "Candidate-H",
+      "scores": [
+        73,
+        73
+      ],
+      "meanScore": 73.0,
+      "wallSeconds": 395.526,
+      "tokens": 1340893,
+      "toolCalls": 29,
+      "credits": 19.69645,
+      "files": 2,
+      "additions": 200,
+      "deletions": 4,
+      "testsPassed": false,
+      "operatorDecisions": 0
+    },
+    {
+      "runId": "b-r3",
+      "arm": "B",
+      "tool": "bare",
+      "candidate": "Candidate-I",
+      "scores": [
+        85,
+        85
+      ],
+      "meanScore": 85.0,
+      "wallSeconds": 337.001,
+      "tokens": 970357,
+      "toolCalls": 19,
+      "credits": 16.535575,
+      "files": 2,
+      "additions": 213,
+      "deletions": 14,
+      "testsPassed": true,
+      "operatorDecisions": 0
+    },
+    {
+      "runId": "g-r1",
+      "arm": "G",
+      "tool": "grill-me",
+      "candidate": "Candidate-J",
+      "scores": [
+        85,
+        85
+      ],
+      "meanScore": 85.0,
+      "wallSeconds": 427.734,
+      "tokens": 1297205,
+      "toolCalls": 27,
+      "credits": 19.3728,
+      "files": 2,
+      "additions": 217,
+      "deletions": 8,
+      "testsPassed": true,
+      "operatorDecisions": 4
+    },
+    {
+      "runId": "p-r1",
+      "arm": "P",
+      "tool": "ponytail",
+      "candidate": "Candidate-K",
+      "scores": [
+        84,
+        85
+      ],
+      "meanScore": 84.5,
+      "wallSeconds": 342.372,
+      "tokens": 947805,
+      "toolCalls": 19,
+      "credits": 14.901888,
+      "files": 2,
+      "additions": 200,
+      "deletions": 8,
+      "testsPassed": true,
+      "operatorDecisions": 0
+    },
+    {
+      "runId": "s-r1",
+      "arm": "S",
+      "tool": "superpowers",
+      "candidate": "Candidate-L",
+      "scores": [
+        88,
+        85
+      ],
+      "meanScore": 86.5,
+      "wallSeconds": 1107.043,
+      "tokens": 8530186,
+      "toolCalls": 81,
+      "credits": 99.148825,
+      "files": 4,
+      "additions": 508,
+      "deletions": 5,
+      "testsPassed": true,
+      "operatorDecisions": 6
+    },
+    {
+      "runId": "o-r3",
+      "arm": "O",
+      "tool": "openspec",
+      "candidate": "Candidate-M",
+      "scores": [
+        62,
+        61
+      ],
+      "meanScore": 61.5,
+      "wallSeconds": 562.907,
+      "tokens": 1804724,
+      "toolCalls": 37,
+      "credits": 25.981588,
+      "files": 2,
+      "additions": 178,
+      "deletions": 0,
+      "testsPassed": false,
+      "operatorDecisions": 0
+    },
+    {
+      "runId": "p-r3",
+      "arm": "P",
+      "tool": "ponytail",
+      "candidate": "Candidate-N",
+      "scores": [
+        85,
+        85
+      ],
+      "meanScore": 85.0,
+      "wallSeconds": 237.741,
+      "tokens": 627444,
+      "toolCalls": 14,
+      "credits": 11.477538,
+      "files": 2,
+      "additions": 183,
+      "deletions": 13,
+      "testsPassed": true,
+      "operatorDecisions": 0
+    },
+    {
+      "runId": "b-r2",
+      "arm": "B",
+      "tool": "bare",
+      "candidate": "Candidate-O",
+      "scores": [
+        85,
+        85
+      ],
+      "meanScore": 85.0,
+      "wallSeconds": 393.698,
+      "tokens": 1307988,
+      "toolCalls": 25,
+      "credits": 18.068438,
+      "files": 2,
+      "additions": 203,
+      "deletions": 12,
+      "testsPassed": true,
+      "operatorDecisions": 0
+    }
+  ]
+}

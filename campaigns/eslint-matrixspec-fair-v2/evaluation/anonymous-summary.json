@@ -1,0 +1,29 @@
+{
+  "generatedAtUtc": "2026-07-25T13:34:38.8417839Z",
+  "candidates": [
+    {
+      "candidate": "Candidate-A",
+      "judgeScores": [
+        93,
+        92
+      ],
+      "mean": 92.5
+    },
+    {
+      "candidate": "Candidate-B",
+      "judgeScores": [
+        98,
+        98
+      ],
+      "mean": 98.0
+    },
+    {
+      "candidate": "Candidate-C",
+      "judgeScores": [
+        100,
+        95
+      ],
+      "mean": 97.5
+    }
+  ]
+}

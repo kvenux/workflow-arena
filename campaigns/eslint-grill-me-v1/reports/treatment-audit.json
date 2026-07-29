@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "auditedAtUtc": "2026-07-24T15:58:00.4177197Z",
+  "allAdopted": true,
+  "rows": [
+    {
+      "runId": "eg-r1",
+      "sessionFiles": 3,
+      "expected": [
+        "grill-me",
+        "grilling"
+      ],
+      "loaded": [
+        "grill-me",
+        "grilling"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "operatorDecisions": 36,
+      "adopted": true
+    },
+    {
+      "runId": "eg-r2",
+      "sessionFiles": 3,
+      "expected": [
+        "grill-me",
+        "grilling"
+      ],
+      "loaded": [
+        "grill-me",
+        "grilling"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "operatorDecisions": 22,
+      "adopted": true
+    },
+    {
+      "runId": "eg-r3",
+      "sessionFiles": 2,
+      "expected": [
+        "grill-me",
+        "grilling"
+      ],
+      "loaded": [
+        "grill-me",
+        "grilling"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "operatorDecisions": 18,
+      "adopted": true
+    }
+  ]
+}

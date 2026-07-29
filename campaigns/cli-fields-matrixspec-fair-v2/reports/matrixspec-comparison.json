@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-25T13:34:38.8767920Z",
+  "provenance": {
+    "matrixSpec": "fresh-current-run",
+    "bare": "historical-frozen-not-rerun"
+  },
+  "bareReferences": [
+    {
+      "arm": "Terse bare",
+      "n": 3,
+      "blindScore": 79.67,
+      "activeMinutes": 7.47,
+      "tokensMillions": 1.99,
+      "toolCalls": 29.0,
+      "candidateCredits": 25.14,
+      "provenance": "historical-frozen",
+      "source": "C:\\Users\\kvenu\\playground\\sdd-exp\\campaigns\\detailed-bare-v1\\reports\\three-arm-comparison.md"
+    },
+    {
+      "arm": "Detailed bare",
+      "n": 3,
+      "blindScore": 99.67,
+      "activeMinutes": 11.32,
+      "tokensMillions": 3.16,
+      "toolCalls": 41.0,
+      "candidateCredits": 35.5,
+      "provenance": "historical-frozen",
+      "source": "C:\\Users\\kvenu\\playground\\sdd-exp\\campaigns\\detailed-bare-v1\\reports\\three-arm-comparison.md"
+    }
+  ],
+  "matrixSpecArms": [
+    {
+      "arm": "M1",
+      "treatment": "full-baseline",
+      "n": 3,
+      "blindScore": 99.67,
+      "workflowCompleted": 3,
+      "completionRate": 1.0,
+      "activeMinutes": 60.05,
+      "wallClockMinutes": 41.59,
+      "tokensPerRun": 17231958.0,
+      "creditsPerRun": 230.77
+    }
+  ],
+  "runs": [
+    {
+      "runId": "cmf-r3",
+      "candidate": "Candidate-A",
+      "arm": "M1",
+      "treatment": "full-baseline",
+      "fullBaseline": true,
+      "status": "completed",
+      "judgeScores": [
+        100,
+        100
+      ],
+      "blindScore": 100.0,
+      "activeMinutes": 59.38,
+      "wallClockMinutes": 3.7,
+      "usage": {
+        "inputTokens": 16291415,
+        "cachedInputTokens": 14995456,
+        "outputTokens": 121186,
+        "reasoningOutputTokens": 28768,
+        "totalTokens": 16412601,
+        "sessions": 42
+      },
+      "credits": 220.16,
+      "auditPassed": true
+    },
+    {
+      "runId": "cmf-r1",
+      "candidate": "Candidate-B",
+      "arm": "M1",
+      "treatment": "full-baseline",
+      "fullBaseline": true,
+      "status": "completed",
+      "judgeScores": [
+        99,
+        99
+      ],
+      "blindScore": 99.0,
+      "activeMinutes": 63.82,
+      "wallClockMinutes": 63.98,
+      "usage": {
+        "inputTokens": 19378018,
+        "cachedInputTokens": 17945856,
+        "outputTokens": 136578,
+        "reasoningOutputTokens": 36931,
+        "totalTokens": 19514596,
+        "sessions": 42
+      },
+      "credits": 252.89,
+      "auditPassed": true
+    },
+    {
+      "runId": "cmf-r2",
+      "candidate": "Candidate-C",
+      "arm": "M1",
+      "treatment": "full-baseline",
+      "fullBaseline": true,
+      "status": "completed",
+      "judgeScores": [
+        100,
+        100
+      ],
+      "blindScore": 100.0,
+      "activeMinutes": 56.94,
+      "wallClockMinutes": 57.08,
+      "usage": {
+        "inputTokens": 15645958,
+        "cachedInputTokens": 14304768,
+        "outputTokens": 122718,
+        "reasoningOutputTokens": 30653,
+        "totalTokens": 15768676,
+        "sessions": 41
+      },
+      "credits": 219.25,
+      "auditPassed": true
+    }
+  ],
+  "effects": {
+    "full-baseline-minus-terse-bare": 20.0,
+    "full-baseline-minus-detailed-bare": 0.0
+  }
+}

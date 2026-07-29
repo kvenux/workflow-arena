@@ -1,0 +1,1127 @@
+diff --git a/docs/src/rules/preserve-caught-error.md b/docs/src/rules/preserve-caught-error.md
+index 669c2448..72a89356 100644
+--- a/docs/src/rules/preserve-caught-error.md
++++ b/docs/src/rules/preserve-caught-error.md
+@@ -117,9 +117,10 @@ try {
+ 
+ ## Options
+ 
+-This rule takes a single option — an object with the following optional property:
++This rule takes a single option — an object with the following optional properties:
+ 
+ - `requireCatchParameter`: Requires the catch blocks to always have the caught error parameter when set to `true`. By default, this is `false`.
++- `errorClassNames`: Additional error class names to check for cause preservation. By default, this is `[]`.
+ 
+ ### requireCatchParameter
+ 
+@@ -163,6 +164,138 @@ try {
+ 
+ :::
+ 
++### errorClassNames
++
++By default, this rule checks only the built-in `Error` types (`Error`, `EvalError`, `RangeError`, `ReferenceError`, `SyntaxError`, `TypeError`, `URIError`, `AggregateError`). Use `errorClassNames` to also check custom error classes.
++
++Each entry can be either a string or an object:
++
++- A **string** specifies the class name. The constructor is assumed to accept the options object as the second argument, matching the built-in `Error` signature.
++- An **object** with `name` and `argumentPosition` is used when the constructor accepts the options object at a different position. `argumentPosition` is 1-indexed.
++
++```json
++{
++    "rules": {
++        "preserve-caught-error": ["error", {
++            "errorClassNames": [
++                "AppError",
++                { "name": "APIError", "argumentPosition": 3 }
++            ]
++        }]
++    }
++}
++```
++
++Example of **incorrect** code for the `{ "errorClassNames": ["AppError"] }` option:
++
++::: incorrect
++
++```js
++/* eslint preserve-caught-error: ["error", { "errorClassNames": ["AppError"] }] */
++
++class AppError extends Error {}
++
++try {
++	doSomething();
++} catch (err) {
++	throw new AppError("Something failed");
++}
++```
++
++:::
++
++Example of **correct** code for the `{ "errorClassNames": ["AppError"] }` option:
++
++::: correct
++
++```js
++/* eslint preserve-caught-error: ["error", { "errorClassNames": ["AppError"] }] */
++
++class AppError extends Error {}
++
++try {
++	doSomething();
++} catch (err) {
++	throw new AppError("Something failed", { cause: err });
++}
++```
++
++:::
++
++Example of **incorrect** code for the `{ "errorClassNames": [{ "name": "APIError", "argumentPosition": 3 }] }` option:
++
++::: incorrect
++
++```js
++/* eslint preserve-caught-error: ["error", { "errorClassNames": [{ "name": "APIError", "argumentPosition": 3 }] }] */
++
++class APIError extends Error {
++	constructor(message, statusCode, options) {
++		super(message, options);
++		this.statusCode = statusCode;
++	}
++}
++
++try {
++	doSomething();
++} catch (err) {
++	throw new APIError("Request failed", 500);
++}
++```
++
++:::
++
++Example of **correct** code for the `{ "errorClassNames": [{ "name": "APIError", "argumentPosition": 3 }] }` option:
++
++::: correct
++
++```js
++/* eslint preserve-caught-error: ["error", { "errorClassNames": [{ "name": "APIError", "argumentPosition": 3 }] }] */
++
++class APIError extends Error {
++	constructor(message, statusCode, options) {
++		super(message, options);
++		this.statusCode = statusCode;
++	}
++}
++
++try {
++	doSomething();
++} catch (err) {
++	throw new APIError("Request failed", 500, { cause: err });
++}
++```
++
++:::
++
++## Known Limitations
++
++This rule identifies custom error classes strictly by their name in the AST. Because it does not trace scope or type information, local shadowing will cause false positives.
++
++If a configured error class is shadowed by a local declaration, the rule will still flag it, even if the local class has a different signature and does not accept a `cause` option.
++
++Example of a false positive:
++
++```js
++/* eslint preserve-caught-error: ["error", { errorClassNames: ["AppError"] }] */
++
++function makeWrapped() {
++    // Local class shadows the intended global/imported "AppError"
++    class AppError {
++        constructor(err) { 
++            this.original = err; 
++        }
++    }
++    
++    try {
++        doSomething();
++    } catch (err) {
++        // Falsely reported as "missingCause" despite the local signature not accepting options
++        throw new AppError(err);
++    }
++}
++```
++
+ ## When Not To Use It
+ 
+ You might not want to enable this rule if:
+diff --git a/lib/rules/preserve-caught-error.js b/lib/rules/preserve-caught-error.js
+index cd8f3707..1bcdacbd 100644
+--- a/lib/rules/preserve-caught-error.js
++++ b/lib/rules/preserve-caught-error.js
+@@ -40,18 +40,13 @@ const BUILT_IN_ERROR_TYPES = new Set([
+ /**
+  * Finds and returns information about the `cause` property of an error being thrown.
+  * @param {ASTNode} throwStatement `ThrowStatement` to be checked.
++ * @param {number} optionsIndex The index of the options argument in the error constructor.
+  * @returns {{ value: ASTNode; multipleDefinitions: boolean; } | UNKNOWN_CAUSE | null}
+  * Information about the `cause` of the error being thrown, such as the value node and
+  * whether there are multiple definitions of `cause`. `null` if there is no `cause`.
+  */
+-function getErrorCause(throwStatement) {
++function getErrorCause(throwStatement, optionsIndex) {
+ 	const throwExpression = throwStatement.argument;
+-	/*
+-	 * Determine which argument index holds the options object
+-	 * `AggregateError` is a special case as it accepts the `options` object as third argument.
+-	 */
+-	const optionsIndex =
+-		throwExpression.callee.name === "AggregateError" ? 2 : 1;
+ 
+ 	/*
+ 	 * Make sure there is no `SpreadElement` at or before the `optionsIndex`
+@@ -152,6 +147,7 @@ module.exports = {
+ 		defaultOptions: [
+ 			{
+ 				requireCatchParameter: false,
++				errorClassNames: [],
+ 			},
+ 		],
+ 
+@@ -161,14 +157,6 @@ module.exports = {
+ 			recommended: true,
+ 			url: "https://eslint.org/docs/latest/rules/preserve-caught-error", // URL to the documentation page for this rule
+ 		},
+-		/*
+-		 * TODO: We should allow passing `customErrorTypes` option once something like `typescript-eslint`'s
+-		 * 		`TypeOrValueSpecifier` is implemented in core Eslint.
+-		 *      See:
+-		 * 		1. https://typescript-eslint.io/packages/type-utils/type-or-value-specifier/
+-		 *      2. https://github.com/eslint/eslint/pull/19913#discussion_r2192608593
+-		 *      3. https://github.com/eslint/eslint/discussions/16540
+-		 */
+ 		schema: [
+ 			{
+ 				type: "object",
+@@ -178,6 +166,33 @@ module.exports = {
+ 						description:
+ 							"Requires the catch blocks to always have the caught error parameter so it is not discarded.",
+ 					},
++					errorClassNames: {
++						type: "array",
++						description:
++							"Additional error class names to check for cause preservation.",
++						items: {
++							oneOf: [
++								{
++									type: "string",
++								},
++								{
++									type: "object",
++									required: ["name", "argumentPosition"],
++									properties: {
++										name: {
++											type: "string",
++										},
++										argumentPosition: {
++											type: "integer",
++											minimum: 1,
++										},
++									},
++									additionalProperties: false,
++								},
++							],
++						},
++						uniqueItems: true,
++					},
+ 				},
+ 				additionalProperties: false,
+ 			},
+@@ -201,12 +216,34 @@ module.exports = {
+ 
+ 	create(context) {
+ 		const sourceCode = context.sourceCode;
+-		const [{ requireCatchParameter }] = context.options;
++		const [{ requireCatchParameter, errorClassNames }] = context.options;
++
++		const errorClassNamesMap = new Map();
++		for (const item of errorClassNames) {
++			const name = typeof item === "string" ? item : item.name;
++			const argumentPosition =
++				typeof item === "string" ? 2 : item.argumentPosition;
++
++			errorClassNamesMap.set(name, argumentPosition);
++		}
+ 
+ 		//----------------------------------------------------------------------
+ 		// Helpers
+ 		//----------------------------------------------------------------------
+ 
++		/**
++		 * Checks if the given callee refers to a built-in global Error constructor.
++		 * @param {ASTNode} callee The callee node.
++		 * @returns {boolean} `true` if the callee is a built-in global Error constructor.
++		 */
++		function isBuiltInGlobalError(callee) {
++			return (
++				callee.type === "Identifier" &&
++				BUILT_IN_ERROR_TYPES.has(callee.name) &&
++				sourceCode.isGlobalReference(callee)
++			);
++		}
++
+ 		/**
+ 		 * Checks if a `ThrowStatement` is constructing and throwing a new `Error` object.
+ 		 *
+@@ -216,18 +253,33 @@ module.exports = {
+ 		 * @returns {boolean} `true` if a new "Error" is being thrown, else `false`.
+ 		 */
+ 		function isThrowingNewError(throwStatement) {
++			if (!(
++				throwStatement.argument.type === "NewExpression" ||
++				throwStatement.argument.type === "CallExpression"
++			)) {
++				return false;
++			}
++
++			const callee = throwStatement.argument.callee;
++
++			/*
++			 * Make sure the thrown Error instance is one of the built-in global error types.
++			 * Custom imports could shadow this, which would lead to false positives.
++			 * e.g. import { Error } from "./my-custom-error.js";
++			 *      throw Error("Failed to perform error prone operations");
++			 */
++			if (isBuiltInGlobalError(callee)) {
++				return true;
++			}
++
++			const target =
++				callee.type === "MemberExpression" && !callee.computed
++					? callee.property
++					: callee;
++
+ 			return (
+-				(throwStatement.argument.type === "NewExpression" ||
+-					throwStatement.argument.type === "CallExpression") &&
+-				throwStatement.argument.callee.type === "Identifier" &&
+-				BUILT_IN_ERROR_TYPES.has(throwStatement.argument.callee.name) &&
+-				/*
+-				 * Make sure the thrown Error is instance is one of the built-in global error types.
+-				 * Custom imports could shadow this, which would lead to false positives.
+-				 * e.g. import { Error } from "./my-custom-error.js";
+-				 *      throw Error("Failed to perform error prone operations");
+-				 */
+-				sourceCode.isGlobalReference(throwStatement.argument.callee)
++				target.type === "Identifier" &&
++				errorClassNamesMap.has(target.name)
+ 			);
+ 		}
+ 
+@@ -323,8 +375,30 @@ module.exports = {
+ 						return;
+ 					}
+ 
++					// Determine the options argument index
++					const callee = throwStatement.argument.callee;
++					const errorClassName =
++						callee.type === "Identifier"
++							? callee.name
++							: callee.property.name;
++
++					const builtInGlobalError = isBuiltInGlobalError(callee);
++
++					let optionsIndex;
++					if (builtInGlobalError) {
++						optionsIndex =
++							errorClassName === "AggregateError" ? 2 : 1;
++					} else {
++						const argumentPosition =
++							errorClassNamesMap.get(errorClassName);
++						optionsIndex = argumentPosition - 1;
++					}
++
+ 					// Check if there is a cause attached to the new error
+-					const errorCauseInfo = getErrorCause(throwStatement);
++					const errorCauseInfo = getErrorCause(
++						throwStatement,
++						optionsIndex,
++					);
+ 
+ 					if (errorCauseInfo === UNKNOWN_CAUSE) {
+ 						// Error options exist, but too complicated to be analyzed/fixed
+@@ -343,11 +417,33 @@ module.exports = {
+ 										const throwExpression =
+ 											throwStatement.argument;
+ 										const args = throwExpression.arguments;
+-										const errorType =
+-											throwExpression.callee.name;
++
++										/**
++										 * Inserts `cause` into the options argument if it is an `ObjectExpression`.
++										 * @param {ASTNode} optionsArg The options argument node.
++										 * @returns {Fix | null} The fix, or `null` if the argument is not an object.
++										 */
++										function fixExistingOptions(
++											optionsArg,
++										) {
++											if (
++												optionsArg.type ===
++												"ObjectExpression"
++											) {
++												return insertCauseIntoOptions(
++													fixer,
++													optionsArg,
++													caughtError.name,
++												);
++											}
++											return null;
++										}
+ 
+ 										// AggregateError: errors, message, options
+-										if (errorType === "AggregateError") {
++										if (
++											builtInGlobalError &&
++											errorClassName === "AggregateError"
++										) {
+ 											const errorsArg = args[0];
+ 											const messageArg = args[1];
+ 											const optionsArg = args[2];
+@@ -403,27 +499,86 @@ module.exports = {
+ 												);
+ 											}
+ 
+-											if (
+-												optionsArg.type ===
+-												"ObjectExpression"
+-											) {
+-												return insertCauseIntoOptions(
+-													fixer,
+-													optionsArg,
+-													caughtError.name,
++											return fixExistingOptions(
++												optionsArg,
++											);
++										}
++
++										// Normal Error types
++										if (builtInGlobalError) {
++											const messageArg = args[0];
++											const optionsArg = args[1];
++
++											if (!messageArg) {
++												// Case: `throw new Error()` → insert both message and options
++												const lastToken =
++													sourceCode.getLastToken(
++														throwExpression,
++													);
++												const lastCalleeToken =
++													sourceCode.getLastToken(
++														throwExpression.callee,
++													);
++												const parenToken =
++													sourceCode.getFirstTokenBetween(
++														lastCalleeToken,
++														lastToken,
++														astUtils.isOpeningParenToken,
++													);
++
++												if (parenToken) {
++													return fixer.insertTextAfter(
++														parenToken,
++														`"", { cause: ${caughtError.name} }`,
++													);
++												}
++												return fixer.insertTextAfter(
++													throwExpression.callee,
++													`("", { cause: ${caughtError.name} })`,
+ 												);
+ 											}
++											if (!optionsArg) {
++												// Case: `throw new Error("Some message")` → insert only options
++												return fixer.insertTextAfter(
++													getLastArgumentToken(
++														messageArg,
++														throwExpression,
++													),
++													`, { cause: ${caughtError.name} }`,
++												);
++											}
++
++											return fixExistingOptions(
++												optionsArg,
++											);
++										}
++
++										// Custom error types
++										const optionsArg = args[optionsIndex];
+ 
+-											// Complex dynamic options — skip
++										/*
++										 * Custom error signature is unknown, so skip the suggestion rather
++										 * than synthesize placeholder values for missing positional args.
++										 */
++										if (args.length < optionsIndex) {
+ 											return null;
+ 										}
+ 
+-										// Normal Error types
+-										const messageArg = args[0];
+-										const optionsArg = args[1];
++										if (!optionsArg) {
++											const lastProvidedArg = args.at(-1);
++
++											if (lastProvidedArg) {
++												// Options slot missing, all prior args provided → append options
++												return fixer.insertTextAfter(
++													getLastArgumentToken(
++														lastProvidedArg,
++														throwExpression,
++													),
++													`, { cause: ${caughtError.name} }`,
++												);
++											}
+ 
+-										if (!messageArg) {
+-											// Case: `throw new Error()` → insert both message and options
++											// argumentPosition: 1 and no args → insert `{ cause: err }` inside parens
+ 											const lastToken =
+ 												sourceCode.getLastToken(
+ 													throwExpression,
+@@ -442,37 +597,16 @@ module.exports = {
+ 											if (parenToken) {
+ 												return fixer.insertTextAfter(
+ 													parenToken,
+-													`"", { cause: ${caughtError.name} }`,
++													`{ cause: ${caughtError.name} }`,
+ 												);
+ 											}
+ 											return fixer.insertTextAfter(
+ 												throwExpression.callee,
+-												`("", { cause: ${caughtError.name} })`,
+-											);
+-										}
+-										if (!optionsArg) {
+-											// Case: `throw new Error("Some message")` → insert only options
+-											return fixer.insertTextAfter(
+-												getLastArgumentToken(
+-													messageArg,
+-													throwExpression,
+-												),
+-												`, { cause: ${caughtError.name} }`,
+-											);
+-										}
+-
+-										if (
+-											optionsArg.type ===
+-											"ObjectExpression"
+-										) {
+-											return insertCauseIntoOptions(
+-												fixer,
+-												optionsArg,
+-												caughtError.name,
++												`({ cause: ${caughtError.name} })`,
+ 											);
+ 										}
+ 
+-										return null; // Identifier or spread — do not fix
++										return fixExistingOptions(optionsArg);
+ 									},
+ 								},
+ 							],
+diff --git a/lib/types/rules.d.ts b/lib/types/rules.d.ts
+index 07247bcf..10248c1c 100644
+--- a/lib/types/rules.d.ts
++++ b/lib/types/rules.d.ts
+@@ -4977,6 +4977,16 @@ export interface ESLintRules extends Linter.RulesRecord {
+ 				 * @default false
+ 				 */
+ 				requireCatchParameter: boolean;
++				/**
++				 * @default []
++				 */
++				errorClassNames: Array<
++					| string
++					| {
++							name: string;
++							argumentPosition: number;
++					  }
++				>;
+ 			}>,
+ 		]
+ 	>;
+diff --git a/tests/fixtures/config-rule/schemas.js b/tests/fixtures/config-rule/schemas.js
+index ad4db5c7..479b98f4 100644
+--- a/tests/fixtures/config-rule/schemas.js
++++ b/tests/fixtures/config-rule/schemas.js
+@@ -160,6 +160,13 @@ module.exports = {
+         "type": "string"
+     }],
+ 
++    stringWithNotEnum: [{
++        "type": "string",
++        "not": {
++            "enum": ["always", "never"]
++        }
++    }],
++
+     number: [{
+         "type": "number"
+     }],
+diff --git a/tests/lib/rules/preserve-caught-error.js b/tests/lib/rules/preserve-caught-error.js
+index 563dfa73..83098c1b 100644
+--- a/tests/lib/rules/preserve-caught-error.js
++++ b/tests/lib/rules/preserve-caught-error.js
+@@ -127,6 +127,150 @@ ruleTester.run("preserve-caught-error", rule, {
+ 		} catch (error) {
+ 			throw new Error("Something failed", { cause: anotherError, "cause": error });
+ 		}`,
++
++		// MemberExpression - Custom errors accessed via namespace
++		{
++			code: `
++			const errors = { AppError: class AppError extends Error {} };
++			try {
++				doSomething();
++			} catch (error) {
++				throw new errors.AppError("Something failed", { cause: error });
++			}`,
++			options: [{ errorClassNames: ["AppError"] }],
++		},
++		{
++			code: `
++			const lib = { APIError: class APIError extends Error {} };
++			try {
++				doSomething();
++			} catch (error) {
++				throw new lib.APIError("Something failed", { cause: error });
++			}`,
++			options: [{ errorClassNames: ["APIError"] }],
++		},
++
++		// Custom error class names - valid (Identifier with correct cause)
++		{
++			code: `
++			class CustomApplicationError extends Error {}
++			try {
++				doSomething();
++			} catch (err) {
++				throw new CustomApplicationError("Cause not provided", { cause: err });
++			}`,
++			options: [{ errorClassNames: ["CustomApplicationError"] }],
++		},
++		{
++			code: `
++			class APIError extends Error {}
++			try {
++				doSomething();
++			} catch (error) {
++				throw new APIError("API failed", { cause: error });
++			}`,
++			options: [{ errorClassNames: ["APIError"] }],
++		},
++		/* Custom error not in errorClassNames list — rule should not report */
++		{
++			code: `
++			class CustomError extends Error {}
++			try {
++				doSomething();
++			} catch (err) {
++				throw new CustomError("No cause");
++			}`,
++			options: [{ errorClassNames: [] }],
++		},
++
++		// argumentPosition - custom error with options at position 3
++		{
++			code: `
++			try {
++				doSomething();
++			} catch (err) {
++				throw new MyError("failed", someData, { cause: err });
++			}`,
++			options: [
++				{ errorClassNames: [{ name: "MyError", argumentPosition: 3 }] },
++			],
++		},
++
++		// argumentPosition - custom error with options at position 1
++		{
++			code: `
++			try {
++				doSomething();
++			} catch (err) {
++				throw new SimpleError({ cause: err });
++			}`,
++			options: [
++				{
++					errorClassNames: [
++						{ name: "SimpleError", argumentPosition: 1 },
++					],
++				},
++			],
++		},
++
++		// Duplicate configurations for the same class name apply "last-in wins"
++		{
++			code: `
++			try {
++				doSomething();
++			} catch (err) {
++				throw new AppError("Message", {}, { cause: err });
++			}`,
++			options: [
++				{
++					errorClassNames: [
++						{ name: "AppError", argumentPosition: 2 },
++						{ name: "AppError", argumentPosition: 3 },
++					],
++				},
++			],
++		},
++		{
++			code: `
++			try {
++			    doSomething();
++			} catch (err) {
++			    throw new context.Error("failed", someData, { cause: err });
++			}`,
++			options: [
++				{
++					errorClassNames: [{ name: "Error", argumentPosition: 3 }],
++				},
++			],
++		},
++		{
++			code: `
++			try {
++			    doSomething();
++			} catch (err) {
++			    throw new Error("failed", { cause: err });
++			}`,
++			options: [
++				{
++					errorClassNames: [{ name: "Error", argumentPosition: 3 }],
++				},
++			],
++		},
++		{
++			code: `import { AggregateError } from "some-module";
++			try {
++				doSomething();
++			} catch (err) {
++				throw new AggregateError({ cause: err });
++			}`,
++			options: [
++				{
++					errorClassNames: [
++						{ name: "AggregateError", argumentPosition: 1 },
++					],
++				},
++			],
++		},
+ 	],
+ 	invalid: [
+ 		/* 1. Throws a new Error without cause, even though an error was caught */
+@@ -903,5 +1047,362 @@ ruleTester.run("preserve-caught-error", rule, {
+ 				},
+ 			],
+ 		},
++		{
++			code: `try { doSomething(); } catch (err) { throw new CustomError((foo)); }`,
++			options: [{ errorClassNames: ["CustomError"] }],
++			errors: [
++				{
++					messageId: "missingCause",
++					suggestions: [
++						{
++							messageId: "includeCause",
++							output: `try { doSomething(); } catch (err) { throw new CustomError((foo), { cause: err }); }`,
++						},
++					],
++				},
++			],
++		},
++
++		// Custom error class names - missing cause (Identifier)
++		{
++			code: `
++			class CustomApplicationError extends Error {}
++			try {
++				doSomething();
++			} catch (err) {
++				throw new CustomApplicationError("Cause not provided");
++			}`,
++			options: [{ errorClassNames: ["CustomApplicationError"] }],
++			errors: [
++				{
++					messageId: "missingCause",
++					suggestions: [
++						{
++							messageId: "includeCause",
++							output: `
++			class CustomApplicationError extends Error {}
++			try {
++				doSomething();
++			} catch (err) {
++				throw new CustomApplicationError("Cause not provided", { cause: err });
++			}`,
++						},
++					],
++				},
++			],
++		},
++		{
++			code: `
++			class APIError extends Error {}
++			try {
++				doSomething();
++			} catch (error) {
++				throw new APIError("API failed", { cause: wrong });
++			}`,
++			options: [{ errorClassNames: ["APIError"] }],
++			errors: [
++				{
++					messageId: "incorrectCause",
++					suggestions: [
++						{
++							messageId: "includeCause",
++							output: `
++			class APIError extends Error {}
++			try {
++				doSomething();
++			} catch (error) {
++				throw new APIError("API failed", { cause: error });
++			}`,
++						},
++					],
++				},
++			],
++		},
++
++		// MemberExpression - Custom errors missing cause
++		{
++			code: `
++			const errors = { AppError: class AppError extends Error {} };
++			try {
++				doSomething();
++			} catch (error) {
++				throw new errors.AppError("Something failed");
++			}`,
++			options: [{ errorClassNames: ["AppError"] }],
++			errors: [
++				{
++					messageId: "missingCause",
++					suggestions: [
++						{
++							messageId: "includeCause",
++							output: `
++			const errors = { AppError: class AppError extends Error {} };
++			try {
++				doSomething();
++			} catch (error) {
++				throw new errors.AppError("Something failed", { cause: error });
++			}`,
++						},
++					],
++				},
++			],
++		},
++
++		// MemberExpression - Custom errors with incorrect cause
++		{
++			code: `
++			const lib = { APIError: class APIError extends Error {} };
++			try {
++				doSomething();
++			} catch (error) {
++				throw new lib.APIError("Something failed", { cause: wrong });
++			}`,
++			options: [{ errorClassNames: ["APIError"] }],
++			errors: [
++				{
++					messageId: "incorrectCause",
++					suggestions: [
++						{
++							messageId: "includeCause",
++							output: `
++			const lib = { APIError: class APIError extends Error {} };
++			try {
++				doSomething();
++			} catch (error) {
++				throw new lib.APIError("Something failed", { cause: error });
++			}`,
++						},
++					],
++				},
++			],
++		},
++
++		// argumentPosition - missing cause at position 3
++		{
++			code: `
++			try {
++				doSomething();
++			} catch (err) {
++				throw new MyError("failed", someData);
++			}`,
++			options: [
++				{ errorClassNames: [{ name: "MyError", argumentPosition: 3 }] },
++			],
++			errors: [
++				{
++					messageId: "missingCause",
++					suggestions: [
++						{
++							messageId: "includeCause",
++							output: `
++			try {
++				doSomething();
++			} catch (err) {
++				throw new MyError("failed", someData, { cause: err });
++			}`,
++						},
++					],
++				},
++			],
++		},
++
++		// argumentPosition - incorrect cause at position 3
++		{
++			code: `
++			try {
++				doSomething();
++			} catch (err) {
++				throw new MyError("failed", someData, { cause: wrong });
++			}`,
++			options: [
++				{ errorClassNames: [{ name: "MyError", argumentPosition: 3 }] },
++			],
++			errors: [
++				{
++					messageId: "incorrectCause",
++					suggestions: [
++						{
++							messageId: "includeCause",
++							output: `
++			try {
++				doSomething();
++			} catch (err) {
++				throw new MyError("failed", someData, { cause: err });
++			}`,
++						},
++					],
++				},
++			],
++		},
++
++		// argumentPosition - missing cause at position 1
++		{
++			code: `
++			try {
++				doSomething();
++			} catch (err) {
++				throw new SimpleError();
++			}`,
++			options: [
++				{
++					errorClassNames: [
++						{ name: "SimpleError", argumentPosition: 1 },
++					],
++				},
++			],
++			errors: [
++				{
++					messageId: "missingCause",
++					suggestions: [
++						{
++							messageId: "includeCause",
++							output: `
++			try {
++				doSomething();
++			} catch (err) {
++				throw new SimpleError({ cause: err });
++			}`,
++						},
++					],
++				},
++			],
++		},
++
++		// Custom error with fewer args than the options position - no suggestion
++		{
++			code: `
++			try {
++				doSomething();
++			} catch (err) {
++				throw new MyError();
++			}`,
++			options: [{ errorClassNames: ["MyError"] }],
++			errors: [
++				{
++					messageId: "missingCause",
++					suggestions: [],
++				},
++			],
++		},
++		{
++			code: `
++			try {
++			    doSomething();
++			} catch (err) {
++			    throw new context.Error("failed", someData);
++			}`,
++			options: [
++				{
++					errorClassNames: [{ name: "Error", argumentPosition: 3 }],
++				},
++			],
++			errors: [
++				{
++					messageId: "missingCause",
++					suggestions: [
++						{
++							messageId: "includeCause",
++							output: `
++			try {
++			    doSomething();
++			} catch (err) {
++			    throw new context.Error("failed", someData, { cause: err });
++			}`,
++						},
++					],
++				},
++			],
++		},
++		{
++			code: `
++			try {
++			    doSomething();
++			} catch (err) {
++			    throw new Error("failed");
++			}`,
++			options: [
++				{
++					errorClassNames: [{ name: "Error", argumentPosition: 3 }],
++				},
++			],
++			errors: [
++				{
++					messageId: "missingCause",
++					suggestions: [
++						{
++							messageId: "includeCause",
++							output: `
++			try {
++			    doSomething();
++			} catch (err) {
++			    throw new Error("failed", { cause: err });
++			}`,
++						},
++					],
++				},
++			],
++		},
++		{
++			code: `import { AggregateError } from "some-module";
++			try {
++				doSomething();
++			} catch (err) {
++				throw new AggregateError();
++			}`,
++			options: [
++				{
++					errorClassNames: [
++						{ name: "AggregateError", argumentPosition: 1 },
++					],
++				},
++			],
++			errors: [
++				{
++					messageId: "missingCause",
++					suggestions: [
++						{
++							messageId: "includeCause",
++							output: `import { AggregateError } from "some-module";
++			try {
++				doSomething();
++			} catch (err) {
++				throw new AggregateError({ cause: err });
++			}`,
++						},
++					],
++				},
++			],
++		},
++		{
++			code: `import { AggregateError } from "some-module";
++			try {
++				doSomething();
++			} catch (err) {
++				throw new AggregateError({ cause: wrong });
++			}`,
++			options: [
++				{
++					errorClassNames: [
++						{ name: "AggregateError", argumentPosition: 1 },
++					],
++				},
++			],
++			errors: [
++				{
++					messageId: "incorrectCause",
++					suggestions: [
++						{
++							messageId: "includeCause",
++							output: `import { AggregateError } from "some-module";
++			try {
++				doSomething();
++			} catch (err) {
++				throw new AggregateError({ cause: err });
++			}`,
++						},
++					],
++				},
++			],
++		},
+ 	],
+ });
+diff --git a/tests/tools/config-rule.js b/tests/tools/config-rule.js
+index abd1495f..7fccb0ca 100644
+--- a/tests/tools/config-rule.js
++++ b/tests/tools/config-rule.js
+@@ -390,6 +390,18 @@ describe("ConfigRule", () => {
+ 			});
+ 		});
+ 
++		describe("for a schema with a string and not: { enum }", () => {
++			const actualConfigs = generateConfigsFromSchema(
++				schema.stringWithNotEnum,
++			);
++
++			it("should create configs with a non-empty example string", () => {
++				assert.isArray(actualConfigs);
++				assert.strictEqual(actualConfigs.length, 2);
++				assert.deepStrictEqual(actualConfigs[1], [2, "example"]);
++			});
++		});
++
+ 		describe("for a schema with a number", () => {
+ 			const actualConfigs = generateConfigsFromSchema(schema.number);
+ 
+diff --git a/tools/config-rule.js b/tools/config-rule.js
+index da7b75ec..3dc63db7 100644
+--- a/tools/config-rule.js
++++ b/tools/config-rule.js
+@@ -279,12 +279,7 @@ function getPossibleValuesFromSchema(schema, rootSchema) {
+ 
+ 	switch (schema.type) {
+ 		case "string":
+-			if (
+-				schema.pattern ||
+-				schema.not ||
+-				schema.minLength ||
+-				schema.format
+-			) {
++			if (schema.pattern || schema.minLength || schema.format) {
+ 				return [];
+ 			}
+ 			return ["example"];

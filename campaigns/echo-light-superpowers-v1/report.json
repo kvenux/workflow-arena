@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "campaign": "echo-light-superpowers-v1",
+  "generatedAt": "2026-07-26",
+  "exploratory": true,
+  "replicatesPerArm": 1,
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "task": "Echo MustUnixTime documentation correction",
+  "arms": {
+    "matrixspecLight": {
+      "run": "runs/matrixspec-light-r1l",
+      "status": "completed",
+      "oracleExact": true,
+      "goTestAll": "passed",
+      "candidateCalls": 8,
+      "inputTokens": 1264504,
+      "cachedInputTokens": 1077760,
+      "nonCachedInputTokens": 186744,
+      "outputTokens": 24600,
+      "inputPlusOutputTokens": 1289104,
+      "toolCalls": 56,
+      "candidateActiveSeconds": 712.5,
+      "endToEndSeconds": 742.9,
+      "operatorQuestions": 0,
+      "operatorTokens": 0,
+      "usdCost": null,
+      "reviewEvidence": "real full-suite test and diff inspection"
+    },
+    "superpowersFull": {
+      "run": "runs/superpowers-full-r3",
+      "status": "completed",
+      "oracleExact": true,
+      "goTestAll": "passed",
+      "candidateTurns": 5,
+      "inputTokens": 2033626,
+      "cachedInputTokens": 1906176,
+      "nonCachedInputTokens": 127450,
+      "outputTokens": 20504,
+      "inputPlusOutputTokens": 2054130,
+      "toolCalls": 27,
+      "commandCalls": 23,
+      "collaborationWaitCalls": 4,
+      "candidateActiveSeconds": 378.091,
+      "endToEndSeconds": 492.987,
+      "operatorQuestions": 4,
+      "operatorTokens": 0,
+      "usdCost": null,
+      "requiredSkillReads": [
+        "brainstorming",
+        "writing-plans",
+        "test-driven-development",
+        "requesting-code-review",
+        "verification-before-completion"
+      ],
+      "reviewEvidence": "invalid: no reviewer spawn or result; four waits had empty receiver_thread_ids"
+    }
+  },
+  "superpowersMinusLight": {
+    "inputTokens": 769122,
+    "inputTokensPercent": 60.8,
+    "cachedInputTokensPercent": 76.9,
+    "nonCachedInputTokensPercent": -31.8,
+    "outputTokens": -4096,
+    "outputTokensPercent": -16.7,
+    "inputPlusOutputTokensPercent": 59.3,
+    "toolCallsPercent": -51.8,
+    "candidateActiveSeconds": -334.409,
+    "candidateActivePercent": -46.9,
+    "endToEndSeconds": -249.913,
+    "endToEndPercent": -33.6
+  },
+  "invalidSetupOverheadLowerBound": {
+    "matrixspecLight": {"turns": 8, "inputTokens": 2020859, "outputTokens": 26669},
+    "superpowersFull": {"turns": 6, "inputTokens": 1427609, "outputTokens": 16224},
+    "note": "Session-visible lower bound only; excluded from arm metrics."
+  }
+}

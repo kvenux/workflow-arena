@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "auditedAtUtc": "2026-07-24T15:04:06.6732185Z",
+  "allAdopted": true,
+  "rows": [
+    {
+      "runId": "eo-r1",
+      "expected": [
+        "openspec-apply-change",
+        "openspec-propose"
+      ],
+      "loaded": [
+        "openspec-apply-change",
+        "openspec-propose"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "cliCalls": 17,
+      "missingArtifacts": [],
+      "deltaSpecCount": 1,
+      "incompleteTasks": 0,
+      "strictValidationPassed": true,
+      "adopted": true
+    },
+    {
+      "runId": "eo-r2",
+      "expected": [
+        "openspec-apply-change",
+        "openspec-propose"
+      ],
+      "loaded": [
+        "openspec-apply-change",
+        "openspec-propose"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "cliCalls": 18,
+      "missingArtifacts": [],
+      "deltaSpecCount": 1,
+      "incompleteTasks": 0,
+      "strictValidationPassed": true,
+      "adopted": true
+    },
+    {
+      "runId": "eo-r3",
+      "expected": [
+        "openspec-apply-change",
+        "openspec-propose"
+      ],
+      "loaded": [
+        "openspec-apply-change",
+        "openspec-propose"
+      ],
+      "missing": [],
+      "forbidden": [],
+      "cliCalls": 18,
+      "missingArtifacts": [],
+      "deltaSpecCount": 1,
+      "incompleteTasks": 0,
+      "strictValidationPassed": true,
+      "adopted": true
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "frozenAtUtc": "2026-07-25T02:24:25.2473840Z",
+  "runs": [
+    {
+      "runId": "s-r1",
+      "path": "runs/s-r1/product-code.diff",
+      "bytes": 19569,
+      "sha256": "3dd9813a8af28b1127d97265755b4687b6219172eed1491a425da1fe6c6c7b9c"
+    },
+    {
+      "runId": "s-r2",
+      "path": "runs/s-r2/product-code.diff",
+      "bytes": 21084,
+      "sha256": "2cf2be8514348dd8998b3d0139eb01e6fbc3dfd99bbf274c48b10cba96038ce9"
+    },
+    {
+      "runId": "s-r3",
+      "path": "runs/s-r3/product-code.diff",
+      "bytes": 21597,
+      "sha256": "57cbafda3f71978f2059621cf223d24b1096706227b15c4427cec00247922ba4"
+    },
+    {
+      "runId": "o-r1",
+      "path": "runs/o-r1/product-code.diff",
+      "bytes": 16929,
+      "sha256": "c7b26bb551a43b1ebe51dfcaab0dc3c17f3e0f3c86aa0688c54800e57cf11cf1"
+    },
+    {
+      "runId": "o-r2",
+      "path": "runs/o-r2/product-code.diff",
+      "bytes": 21697,
+      "sha256": "995dee07656e2aabf8e8da9cb09da55474d28f66e894927135c80cb0873079c7"
+    },
+    {
+      "runId": "o-r3",
+      "path": "runs/o-r3/product-code.diff",
+      "bytes": 19570,
+      "sha256": "03552950100579353ac3d8c9556cbe2eb81ea74e51e1b7ad5737a3a7decacb60"
+    },
+    {
+      "runId": "g-r1",
+      "path": "runs/g-r1/product-code.diff",
+      "bytes": 20217,
+      "sha256": "1984883742ab1c015bf9a5e2c1fea703f803fd01583eeeaa3f51fe7560e20d51"
+    },
+    {
+      "runId": "g-r2",
+      "path": "runs/g-r2/product-code.diff",
+      "bytes": 21170,
+      "sha256": "b93b245402df93424ba0f72934a9e73bea18accf5e052e53537e4fa256bd74b5"
+    },
+    {
+      "runId": "g-r3",
+      "path": "runs/g-r3/product-code.diff",
+      "bytes": 21523,
+      "sha256": "1d0eafaddad744bdd49e934bc8529e6b202a7bf3ca50b0e0df654f5d765081bd"
+    },
+    {
+      "runId": "p-r1",
+      "path": "runs/p-r1/product-code.diff",
+      "bytes": 18571,
+      "sha256": "fe949a63a910f81024cdf94a9f6250314554e6ab6a8f5fb53433941341374fa8"
+    },
+    {
+      "runId": "p-r2",
+      "path": "runs/p-r2/product-code.diff",
+      "bytes": 19461,
+      "sha256": "354e74b3cc0d03e277d6f236fd903772bc35ec23e0f618d1f89e28a2cf92d773"
+    },
+    {
+      "runId": "p-r3",
+      "path": "runs/p-r3/product-code.diff",
+      "bytes": 18068,
+      "sha256": "21616c26085b4bb5742dd70f2c50831154e0e094b107fd9975f85379ac78fdb8"
+    }
+  ]
+}

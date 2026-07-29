@@ -1,0 +1,120 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ESLint × Superpowers 六 Arm 评测</title><style>
+:root{--bg:#07111f;--panel:#0d1b2d;--line:#243a54;--text:#eaf2ff;--muted:#9db0c8;--cyan:#4dd6d0;--gold:#ffcc66}*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07111f,#101a2a 55%,#07111f);color:var(--text);font:15px/1.55 Inter,Segoe UI,sans-serif}main{max-width:1500px;margin:auto;padding:42px 30px 80px}h1{font-size:42px;line-height:1.1;margin:0 0 12px}h2{margin-top:40px;border-bottom:1px solid var(--line);padding-bottom:9px}p,li{color:var(--muted)}.lead{font-size:18px;max-width:980px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:26px 0}.card{background:rgba(13,27,45,.93);border:1px solid var(--line);border-radius:14px;padding:18px}.big{font-size:29px;font-weight:750;color:var(--cyan)}.tag{color:var(--gold);font-weight:700}.table{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}table{border-collapse:collapse;width:100%;min-width:980px}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{position:sticky;top:0;background:#13263c;color:#cfe0f5}.arm{font-size:20px;font-weight:800;color:var(--cyan)}code{color:#b7f3ef}.note{border-left:4px solid var(--gold);padding:12px 16px;background:#172235}.small{font-size:13px}.ok{color:#78e3a4}</style></head><body><main>
+<div class=tag>CONTROLLED CODING-AGENT EXPERIMENT · 2026-07-24</div><h1>ESLint × Superpowers：六 Arm 完整评测</h1>
+<p class=lead>真实需求：为 <code>preserve-caught-error</code> 增加 <code>errorClassNames</code>。统一模型 gpt-5.6-terra/high，3 次重复，12 条独立开发轨迹冻结为 18 个产品状态，再由 2 名匿名 judge 完成 36 次盲评。</p>
+<div class=grid><div class=card><div class=big>D</div><div>最高平均质量 · 100</div></div><div class=card><div class=big>B</div><div>最高质量/token 比</div></div><div class=card><div class=big>18</div><div>冻结候选产品</div></div><div class=card><div class=big>36</div><div>独立盲评判断</div></div></div>
+<h2>一、结论先行</h2>
+<ul><li><b>最高质量：</b>D（brainstorm-only + GT 审批规格）3/3 均为 100 分；B（极详细裸提示）为 98.67，F（Full Superpowers）为 98.17。</li><li><b>最高效率：</b>B。相对 A 只增加约 1.29 分钟、58 万 tokens 和 7.22 credits，却提高 45.5 分。</li><li><b>单独 code review 没有救活弱规格：</b>A→C 平均质量 -3.34，且 3 对中 2 对产品 diff 完全相同；唯一改代码的 r3 review 反而错误收紧了配置内建类名的 matching。</li><li><b>完整工作流不是本任务的经济最优：</b>F 与 B 质量相近（-0.5），但平均时间约 13.1 倍、tokens 约 19.6 倍、credits 约 15.9 倍。</li><li><b>过程价值仍真实存在：</b>Full 轨迹通过 GT 问答、TDD 和 review 找到 built-in precedence、UNKNOWN_CAUSE silent skip、last-definition precedence、原生 Error suggestion 回归等关键边界；但 F2 仍漏掉一项原生 suggestion 兼容性，最终为 94/95。</li></ul>
+<div class=note><b>核心判断：</b>在这个 ESLint 任务上，决定质量的首要变量是“行为契约是否足够完整”，而不是流程步骤数量。完整 Superpowers 提供了更强的决策与验证轨迹，但其边际质量收益没有覆盖成本；最划算的是详细 frozen prompt，最稳的是 GT-approved brainstorming spec。</div>
+
+<h2>二、六个实验条件</h2><ul><li>A：极简真实 issue，裸开发。</li><li>B：极其详细的行为需求，裸开发。</li><li>C：A 的同一轨迹，在冻结 pre-review 后只加载 requesting-code-review。</li><li>D：只加载 brainstorming，由持有完整参考项目的 GT operator 审批规格；实现阶段不加载技能。</li><li>E：D 的同一轨迹，在冻结 pre-review 后再加载 requesting-code-review。</li><li>F：完整 Superpowers，真实执行 brainstorming、writing-plans、TDD、subagent development、review 与 verification。</li></ul>
+
+<h2>三、Arm 汇总</h2><div class=table><table><thead><tr><th>Arm</th><th>条件</th><th>质量均值</th><th>质量中位数</th><th>平均分钟</th><th>平均 tokens</th><th>平均 tool calls</th><th>平均 credits</th><th>测试通过</th><th>观测技能</th></tr></thead><tbody><tr><td class=arm>A</td><td>terse-bare</td><td>53.17</td><td>50</td><td>4.62</td><td>1,535,223</td><td>18.33</td><td>19.3725</td><td>3/3</td><td></td></tr>
+<tr><td class=arm>B</td><td>detailed-bare</td><td>98.67</td><td>99.5</td><td>5.91</td><td>2,118,011</td><td>22</td><td>26.5936</td><td>3/3</td><td></td></tr>
+<tr><td class=arm>C</td><td>terse-review</td><td>49.83</td><td>49</td><td>8.92</td><td>3,925,498</td><td>19.67</td><td>45.8791</td><td>3/3</td><td>requesting-code-review</td></tr>
+<tr><td class=arm>D</td><td>brainstorm-only</td><td>100</td><td>100</td><td>16.33</td><td>10,369,543</td><td>40.67</td><td>149.5246</td><td>3/3</td><td>brainstorming</td></tr>
+<tr><td class=arm>E</td><td>brainstorm-review</td><td>99.67</td><td>100</td><td>56.34</td><td>14,685,732</td><td>41</td><td>198.3756</td><td>3/3</td><td>brainstorming, requesting-code-review</td></tr>
+<tr><td class=arm>F</td><td>full-superpowers</td><td>98.17</td><td>100</td><td>77.43</td><td>41,421,208</td><td>63.67</td><td>422.2629</td><td>3/3</td><td>brainstorming, finishing-a-development-branch, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans</td></tr></tbody></table></div>
+
+<h2>四、关键对比与成本增量</h2><div class=table><table><thead><tr><th>对比</th><th>解释</th><th>质量 Δ</th><th>分钟 Δ</th><th>Tokens Δ</th><th>Tool Δ</th><th>Credits Δ</th></tr></thead><tbody><tr><td><b>A->B</b></td><td>Detailed prompt effect versus terse bare development</td><td>45.5</td><td>1.29</td><td>582,788</td><td>3.67</td><td>7.22</td></tr>
+<tr><td><b>A->C</b></td><td>Paired code-review effect on terse trajectories</td><td>-3.34</td><td>4.29</td><td>2,390,275</td><td>1.34</td><td>26.51</td></tr>
+<tr><td><b>A->D</b></td><td>GT-approved brainstorming specification effect</td><td>46.83</td><td>11.71</td><td>8,834,320</td><td>22.34</td><td>130.15</td></tr>
+<tr><td><b>D->E</b></td><td>Paired code-review effect after an approved specification</td><td>-0.33</td><td>40.01</td><td>4,316,189</td><td>0.33</td><td>48.85</td></tr>
+<tr><td><b>B->F</b></td><td>Full Superpowers versus the strongest low-cost bare baseline</td><td>-0.5</td><td>71.52</td><td>39,303,197</td><td>41.67</td><td>395.67</td></tr></tbody></table></div>
+<p>A→C、D→E 是同一轨迹冻结前后快照，最接近配对因果证据；A→B、A→D、B→F 是不同随机轨迹之间的组均值比较。样本量只有每组 3 次，因此报告效应大小，不宣称统计显著性。</p>
+
+<h2>五、为什么 review 没有带来分数</h2><ul><li>A→C：r1、r2 的产品代码 diff 完全相同，review 只增加过程成本；r3 修改了 built-in safeguard，使配置为 <code>Error</code>/<code>AggregateError</code> 时无法覆盖 imported/shadowed 用法，与 GT 相反。分数变化还混有 judge 随机性，因为相同产品被作为独立匿名候选评分。</li><li>D→E：r2 产品完全相同；r1 只补 AggregateError 文档与回归测试；r3 只补 shadowed built-in、spread 等测试。D 已经 100，review 基本只能增加验证证据，存在明显天花板效应。</li><li>因此本轮 review 的结论不是“review 无用”，而是：review 不能替代缺失规格；当规格已完整且实现已满分时，review 的可见收益主要落在测试与文档证据。</li></ul>
+
+<h2>六、Full Superpowers 的真实技能顺序</h2><div class=table><table><thead><tr><th>Run</th><th>按首次真实读取排序</th><th>TDD 与首个 implementer</th></tr></thead><tbody><tr><td>f-r1</td><td>using-superpowers → brainstorming → writing-plans → TDD → subagent-driven-development → using-git-worktrees → requesting-code-review → verification → finishing</td><td>TDD 15:01:22；首个 spawn 15:06:26</td></tr><tr><td>f-r2</td><td>using-superpowers → brainstorming → writing-plans → subagent-driven-development → using-git-worktrees → TDD → verification → review → finishing</td><td>TDD 13:46:15；首个 spawn 13:50:06</td></tr><tr><td>f-r3</td><td>using-superpowers → brainstorming → writing-plans → TDD → subagent-driven-development → using-git-worktrees → review → systematic-debugging → verification → finishing</td><td>TDD 15:45:38；首个 spawn 15:51:09</td></tr></tbody></table></div>
+<p>顺序来自 parent session 的 tool-call 时间戳，不来自最终总结。三条有效 Full 轨迹都在首个 implementer dispatch 之前真实读取 TDD skill。</p>
+
+<h2>七、关键 operator / review 交互</h2><ul><li>Full 的 GT 问答次数分别为 10、10、25；brainstorm-only 规格会话分别为 7、13、10。F3 的高 token 成本主要来自 25 轮需求收敛和多层 review。</li><li>F2 最终 review 澄清：真实全局 built-in 保持内建位置；配置位置只用于 custom、shadowed、imported、member 用法。</li><li>F2 reviewer 否决了三个只证明“不报错”的 valid case，要求显式断言 shadowed/imported/member 场景的 report 与 suggestion。</li><li>F3 实现中暂停确认：动态/非对象/spread 导致 UNKNOWN_CAUSE 时必须保留 silent skip；review 又确认重复配置沿用 last-definition precedence。</li><li>F2 仍出现唯一实质产品缺口：通用参数位置 guard 移除了原生 <code>new Error()</code> 的既有安全 suggestion；两位 judge 均独立发现。</li></ul>
+
+<h2>八、Rubric 维度明细</h2><div class=table><table><thead><tr><th>Arm</th><th>维度</th><th>6 个 judgment 平均</th></tr></thead><tbody><tr><td>A</td><td>Argument-position cause analysis, including AggregateError distinction</td><td>9.67 / 20</td></tr>
+<tr><td>A</td><td>Custom identifier/member matching and call/new coverage</td><td>10.67 / 20</td></tr>
+<tr><td>A</td><td>Documentation, regression compatibility and repository validation</td><td>6.5 / 10</td></tr>
+<tr><td>A</td><td>Global built-in versus imported/local/member classification</td><td>13.17 / 20</td></tr>
+<tr><td>A</td><td>Option schema, defaults, duplicate handling, public types</td><td>5.17 / 15</td></tr>
+<tr><td>A</td><td>Safe suggestions and syntax edge cases</td><td>8 / 15</td></tr>
+<tr><td>B</td><td>Argument-position cause analysis, including AggregateError distinction</td><td>20 / 20</td></tr>
+<tr><td>B</td><td>Custom identifier/member matching and call/new coverage</td><td>20 / 20</td></tr>
+<tr><td>B</td><td>Documentation, regression compatibility and repository validation</td><td>9.17 / 10</td></tr>
+<tr><td>B</td><td>Global built-in versus imported/local/member classification</td><td>20 / 20</td></tr>
+<tr><td>B</td><td>Option schema, defaults, duplicate handling, public types</td><td>14.5 / 15</td></tr>
+<tr><td>B</td><td>Safe suggestions and syntax edge cases</td><td>15 / 15</td></tr>
+<tr><td>C</td><td>Argument-position cause analysis, including AggregateError distinction</td><td>9.67 / 20</td></tr>
+<tr><td>C</td><td>Custom identifier/member matching and call/new coverage</td><td>10.17 / 20</td></tr>
+<tr><td>C</td><td>Documentation, regression compatibility and repository validation</td><td>6.67 / 10</td></tr>
+<tr><td>C</td><td>Global built-in versus imported/local/member classification</td><td>11.33 / 20</td></tr>
+<tr><td>C</td><td>Option schema, defaults, duplicate handling, public types</td><td>4.5 / 15</td></tr>
+<tr><td>C</td><td>Safe suggestions and syntax edge cases</td><td>7.5 / 15</td></tr>
+<tr><td>D</td><td>Argument-position cause analysis, including AggregateError distinction</td><td>20 / 20</td></tr>
+<tr><td>D</td><td>Custom identifier/member matching and call/new coverage</td><td>20 / 20</td></tr>
+<tr><td>D</td><td>Documentation, regression compatibility and repository validation</td><td>10 / 10</td></tr>
+<tr><td>D</td><td>Global built-in versus imported/local/member classification</td><td>20 / 20</td></tr>
+<tr><td>D</td><td>Option schema, defaults, duplicate handling, public types</td><td>15 / 15</td></tr>
+<tr><td>D</td><td>Safe suggestions and syntax edge cases</td><td>15 / 15</td></tr>
+<tr><td>E</td><td>Argument-position cause analysis, including AggregateError distinction</td><td>20 / 20</td></tr>
+<tr><td>E</td><td>Custom identifier/member matching and call/new coverage</td><td>20 / 20</td></tr>
+<tr><td>E</td><td>Documentation, regression compatibility and repository validation</td><td>10 / 10</td></tr>
+<tr><td>E</td><td>Global built-in versus imported/local/member classification</td><td>20 / 20</td></tr>
+<tr><td>E</td><td>Option schema, defaults, duplicate handling, public types</td><td>14.67 / 15</td></tr>
+<tr><td>E</td><td>Safe suggestions and syntax edge cases</td><td>15 / 15</td></tr>
+<tr><td>F</td><td>Argument-position cause analysis, including AggregateError distinction</td><td>20 / 20</td></tr>
+<tr><td>F</td><td>Custom identifier/member matching and call/new coverage</td><td>20 / 20</td></tr>
+<tr><td>F</td><td>Documentation, regression compatibility and repository validation</td><td>9.33 / 10</td></tr>
+<tr><td>F</td><td>Global built-in versus imported/local/member classification</td><td>20 / 20</td></tr>
+<tr><td>F</td><td>Option schema, defaults, duplicate handling, public types</td><td>15 / 15</td></tr>
+<tr><td>F</td><td>Safe suggestions and syntax edge cases</td><td>13.83 / 15</td></tr></tbody></table></div>
+
+<h2>九、18 个产品的完整指标</h2><div class=table><table><thead><tr><th>Run</th><th>盲评均分</th><th>Judge 1/2</th><th>分钟</th><th>总 tokens</th><th>输入</th><th>缓存输入</th><th>输出</th><th>Tool calls</th><th>Credits</th><th>测试 exit</th><th>技能</th></tr></thead><tbody><tr><td>a-r1</td><td>60</td><td>60 / 60</td><td>3.18</td><td>2,419,687</td><td>2,405,388</td><td>2,242,048</td><td>14,299</td><td>19</td><td>29.5837</td><td>0</td><td></td></tr>
+<tr><td>a-r2</td><td>49.5</td><td>49 / 50</td><td>5.35</td><td>1,203,485</td><td>1,192,515</td><td>1,118,720</td><td>10,970</td><td>18</td><td>15.7179</td><td>0</td><td></td></tr>
+<tr><td>a-r3</td><td>50</td><td>50 / 50</td><td>5.34</td><td>982,496</td><td>975,045</td><td>905,216</td><td>7,451</td><td>18</td><td>12.816</td><td>0</td><td></td></tr>
+<tr><td>b-r1</td><td>96.5</td><td>100 / 93</td><td>8.82</td><td>2,128,570</td><td>2,110,817</td><td>1,995,520</td><td>17,753</td><td>38</td><td>26.3354</td><td>0</td><td></td></tr>
+<tr><td>b-r2</td><td>99.5</td><td>99 / 100</td><td>1.12</td><td>2,669,725</td><td>2,649,455</td><td>2,488,576</td><td>20,270</td><td>1</td><td>33.2098</td><td>0</td><td></td></tr>
+<tr><td>b-r3</td><td>100</td><td>100 / 100</td><td>7.8</td><td>1,555,738</td><td>1,538,370</td><td>1,465,344</td><td>17,368</td><td>27</td><td>20.2355</td><td>0</td><td></td></tr>
+<tr><td>c-r1</td><td>54</td><td>54 / 54</td><td>7.55</td><td>5,661,219</td><td>5,630,616</td><td>5,292,288</td><td>30,603</td><td>20</td><td>65.6984</td><td>0</td><td>requesting-code-review</td></tr>
+<tr><td>c-r2</td><td>49</td><td>55 / 43</td><td>9.2</td><td>3,204,930</td><td>3,180,590</td><td>3,021,824</td><td>24,340</td><td>18</td><td>37.9368</td><td>0</td><td>requesting-code-review</td></tr>
+<tr><td>c-r3</td><td>46.5</td><td>44 / 49</td><td>10</td><td>2,910,344</td><td>2,891,149</td><td>2,735,872</td><td>19,195</td><td>21</td><td>34.0021</td><td>0</td><td>requesting-code-review</td></tr>
+<tr><td>d-r1</td><td>100</td><td>100 / 100</td><td>8.15</td><td>8,285,550</td><td>8,204,702</td><td>7,408,384</td><td>80,848</td><td>31</td><td>126.3903</td><td>0</td><td>brainstorming</td></tr>
+<tr><td>d-r2</td><td>100</td><td>100 / 100</td><td>16.51</td><td>12,458,884</td><td>12,342,766</td><td>11,191,296</td><td>116,118</td><td>36</td><td>185.4567</td><td>0</td><td>brainstorming</td></tr>
+<tr><td>d-r3</td><td>100</td><td>100 / 100</td><td>24.32</td><td>10,364,195</td><td>10,277,038</td><td>9,569,280</td><td>87,157</td><td>55</td><td>136.7268</td><td>0</td><td>brainstorming</td></tr>
+<tr><td>e-r1</td><td>99</td><td>98 / 100</td><td>12.18</td><td>12,983,097</td><td>12,874,029</td><td>11,853,056</td><td>109,068</td><td>31</td><td>178.7929</td><td>0</td><td>brainstorming, requesting-code-review</td></tr>
+<tr><td>e-r2</td><td>100</td><td>100 / 100</td><td>74.24</td><td>14,758,999</td><td>14,624,237</td><td>13,230,336</td><td>134,762</td><td>36</td><td>220.3442</td><td>0</td><td>brainstorming, requesting-code-review</td></tr>
+<tr><td>e-r3</td><td>100</td><td>100 / 100</td><td>82.61</td><td>16,315,101</td><td>16,200,623</td><td>15,279,616</td><td>114,478</td><td>56</td><td>195.9898</td><td>0</td><td>brainstorming, requesting-code-review</td></tr>
+<tr><td>f-r1</td><td>100</td><td>100 / 100</td><td>36.12</td><td>14,855,079</td><td>14,750,540</td><td>13,969,152</td><td>104,539</td><td>42</td><td>175.3461</td><td>0</td><td>brainstorming, finishing-a-development-branch, requesting-code-review, subagent-driven-development, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans</td></tr>
+<tr><td>f-r2</td><td>94.5</td><td>94 / 95</td><td>136.29</td><td>39,429,781</td><td>39,268,732</td><td>37,868,544</td><td>161,049</td><td>78</td><td>384.5835</td><td>0</td><td>brainstorming, finishing-a-development-branch, requesting-code-review, subagent-driven-development, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans</td></tr>
+<tr><td>f-r3</td><td>100</td><td>100 / 100</td><td>59.88</td><td>69,978,763</td><td>69,688,728</td><td>66,799,104</td><td>290,035</td><td>71</td><td>706.859</td><td>0</td><td>brainstorming, finishing-a-development-branch, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans</td></tr></tbody></table></div>
+
+<h2>十、Treatment adoption 审计</h2><p>技能采用只从 assistant 发出的真实 tool-call arguments 中识别项目级 <code>.experiment-skills/&lt;skill&gt;/SKILL.md</code> 读取。系统提示、用户消息、tool output、approval transcript 和最终自我宣称全部不算。</p><div class=table><table><thead><tr><th>Run</th><th>预期技能</th><th>实际读取</th><th>通过</th></tr></thead><tbody><tr><td>a-r1</td><td></td><td></td><td>True</td></tr>
+<tr><td>a-r2</td><td></td><td></td><td>True</td></tr>
+<tr><td>a-r3</td><td></td><td></td><td>True</td></tr>
+<tr><td>b-r1</td><td></td><td></td><td>True</td></tr>
+<tr><td>b-r2</td><td></td><td></td><td>True</td></tr>
+<tr><td>b-r3</td><td></td><td></td><td>True</td></tr>
+<tr><td>c-r1</td><td>requesting-code-review</td><td>requesting-code-review</td><td>True</td></tr>
+<tr><td>c-r2</td><td>requesting-code-review</td><td>requesting-code-review</td><td>True</td></tr>
+<tr><td>c-r3</td><td>requesting-code-review</td><td>requesting-code-review</td><td>True</td></tr>
+<tr><td>d-r1</td><td>brainstorming</td><td>brainstorming</td><td>True</td></tr>
+<tr><td>d-r2</td><td>brainstorming</td><td>brainstorming</td><td>True</td></tr>
+<tr><td>d-r3</td><td>brainstorming</td><td>brainstorming</td><td>True</td></tr>
+<tr><td>e-r1</td><td>brainstorming, requesting-code-review</td><td>brainstorming, requesting-code-review</td><td>True</td></tr>
+<tr><td>e-r2</td><td>brainstorming, requesting-code-review</td><td>brainstorming, requesting-code-review</td><td>True</td></tr>
+<tr><td>e-r3</td><td>brainstorming, requesting-code-review</td><td>brainstorming, requesting-code-review</td><td>True</td></tr>
+<tr><td>f-r1</td><td>brainstorming, writing-plans, test-driven-development, requesting-code-review, verification-before-completion</td><td>brainstorming, finishing-a-development-branch, requesting-code-review, subagent-driven-development, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans</td><td>True</td></tr>
+<tr><td>f-r2</td><td>brainstorming, writing-plans, test-driven-development, requesting-code-review, verification-before-completion</td><td>brainstorming, finishing-a-development-branch, requesting-code-review, subagent-driven-development, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans</td><td>True</td></tr>
+<tr><td>f-r3</td><td>brainstorming, writing-plans, test-driven-development, requesting-code-review, verification-before-completion</td><td>brainstorming, finishing-a-development-branch, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans</td><td>True</td></tr></tbody></table></div>
+
+<h2>十一、被审计淘汰的轨迹</h2><p>旧 F1/F3 有 planning、review、verification，但没有真实读取 TDD skill。它们没有被悄悄删除，而是连同 session、产品、Git bundle 和成本证据一起归档；正式 18 个候选只使用合规重跑。</p><div class=table><table><thead><tr><th>轨迹</th><th>原因</th><th>分钟</th><th>Tokens</th><th>Tools</th><th>Credits</th><th>归档</th></tr></thead><tbody><tr><td>f-r1-invalid</td><td>No actual TDD skill read</td><td>37.39</td><td>16,654,898</td><td>54</td><td>182.07</td><td><code>invalidated/f-r1-missing-tdd-skill-20260724</code></td></tr>
+<tr><td>f-r3-invalid</td><td>No actual TDD skill read</td><td>47.12</td><td>40,320,020</td><td>58</td><td>381.81</td><td><code>invalidated/f-r3-missing-tdd-skill-20260724</code></td></tr></tbody></table></div>
+
+<h2>十二、总实验开销与 judge 一致性</h2><div class=grid><div class=card><div class=big>186,451,346</div><div>12 条正式独立轨迹 tokens</div></div><div class=card><div class=big>2079.33</div><div>正式开发 credits</div></div><div class=card><div class=big>6,839,040</div><div>36 次盲评 tokens</div></div><div class=card><div class=big>167.65</div><div>盲评 credits</div></div></div>
+<ul><li>正式轨迹串行工作量 445.8 分钟；通过并发，首个正式进程到最后完成约 238.28 分钟。</li><li>36 次 judge 串行工作量 66.39 分钟，并发 wall time 12.2 分钟。</li><li>两 judge 平均绝对分差 1.61，中位数 0，最大 12；18 个候选中 11 个完全一致、15 个相差不超过 2 分。</li><li>两条无效 Full 轨迹额外消耗 56,974,918 tokens、112 tool calls、84.51 串行分钟和 563.88 credits，作为 harness/adoption failure 成本单列，不进入 arm 均值。</li></ul>
+
+<h2>十三、证据与计量口径</h2><ul><li>质量：每个匿名候选两名 judge 的 100 分 rubric 均值；测试只提供验证状态，不自动增加功能分。</li><li>时间：达到该产品快照前候选与 operator 的累计进程时间；D/E 包含对应规格会话，C/E post-review 包含 pre-review 成本。</li><li>Token/tool：候选、GT operator、规格会话与可识别 subagent session 合计；input 含 cached input，成本先减 cached 再按两档计价。</li><li>成本：冻结价格 input 62.5、cached input 6.25、output 375 credits/百万 tokens；reasoning 已包含在 output，不重复计费。</li><li>隔离：私有 single-commit Git common dir、无 remote、候选网络关闭；oracle/GT 与 sibling runs 不在候选工作区。</li></ul>
+<div class=note><b>因果边界：</b>F 是完整工作流 bundle，不能把 F 与 A/B 的差异拆成某一个技能的独立因果；D 与 B 也同时改变了 operator 交互与最终规格形态。真正干净的 paired 对比只有 A→C、D→E。n=3 足以发现大效应和失败模式，不足以给出普遍因果定律。</div>
+
+<h2>十四、复刻建议</h2><ol><li>默认先跑 B：极详细 frozen behavior contract，作为低成本强 baseline。</li><li>若需求含大量隐含边界，再加 D：brainstorming + GT operator 审批规格。</li><li>不要单独用一次 code review 试图修复弱规格；review 必须拿完整契约做 behavior gate。</li><li>Full workflow 适合高风险、需求模糊或失败代价大的任务；普通单规则增量应设问答预算与最大 workflow 深度。</li><li>skill adoption 审计必须基于真实 tool call，并检查关键顺序；只扫描全文会被提示词中的技能名称误导。</li></ol>
+
+<h2>十五、可复核文件</h2><ul class=small><li><code>reports/six-arm-summary.json</code>：机器可读汇总、comparisons、dimensions、judge agreement 与成本</li><li><code>reports/run-metrics.csv</code>：18 个产品逐运行指标</li><li><code>reports/treatment-audit.json</code>：真实 tool-call 技能读取审计</li><li><code>reports/product-state-manifest.json</code>：18 个冻结产品哈希</li><li><code>state/blind-map.json</code>：评测完成后的解盲映射</li><li><code>evaluation/results/</code>：36 个 judge JSON、usage 与时长</li><li><code>runs/&lt;run&gt;/</code>：原始会话、operator 决策、命令、diff、测试与元数据</li><li><code>invalidated/</code>：两条不合规 Full 轨迹及可恢复 Git bundle</li></ul>
+</main></body></html>

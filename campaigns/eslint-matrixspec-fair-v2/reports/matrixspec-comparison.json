@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-25T13:34:38.8798114Z",
+  "provenance": {
+    "matrixSpec": "fresh-current-run",
+    "bare": "historical-frozen-not-rerun"
+  },
+  "bareReferences": [
+    {
+      "arm": "Historical bare",
+      "n": 3,
+      "blindScore": 54.83,
+      "activeMinutes": 4.62,
+      "tokensMillions": 1.54,
+      "toolCalls": 18.3,
+      "candidateCredits": 19.37,
+      "provenance": "historical-frozen",
+      "source": "C:\\Users\\kvenu\\playground\\sdd-exp\\campaigns\\eslint-ponytail-full-v1\\reports\\eslint-comparison.md"
+    }
+  ],
+  "matrixSpecArms": [
+    {
+      "arm": "M1",
+      "treatment": "full-baseline",
+      "n": 3,
+      "blindScore": 96.0,
+      "workflowCompleted": 3,
+      "completionRate": 1.0,
+      "activeMinutes": 69.41,
+      "wallClockMinutes": 38.94,
+      "tokensPerRun": 19907412.0,
+      "creditsPerRun": 261.27
+    }
+  ],
+  "runs": [
+    {
+      "runId": "emf2-r3",
+      "candidate": "Candidate-A",
+      "arm": "M1",
+      "treatment": "full-baseline",
+      "fullBaseline": true,
+      "status": "completed",
+      "judgeScores": [
+        93,
+        92
+      ],
+      "blindScore": 92.5,
+      "activeMinutes": 63.27,
+      "wallClockMinutes": 63.4,
+      "usage": {
+        "inputTokens": 18603750,
+        "cachedInputTokens": 17224448,
+        "outputTokens": 136922,
+        "reasoningOutputTokens": 36669,
+        "totalTokens": 18740672,
+        "sessions": 41
+      },
+      "credits": 245.2,
+      "auditPassed": true
+    },
+    {
+      "runId": "emf2-r2",
+      "candidate": "Candidate-B",
+      "arm": "M1",
+      "treatment": "full-baseline",
+      "fullBaseline": true,
+      "status": "completed",
+      "judgeScores": [
+        98,
+        98
+      ],
+      "blindScore": 98.0,
+      "activeMinutes": 90.2,
+      "wallClockMinutes": 11.78,
+      "usage": {
+        "inputTokens": 28423403,
+        "cachedInputTokens": 26533120,
+        "outputTokens": 182769,
+        "reasoningOutputTokens": 49182,
+        "totalTokens": 28606172,
+        "sessions": 56
+      },
+      "credits": 352.51,
+      "auditPassed": true
+    },
+    {
+      "runId": "emf2-r1",
+      "candidate": "Candidate-C",
+      "arm": "M1",
+      "treatment": "full-baseline",
+      "fullBaseline": true,
+      "status": "completed",
+      "judgeScores": [
+        100,
+        95
+      ],
+      "blindScore": 97.5,
+      "activeMinutes": 54.75,
+      "wallClockMinutes": 41.64,
+      "usage": {
+        "inputTokens": 12241467,
+        "cachedInputTokens": 11185920,
+        "outputTokens": 133926,
+        "reasoningOutputTokens": 29386,
+        "totalTokens": 12375393,
+        "sessions": 43
+      },
+      "credits": 186.11,
+      "auditPassed": true
+    }
+  ],
+  "effects": {
+    "full-baseline-minus-historical-bare": 41.17
+  }
+}

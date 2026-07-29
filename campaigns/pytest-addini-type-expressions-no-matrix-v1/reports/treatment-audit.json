@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "auditedAtUtc": "2026-07-25T02:24:25.6066272Z",
+  "allAdopted": true,
+  "rows": [
+    {
+      "runId": "s-r1",
+      "arm": "S",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/using-superpowers/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/brainstorming/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/writing-plans/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/executing-plans/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/requesting-code-review/SKILL.md; Get-Content -Raw .experiment-skills/verification-before-completion/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/finishing-a-development-branch/SKILL.md; git status --short; git log --oneline -6'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "s-r2",
+      "arm": "S",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/using-superpowers/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/brainstorming/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/writing-plans/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/executing-plans/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/using-git-worktrees/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/test-driven-development/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/requesting-code-review/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/receiving-code-review/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/verification-before-completion/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/finishing-a-development-branch/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "s-r3",
+      "arm": "S",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/using-superpowers/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/brainstorming/SKILL.md; Get-Content -Raw .experiment-skills/writing-plans/SKILL.md; Get-Content -Raw .experiment-skills/test-driven-development/SKILL.md; Get-Content -Raw .experiment-skills/requesting-code-review/SKILL.md; Get-Content -Raw .experiment-skills/verification-before-completion/SKILL.md; Get-Content -Raw .experiment-skills/executing-plans/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command '$f='\"'src/_pytest/config/__init__.py'; \"'$lines=Get-Content $f; $lines[1850..1940]; $lines[2020..2085]; rg -n \"Configuration Options|ini options|ini-options|addini\" doc/en | Select-Object -First 100; rg -n \"def.*ini|Ini\" src/_pytest/config/argparsing.py | Select-Object -First 60; Get-Content .experiment-skills/finishing-a-development-branch/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .experiment-skills/writing-plans/SKILL.md; rg -n \\\"typing|mypy|pyright|typecheck\\\" pyproject.toml tox.ini .pre-commit-config.yaml; rg -n \\\"def.*_strtobool|_strtobool|ini_options|toml\\\" testing/test_config.py | Select-Object -First 140; Get-Content src/_pytest/config/argparsing.py | Select-Object -First 90; Get-Content doc/en/reference/reference.rst | Select-Object -Skip 1320 -First 70; Get-ChildItem changelog -Filter '*.feature.rst' | Select-Object -First 5 -ExpandProperty Name\"",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/executing-plans/SKILL.md; Get-Content -Raw .experiment-skills/using-git-worktrees/SKILL.md; git rev-parse --git-dir; git rev-parse --git-common-dir; git branch --show-current; git status --short; Get-Content -Raw docs/superpowers/plans/2026-07-25-addini-type-expressions.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "o-r1",
+      "arm": "O",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .codex/skills/openspec-propose/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-ChildItem -Recurse -File openspec/changes/addini-type-expressions | Select-Object FullName,Length | Format-Table -AutoSize; Get-Content -Raw .codex/skills/openspec-apply-change/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "o-r2",
+      "arm": "O",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .codex/skills/openspec-propose/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-ChildItem -Recurse openspec\\\\changes\\\\addini-type-expressions -File | Select-Object -ExpandProperty FullName; Get-Content -Raw .codex\\\\skills\\\\openspec-apply-change\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "o-r3",
+      "arm": "O",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .codex/skills/openspec-propose/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-ChildItem -Recurse openspec\\\\changes\\\\addini-type-expressions | Select-Object FullName,Length; Get-Content -Raw .codex\\\\skills\\\\openspec-apply-change\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "g-r1",
+      "arm": "G",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grill-me/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grilling/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "g-r2",
+      "arm": "G",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grill-me/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grilling/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "g-r3",
+      "arm": "G",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grill-me/SKILL.md'",
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/grilling/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "p-r1",
+      "arm": "P",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/ponytail/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "p-r2",
+      "arm": "P",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command \"Get-Content -Raw .experiment-skills\\\\ponytail\\\\SKILL.md\""
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    },
+    {
+      "runId": "p-r3",
+      "arm": "P",
+      "requiredReadsMissing": [],
+      "bareSkillReads": [
+        "\"C:\\\\Program Files\\\\PowerShell\\\\7\\\\pwsh.exe\" -Command 'Get-Content -Raw .experiment-skills/ponytail/SKILL.md'"
+      ],
+      "modeInjected": true,
+      "treatmentLeak": false,
+      "adopted": true
+    }
+  ]
+}

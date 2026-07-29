@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-25T13:34:38.8795314Z",
+  "provenance": {
+    "matrixSpec": "fresh-current-run",
+    "bare": "historical-frozen-not-rerun"
+  },
+  "bareReferences": [
+    {
+      "arm": "Historical bare",
+      "n": 3,
+      "blindScore": 95.0,
+      "activeMinutes": 5.86,
+      "tokensMillions": 1.38,
+      "toolCalls": 24.0,
+      "candidateCredits": 18.48,
+      "provenance": "historical-frozen",
+      "source": "C:\\Users\\kvenu\\playground\\sdd-exp\\campaigns\\pytest-plugin-entry-points-matrix-v1\\reports\\matrix-comparison.md"
+    }
+  ],
+  "matrixSpecArms": [
+    {
+      "arm": "M1",
+      "treatment": "full-baseline",
+      "n": 3,
+      "blindScore": 95.17,
+      "workflowCompleted": 3,
+      "completionRate": 1.0,
+      "activeMinutes": 68.21,
+      "wallClockMinutes": 34.62,
+      "tokensPerRun": 22091988.0,
+      "creditsPerRun": 267.72
+    }
+  ],
+  "runs": [
+    {
+      "runId": "ppmf-r3",
+      "candidate": "Candidate-A",
+      "arm": "M1",
+      "treatment": "full-baseline",
+      "fullBaseline": true,
+      "status": "completed",
+      "judgeScores": [
+        86,
+        95
+      ],
+      "blindScore": 90.5,
+      "activeMinutes": 74.36,
+      "wallClockMinutes": 74.49,
+      "usage": {
+        "inputTokens": 26878155,
+        "cachedInputTokens": 25533952,
+        "outputTokens": 142371,
+        "reasoningOutputTokens": 42269,
+        "totalTokens": 27020526,
+        "sessions": 35
+      },
+      "credits": 296.99,
+      "auditPassed": true
+    },
+    {
+      "runId": "ppmf-r2",
+      "candidate": "Candidate-B",
+      "arm": "M1",
+      "treatment": "full-baseline",
+      "fullBaseline": true,
+      "status": "completed",
+      "judgeScores": [
+        100,
+        100
+      ],
+      "blindScore": 100.0,
+      "activeMinutes": 66.46,
+      "wallClockMinutes": 11.19,
+      "usage": {
+        "inputTokens": 19099895,
+        "cachedInputTokens": 17763584,
+        "outputTokens": 135873,
+        "reasoningOutputTokens": 44175,
+        "totalTokens": 19235768,
+        "sessions": 40
+      },
+      "credits": 245.49,
+      "auditPassed": true
+    },
+    {
+      "runId": "ppmf-r1",
+      "candidate": "Candidate-C",
+      "arm": "M1",
+      "treatment": "full-baseline",
+      "fullBaseline": true,
+      "status": "completed",
+      "judgeScores": [
+        96,
+        94
+      ],
+      "blindScore": 95.0,
+      "activeMinutes": 63.82,
+      "wallClockMinutes": 18.17,
+      "usage": {
+        "inputTokens": 19877386,
+        "cachedInputTokens": 18400256,
+        "outputTokens": 142283,
+        "reasoningOutputTokens": 49767,
+        "totalTokens": 20019669,
+        "sessions": 38
+      },
+      "credits": 260.68,
+      "auditPassed": true
+    }
+  ],
+  "effects": {
+    "full-baseline-minus-historical-bare": 0.17
+  }
+}

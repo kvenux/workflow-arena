@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "frozenAtUtc": "2026-07-27T09:12:03.1988908Z",
+  "runs": [
+    {
+      "runId": "d-r1",
+      "path": "runs/d-r1/product-code.diff",
+      "bytes": 6865,
+      "sha256": "7fe4e52bd530c015408a2ee9428f8f422151be5275a934c122bbfe4ccacb07d8"
+    },
+    {
+      "runId": "d-r2",
+      "path": "runs/d-r2/product-code.diff",
+      "bytes": 10274,
+      "sha256": "8f1693d07bc8b9ddedca9ef7fa94daede4ed48deb45eee89ed5ddef355ef32d6"
+    },
+    {
+      "runId": "e-r1",
+      "path": "runs/e-r1/product-code.diff",
+      "bytes": 11155,
+      "sha256": "0509c5f03667d80ea2e1ea94f8c15cf74ec70b9dc6d44440332886c314d132bc"
+    },
+    {
+      "runId": "e-r2",
+      "path": "runs/e-r2/product-code.diff",
+      "bytes": 9287,
+      "sha256": "6f793a3443b925b2173b9ae979ce00cbac8f6cf8788538f252aad89f167ec388"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="650" viewBox="0 0 1100 650" role="img" aria-labelledby="title desc">
+  <title id="title">六种 AI Coding 配置的连续评分与已记录候选 Token 投影</title>
+  <desc id="desc">横轴为八任务平均已记录 candidate-session tokens，纵轴为八任务宏平均标签盲化评分。图中同时标出 MatrixSpec L0 与 Superpowers 的 hidden-suite 完整通过数，二者排序相反；L0 是观察完整二乘二后事后选取的代表配置。</desc>
+  <style>
+    .bg{fill:#fbfaf6}.grid{stroke:#ddd8ce;stroke-width:1}.axis{stroke:#24313d;stroke-width:2}.tick{font:14px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#53606c}.label{font:600 15px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#1b2732}.title{font:700 25px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#18242e}.sub{font:15px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#5b6772}.point{stroke:#fff;stroke-width:4}.internal{fill:#fbfaf6;stroke:#16836a;stroke-width:3;stroke-dasharray:5 4}.note{font:600 14px 'Segoe UI','Microsoft YaHei',sans-serif}.legend{font:13px 'Segoe UI','Microsoft YaHei',sans-serif;fill:#53606c}
+  </style>
+  <rect class="bg" width="1100" height="650" rx="18"/>
+  <text class="title" x="70" y="45">连续评分—已记录 Candidate Token 投影</text>
+  <text class="sub" x="70" y="70">八任务等权宏平均；每格 n=3；精确验收必须另看 hidden-suite pass</text>
+
+  <g>
+    <line class="grid" x1="110" y1="540" x2="980" y2="540"/><line class="grid" x1="110" y1="463" x2="980" y2="463"/>
+    <line class="grid" x1="110" y1="387" x2="980" y2="387"/><line class="grid" x1="110" y1="310" x2="980" y2="310"/>
+    <line class="grid" x1="110" y1="233" x2="980" y2="233"/><line class="grid" x1="110" y1="157" x2="980" y2="157"/>
+    <line class="grid" x1="110" y1="80" x2="980" y2="80"/>
+    <line class="grid" x1="110" y1="80" x2="110" y2="540"/><line class="grid" x1="284" y1="80" x2="284" y2="540"/>
+    <line class="grid" x1="458" y1="80" x2="458" y2="540"/><line class="grid" x1="632" y1="80" x2="632" y2="540"/>
+    <line class="grid" x1="806" y1="80" x2="806" y2="540"/><line class="grid" x1="980" y1="80" x2="980" y2="540"/>
+  </g>
+  <line class="axis" x1="110" y1="540" x2="980" y2="540"/><line class="axis" x1="110" y1="80" x2="110" y2="540"/>
+  <g class="tick">
+    <text x="101" y="565">0</text><text x="274" y="565">5</text><text x="444" y="565">10</text><text x="618" y="565">15</text><text x="792" y="565">20</text><text x="966" y="565">25M</text>
+    <text x="70" y="545">65</text><text x="70" y="468">70</text><text x="70" y="392">75</text><text x="70" y="315">80</text><text x="70" y="238">85</text><text x="70" y="162">90</text><text x="70" y="85">95</text>
+  </g>
+  <text class="label" x="405" y="615">已记录 Candidate-session tokens / run</text>
+  <text class="label" transform="translate(28 420) rotate(-90)">八任务宏平均标签盲化评分</text>
+  <text class="legend" x="445" y="105">虚线空心点：内部 L1；未纳入六配置主面板</text>
+
+  <circle class="point" cx="187" cy="409" r="11" fill="#64748b"/><text class="note" x="130" y="435" fill="#475569">Bare 73.54 / 2.22M</text>
+  <circle class="point" cx="225" cy="305" r="12" fill="#c17b22"/><text class="note" x="135" y="285" fill="#986014">Grill Me 80.30 / 3.31M</text>
+  <circle class="point" cx="246" cy="442" r="10" fill="#9b6a55"/><text class="note" x="255" y="466" fill="#75503f">OpenSpec 71.42 / 3.91M</text>
+  <circle class="point" cx="222" cy="429" r="10" fill="#8d789c"/><text class="note" x="270" y="425" fill="#6c5979">Ponytail 72.23 / 3.21M</text>
+  <circle class="point" cx="408" cy="153" r="15" fill="#16836a"/><text class="note" x="326" y="190" fill="#116b56">L0 90.27 / 8.57M</text><text class="legend" x="326" y="211">hidden pass 13/24 · 事后代表 arm</text>
+  <circle class="internal" cx="517" cy="137" r="12"/><text class="legend" x="535" y="129">L1 91.29 / 11.70M</text><text class="legend" x="535" y="147">hidden pass 14/24</text>
+  <circle class="point" cx="926" cy="247" r="15" fill="#b4473e"/><text class="note" x="745" y="226" fill="#993a33">Superpowers 84.08 / 23.44M</text><text class="legend" x="745" y="247">hidden pass 16/24</text>
+  <path d="M892 258 C800 300,650 290,445 175" fill="none" stroke="#b4473e" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="note" x="565" y="324" fill="#993a33">L0：连续分 +6.19；记录 tokens −63.4%</text>
+  <text class="legend" x="565" y="346">但完整 hidden pass 为 13/24 vs 16/24，不能称整体支配</text>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b4473e"/></marker></defs>
+</svg>

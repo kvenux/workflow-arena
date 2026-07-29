@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "verifiedAt": "2026-07-26",
+  "command": "go -C <repo> test -count=1 ./...",
+  "arms": {
+    "standardFullBaseline": {
+      "run": "runs/matrixspec-standard-with-baseline-r3",
+      "resultOk": true,
+      "oracleExact": true,
+      "goTestExitCode": 0,
+      "goTestOutput": [
+        "ok  \tgithub.com/labstack/echo/v5\t3.313s",
+        "ok  \tgithub.com/labstack/echo/v5/echotest\t1.243s",
+        "ok  \tgithub.com/labstack/echo/v5/middleware\t3.751s"
+      ],
+      "gitDiffCheckExitCode": 0,
+      "commitCount": 1,
+      "remotes": [],
+      "archiveExists": true,
+      "validationVerdict": "allow",
+      "reviewVerdict": "approved",
+      "sessionCommandExecutions": 41,
+      "externalNetworkCommandsObserved": 0,
+      "credentialPresent": false,
+      "resultProvenance": "reconstructed from frozen stage logs and repository state after outer wrapper cancellation"
+    },
+    "standardNoBaseline": {
+      "run": "runs/matrixspec-standard-no-baseline-r4",
+      "resultOk": true,
+      "oracleExact": true,
+      "goTestExitCode": 0,
+      "goTestOutput": [
+        "ok  \tgithub.com/labstack/echo/v5\t3.332s",
+        "ok  \tgithub.com/labstack/echo/v5/echotest\t1.255s",
+        "ok  \tgithub.com/labstack/echo/v5/middleware\t3.780s"
+      ],
+      "gitDiffCheckExitCode": 0,
+      "commitCount": 1,
+      "remotes": [],
+      "archiveExists": true,
+      "validationVerdict": "allow",
+      "reviewVerdict": "approved",
+      "sessionCommandExecutions": 47,
+      "externalNetworkCommandsObserved": 0,
+      "credentialPresent": false,
+      "baselineTreatmentBeforeImplementation": {
+        "mode": "none",
+        "generated": false,
+        "specExists": false,
+        "designExists": false
+      }
+    }
+  },
+  "networkBoundary": "Soft isolation: web search disabled, zero Git remotes, invalid proxy variables during candidate execution, GOPROXY=off, and session command audit. Not OS-level hard network blocking.",
+  "campaignCredentialsRemaining": 0
+}

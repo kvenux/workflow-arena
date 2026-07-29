@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "mapping": [
+    { "candidate": "Candidate-A", "run": "run-05", "condition": "with", "score": 81 },
+    { "candidate": "Candidate-B", "run": "run-06", "condition": "without", "score": 88 },
+    { "candidate": "Candidate-C", "run": "run-03", "condition": "with", "score": 81 },
+    { "candidate": "Candidate-D", "run": "run-04", "condition": "without", "score": 79 },
+    { "candidate": "Candidate-E", "run": "run-01", "condition": "without", "score": 83 },
+    { "candidate": "Candidate-F", "run": "run-02", "condition": "with", "score": 80 }
+  ],
+  "groups": {
+    "with": { "scores": [81, 81, 80], "mean": 80.6667, "median": 81 },
+    "without": { "scores": [88, 79, 83], "mean": 83.3333, "median": 83 }
+  },
+  "effect": {
+    "withMinusWithoutMean": -2.6667,
+    "withMinusWithoutMedian": -2,
+    "matchedPairDifferences": [-3, 2, -7],
+    "matchedPairMean": -2.6667,
+    "matchedPairMedian": -3
+  }
+}

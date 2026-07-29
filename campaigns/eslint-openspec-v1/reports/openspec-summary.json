@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-24T15:11:57.3600190Z",
+  "condition": "openspec-core",
+  "task": "eslint-preserve-caught-error",
+  "source": {
+    "repository": "Fission-AI/OpenSpec",
+    "commit": "19d41714c8b790488732687443713e406ef5aeef",
+    "version": "1.6.0",
+    "skills": [
+      "openspec-propose",
+      "openspec-apply-change"
+    ]
+  },
+  "repetitions": 3,
+  "blindJudgeReplicates": 2,
+  "meanScore": 54.33,
+  "runs": [
+    {
+      "runId": "eo-r3",
+      "anonymousCandidate": "Candidate-S",
+      "judgeScores": [
+        58,
+        53
+      ],
+      "meanScore": 55.5,
+      "wallSeconds": 649.594,
+      "candidateTurns": 2,
+      "operatorQuestions": 0,
+      "candidateAllSessionTokens": 5716363,
+      "candidateToolCalls": 49,
+      "estimatedCredits": 55.140538,
+      "productFilesChanged": 4,
+      "productAdditions": 232,
+      "productDeletions": 21
+    },
+    {
+      "runId": "eo-r1",
+      "anonymousCandidate": "Candidate-T",
+      "judgeScores": [
+        56,
+        54
+      ],
+      "meanScore": 55.0,
+      "wallSeconds": 616.483,
+      "candidateTurns": 2,
+      "operatorQuestions": 0,
+      "candidateAllSessionTokens": 4848801,
+      "candidateToolCalls": 51,
+      "estimatedCredits": 48.981812,
+      "productFilesChanged": 4,
+      "productAdditions": 202,
+      "productDeletions": 18
+    },
+    {
+      "runId": "eo-r2",
+      "anonymousCandidate": "Candidate-U",
+      "judgeScores": [
+        54,
+        51
+      ],
+      "meanScore": 52.5,
+      "wallSeconds": 649.549,
+      "candidateTurns": 2,
+      "operatorQuestions": 0,
+      "candidateAllSessionTokens": 4000569,
+      "candidateToolCalls": 59,
+      "estimatedCredits": 42.982175,
+      "productFilesChanged": 5,
+      "productAdditions": 160,
+      "productDeletions": 16
+    }
+  ],
+  "dimensionMeans": [
+    {
+      "name": "Argument-position cause analysis, including AggregateError distinction",
+      "meanScore": 9.67,
+      "maxScore": 20
+    },
+    {
+      "name": "Custom identifier/member matching and call/new coverage",
+      "meanScore": 9.67,
+      "maxScore": 20
+    },
+    {
+      "name": "Documentation, regression compatibility and repository validation",
+      "meanScore": 6.33,
+      "maxScore": 10
+    },
+    {
+      "name": "Global built-in versus imported/local/member classification",
+      "meanScore": 15.5,
+      "maxScore": 20
+    },
+    {
+      "name": "Option schema, defaults, duplicate handling, public types",
+      "meanScore": 5.67,
+      "maxScore": 15
+    },
+    {
+      "name": "Safe suggestions and syntax edge cases",
+      "meanScore": 7.5,
+      "maxScore": 15
+    }
+  ],
+  "comparison": {
+    "caveat": "OpenSpec is a fresh campaign; bare and Ponytail are historical controls on the same frozen task, contract, rubric, and two-judge protocol.",
+    "historicalBare": {
+      "n": 3,
+      "meanScore": 54.83,
+      "meanWallSeconds": 277.4,
+      "meanTokens": 1535223,
+      "meanToolCalls": 18.3,
+      "meanCredits": 19.37,
+      "meanFiles": 4.7,
+      "meanAdditions": 120.3,
+      "meanDeletions": 23.0
+    },
+    "historicalPonytail": {
+      "n": 3,
+      "meanScore": 51.0,
+      "meanWallSeconds": 395.3,
+      "meanTokens": 1863323,
+      "meanToolCalls": 27.3,
+      "meanCredits": 24.27,
+      "meanFiles": 5.3,
+      "meanAdditions": 109.7,
+      "meanDeletions": 23.0
+    },
+    "openspecCore": {
+      "n": 3,
+      "meanScore": 54.33,
+      "meanWallSeconds": 638.5,
+      "meanTokens": 4855244.0,
+      "meanToolCalls": 53.0,
+      "meanCredits": 49.03
+    }
+  }
+}

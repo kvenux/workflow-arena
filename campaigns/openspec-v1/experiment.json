@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "name": "cli-item-list-fields-openspec-v1",
+  "sourceRepo": "cli/cli",
+  "baselineCommit": "ae66a1c02e08366858f3070664f493afbe0cdf18",
+  "baselineRootCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+  "candidatePrompt": "candidate-prompt.md",
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "operatorModel": "gpt-5.6-terra",
+  "operatorReasoningEffort": "high",
+  "runIds": ["os-r1", "os-r2", "os-r3"],
+  "maxParallel": 3,
+  "wallClockMinutes": 180,
+  "maxTurns": 20,
+  "pricing": "pricing.json",
+  "openSpec": {
+    "repository": "Fission-AI/OpenSpec",
+    "commit": "19d41714c8b790488732687443713e406ef5aeef",
+    "version": "1.6.0",
+    "profile": "core",
+    "treatment": "core-propose-apply",
+    "changeName": "project-item-list-field-columns"
+  },
+  "focusedTests": [
+    "go test ./pkg/cmd/project/item-list ./pkg/cmd/project/shared/queries"
+  ]
+}

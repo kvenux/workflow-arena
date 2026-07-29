@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "mapping": [
+    { "candidate": "Candidate-G", "run": "run-08", "condition": "detailed-bare", "meanScore": 100.0 },
+    { "candidate": "Candidate-H", "run": "run-09", "condition": "detailed-bare", "meanScore": 100.0 },
+    { "candidate": "Candidate-I", "run": "run-07", "condition": "detailed-bare", "meanScore": 99.0 }
+  ],
+  "group": { "condition": "detailed-bare", "n": 3, "meanScore": 99.6667 }
+}

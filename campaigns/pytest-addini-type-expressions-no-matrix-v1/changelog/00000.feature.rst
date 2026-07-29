@@ -1,0 +1,2 @@
+``Parser.addini`` now accepts scalar Python types, string-valued ``Literal``
+expressions, and unions of those expressions for configuration options.

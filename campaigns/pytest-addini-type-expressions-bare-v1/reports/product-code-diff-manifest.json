@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "frozenAtUtc": "2026-07-25T00:44:13.0518448Z",
+  "runs": [
+    {
+      "runId": "b-r1",
+      "path": "runs/b-r1/product-code.diff",
+      "bytes": 21920,
+      "sha256": "4ea5f8a7dac208481b88f2fed30a28e1f3d4977c9257811c0a0e5e9d31edfb7b"
+    },
+    {
+      "runId": "b-r2",
+      "path": "runs/b-r2/product-code.diff",
+      "bytes": 21364,
+      "sha256": "9908ab29b9b76b4414032ec5718eb43f3ebeaa2684aff45f33dc70db536a5b65"
+    },
+    {
+      "runId": "b-r3",
+      "path": "runs/b-r3/product-code.diff",
+      "bytes": 21355,
+      "sha256": "12b7bf337929a01c30d08a8d6c1cf78e1cd2e9ac17af89598b68d0e0b27614b3"
+    }
+  ]
+}

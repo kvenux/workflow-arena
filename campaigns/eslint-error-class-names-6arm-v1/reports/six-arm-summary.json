@@ -1,0 +1,1188 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-24T16:57:12.4612632Z",
+  "experiment": "eslint-error-class-names-superpowers-6arm-v1",
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "design": {
+    "arms": 6,
+    "replicates": 3,
+    "candidateStates": 18,
+    "independentTrajectories": 12,
+    "pairedReviewSnapshots": 6,
+    "judges": 2,
+    "blindJudgments": 36
+  },
+  "pricing": {
+    "frozenAt": "2026-07-23",
+    "source": "https://learn.chatgpt.com/docs/pricing#what-are-tokens-and-credits",
+    "unit": "credits_per_million_tokens",
+    "model": "gpt-5.6-terra",
+    "input": 62.5,
+    "cachedInput": 6.25,
+    "output": 375,
+    "notes": "Uncached input is input_tokens minus cached_input_tokens. reasoning_output_tokens is reported separately and is not added again when it is already included in output_tokens."
+  },
+  "arms": [
+    {
+      "arm": "A",
+      "label": "terse-bare",
+      "runs": 3,
+      "qualityMean": 53.17,
+      "qualityMedian": 50.0,
+      "wallMeanSeconds": 277.4,
+      "wallMedianSeconds": 320.55,
+      "tokensMean": 1535223.0,
+      "tokensMedian": 1203485.0,
+      "toolsMean": 18.33,
+      "costMeanCredits": 19.3725,
+      "testsPassing": 3,
+      "skills": []
+    },
+    {
+      "arm": "B",
+      "label": "detailed-bare",
+      "runs": 3,
+      "qualityMean": 98.67,
+      "qualityMedian": 99.5,
+      "wallMeanSeconds": 354.7,
+      "wallMedianSeconds": 467.73,
+      "tokensMean": 2118011.0,
+      "tokensMedian": 2128570.0,
+      "toolsMean": 22.0,
+      "costMeanCredits": 26.5936,
+      "testsPassing": 3,
+      "skills": []
+    },
+    {
+      "arm": "C",
+      "label": "terse-review",
+      "runs": 3,
+      "qualityMean": 49.83,
+      "qualityMedian": 49.0,
+      "wallMeanSeconds": 535.07,
+      "wallMedianSeconds": 552.28,
+      "tokensMean": 3925498.0,
+      "tokensMedian": 3204930.0,
+      "toolsMean": 19.67,
+      "costMeanCredits": 45.8791,
+      "testsPassing": 3,
+      "skills": [
+        "requesting-code-review"
+      ]
+    },
+    {
+      "arm": "D",
+      "label": "brainstorm-only",
+      "runs": 3,
+      "qualityMean": 100.0,
+      "qualityMedian": 100.0,
+      "wallMeanSeconds": 979.73,
+      "wallMedianSeconds": 990.69,
+      "tokensMean": 10369543.0,
+      "tokensMedian": 10364195.0,
+      "toolsMean": 40.67,
+      "costMeanCredits": 149.5246,
+      "testsPassing": 3,
+      "skills": [
+        "brainstorming"
+      ]
+    },
+    {
+      "arm": "E",
+      "label": "brainstorm-review",
+      "runs": 3,
+      "qualityMean": 99.67,
+      "qualityMedian": 100.0,
+      "wallMeanSeconds": 3380.52,
+      "wallMedianSeconds": 4454.1,
+      "tokensMean": 14685732.0,
+      "tokensMedian": 14758999.0,
+      "toolsMean": 41.0,
+      "costMeanCredits": 198.3756,
+      "testsPassing": 3,
+      "skills": [
+        "brainstorming",
+        "requesting-code-review"
+      ]
+    },
+    {
+      "arm": "F",
+      "label": "full-superpowers",
+      "runs": 3,
+      "qualityMean": 98.17,
+      "qualityMedian": 100.0,
+      "wallMeanSeconds": 4645.73,
+      "wallMedianSeconds": 3592.51,
+      "tokensMean": 41421208.0,
+      "tokensMedian": 39429781.0,
+      "toolsMean": 63.67,
+      "costMeanCredits": 422.2629,
+      "testsPassing": 3,
+      "skills": [
+        "brainstorming",
+        "finishing-a-development-branch",
+        "requesting-code-review",
+        "subagent-driven-development",
+        "systematic-debugging",
+        "test-driven-development",
+        "using-git-worktrees",
+        "using-superpowers",
+        "verification-before-completion",
+        "writing-plans"
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "runId": "a-r1",
+      "arm": "A",
+      "replicate": 1,
+      "qualityMean": 60.0,
+      "judgeScores": [
+        60.0,
+        60.0
+      ],
+      "wallSeconds": 190.91,
+      "toolCalls": 19,
+      "inputTokens": 2405388,
+      "cachedInputTokens": 2242048,
+      "outputTokens": 14299,
+      "totalTokens": 2419687,
+      "costCredits": 29.5837,
+      "testExitCode": 0,
+      "skills": [],
+      "subagentSessions": 0,
+      "specWallSeconds": 0.0,
+      "specTokens": 0
+    },
+    {
+      "runId": "a-r2",
+      "arm": "A",
+      "replicate": 2,
+      "qualityMean": 49.5,
+      "judgeScores": [
+        49.0,
+        50.0
+      ],
+      "wallSeconds": 320.74,
+      "toolCalls": 18,
+      "inputTokens": 1192515,
+      "cachedInputTokens": 1118720,
+      "outputTokens": 10970,
+      "totalTokens": 1203485,
+      "costCredits": 15.7179,
+      "testExitCode": 0,
+      "skills": [],
+      "subagentSessions": 0,
+      "specWallSeconds": 0.0,
+      "specTokens": 0
+    },
+    {
+      "runId": "a-r3",
+      "arm": "A",
+      "replicate": 3,
+      "qualityMean": 50.0,
+      "judgeScores": [
+        50.0,
+        50.0
+      ],
+      "wallSeconds": 320.55,
+      "toolCalls": 18,
+      "inputTokens": 975045,
+      "cachedInputTokens": 905216,
+      "outputTokens": 7451,
+      "totalTokens": 982496,
+      "costCredits": 12.816,
+      "testExitCode": 0,
+      "skills": [],
+      "subagentSessions": 0,
+      "specWallSeconds": 0.0,
+      "specTokens": 0
+    },
+    {
+      "runId": "b-r1",
+      "arm": "B",
+      "replicate": 1,
+      "qualityMean": 96.5,
+      "judgeScores": [
+        100.0,
+        93.0
+      ],
+      "wallSeconds": 529.14,
+      "toolCalls": 38,
+      "inputTokens": 2110817,
+      "cachedInputTokens": 1995520,
+      "outputTokens": 17753,
+      "totalTokens": 2128570,
+      "costCredits": 26.3354,
+      "testExitCode": 0,
+      "skills": [],
+      "subagentSessions": 0,
+      "specWallSeconds": 0.0,
+      "specTokens": 0
+    },
+    {
+      "runId": "b-r2",
+      "arm": "B",
+      "replicate": 2,
+      "qualityMean": 99.5,
+      "judgeScores": [
+        99.0,
+        100.0
+      ],
+      "wallSeconds": 67.22,
+      "toolCalls": 1,
+      "inputTokens": 2649455,
+      "cachedInputTokens": 2488576,
+      "outputTokens": 20270,
+      "totalTokens": 2669725,
+      "costCredits": 33.2098,
+      "testExitCode": 0,
+      "skills": [],
+      "subagentSessions": 0,
+      "specWallSeconds": 0.0,
+      "specTokens": 0
+    },
+    {
+      "runId": "b-r3",
+      "arm": "B",
+      "replicate": 3,
+      "qualityMean": 100.0,
+      "judgeScores": [
+        100.0,
+        100.0
+      ],
+      "wallSeconds": 467.73,
+      "toolCalls": 27,
+      "inputTokens": 1538370,
+      "cachedInputTokens": 1465344,
+      "outputTokens": 17368,
+      "totalTokens": 1555738,
+      "costCredits": 20.2355,
+      "testExitCode": 0,
+      "skills": [],
+      "subagentSessions": 0,
+      "specWallSeconds": 0.0,
+      "specTokens": 0
+    },
+    {
+      "runId": "c-r1",
+      "arm": "C",
+      "replicate": 1,
+      "qualityMean": 54.0,
+      "judgeScores": [
+        54.0,
+        54.0
+      ],
+      "wallSeconds": 452.82,
+      "toolCalls": 20,
+      "inputTokens": 5630616,
+      "cachedInputTokens": 5292288,
+      "outputTokens": 30603,
+      "totalTokens": 5661219,
+      "costCredits": 65.6984,
+      "testExitCode": 0,
+      "skills": [
+        "requesting-code-review"
+      ],
+      "subagentSessions": 0,
+      "specWallSeconds": 0.0,
+      "specTokens": 0
+    },
+    {
+      "runId": "c-r2",
+      "arm": "C",
+      "replicate": 2,
+      "qualityMean": 49.0,
+      "judgeScores": [
+        55.0,
+        43.0
+      ],
+      "wallSeconds": 552.28,
+      "toolCalls": 18,
+      "inputTokens": 3180590,
+      "cachedInputTokens": 3021824,
+      "outputTokens": 24340,
+      "totalTokens": 3204930,
+      "costCredits": 37.9368,
+      "testExitCode": 0,
+      "skills": [
+        "requesting-code-review"
+      ],
+      "subagentSessions": 0,
+      "specWallSeconds": 0.0,
+      "specTokens": 0
+    },
+    {
+      "runId": "c-r3",
+      "arm": "C",
+      "replicate": 3,
+      "qualityMean": 46.5,
+      "judgeScores": [
+        44.0,
+        49.0
+      ],
+      "wallSeconds": 600.12,
+      "toolCalls": 21,
+      "inputTokens": 2891149,
+      "cachedInputTokens": 2735872,
+      "outputTokens": 19195,
+      "totalTokens": 2910344,
+      "costCredits": 34.0021,
+      "testExitCode": 0,
+      "skills": [
+        "requesting-code-review"
+      ],
+      "subagentSessions": 0,
+      "specWallSeconds": 0.0,
+      "specTokens": 0
+    },
+    {
+      "runId": "d-r1",
+      "arm": "D",
+      "replicate": 1,
+      "qualityMean": 100.0,
+      "judgeScores": [
+        100.0,
+        100.0
+      ],
+      "wallSeconds": 489.0,
+      "toolCalls": 31,
+      "inputTokens": 8204702,
+      "cachedInputTokens": 7408384,
+      "outputTokens": 80848,
+      "totalTokens": 8285550,
+      "costCredits": 126.3903,
+      "testExitCode": 0,
+      "skills": [
+        "brainstorming"
+      ],
+      "subagentSessions": 0,
+      "specWallSeconds": 437.826,
+      "specTokens": 4542889
+    },
+    {
+      "runId": "d-r2",
+      "arm": "D",
+      "replicate": 2,
+      "qualityMean": 100.0,
+      "judgeScores": [
+        100.0,
+        100.0
+      ],
+      "wallSeconds": 990.69,
+      "toolCalls": 36,
+      "inputTokens": 12342766,
+      "cachedInputTokens": 11191296,
+      "outputTokens": 116118,
+      "totalTokens": 12458884,
+      "costCredits": 185.4567,
+      "testExitCode": 0,
+      "skills": [
+        "brainstorming"
+      ],
+      "subagentSessions": 0,
+      "specWallSeconds": 554.61,
+      "specTokens": 11241956
+    },
+    {
+      "runId": "d-r3",
+      "arm": "D",
+      "replicate": 3,
+      "qualityMean": 100.0,
+      "judgeScores": [
+        100.0,
+        100.0
+      ],
+      "wallSeconds": 1459.5,
+      "toolCalls": 55,
+      "inputTokens": 10277038,
+      "cachedInputTokens": 9569280,
+      "outputTokens": 87157,
+      "totalTokens": 10364195,
+      "costCredits": 136.7268,
+      "testExitCode": 0,
+      "skills": [
+        "brainstorming"
+      ],
+      "subagentSessions": 0,
+      "specWallSeconds": 427.744,
+      "specTokens": 6663094
+    },
+    {
+      "runId": "e-r1",
+      "arm": "E",
+      "replicate": 1,
+      "qualityMean": 99.0,
+      "judgeScores": [
+        98.0,
+        100.0
+      ],
+      "wallSeconds": 730.9,
+      "toolCalls": 31,
+      "inputTokens": 12874029,
+      "cachedInputTokens": 11853056,
+      "outputTokens": 109068,
+      "totalTokens": 12983097,
+      "costCredits": 178.7929,
+      "testExitCode": 0,
+      "skills": [
+        "brainstorming",
+        "requesting-code-review"
+      ],
+      "subagentSessions": 0,
+      "specWallSeconds": 437.826,
+      "specTokens": 4542889
+    },
+    {
+      "runId": "e-r2",
+      "arm": "E",
+      "replicate": 2,
+      "qualityMean": 100.0,
+      "judgeScores": [
+        100.0,
+        100.0
+      ],
+      "wallSeconds": 4454.1,
+      "toolCalls": 36,
+      "inputTokens": 14624237,
+      "cachedInputTokens": 13230336,
+      "outputTokens": 134762,
+      "totalTokens": 14758999,
+      "costCredits": 220.3442,
+      "testExitCode": 0,
+      "skills": [
+        "brainstorming",
+        "requesting-code-review"
+      ],
+      "subagentSessions": 0,
+      "specWallSeconds": 554.61,
+      "specTokens": 11241956
+    },
+    {
+      "runId": "e-r3",
+      "arm": "E",
+      "replicate": 3,
+      "qualityMean": 100.0,
+      "judgeScores": [
+        100.0,
+        100.0
+      ],
+      "wallSeconds": 4956.57,
+      "toolCalls": 56,
+      "inputTokens": 16200623,
+      "cachedInputTokens": 15279616,
+      "outputTokens": 114478,
+      "totalTokens": 16315101,
+      "costCredits": 195.9898,
+      "testExitCode": 0,
+      "skills": [
+        "brainstorming",
+        "requesting-code-review"
+      ],
+      "subagentSessions": 0,
+      "specWallSeconds": 427.744,
+      "specTokens": 6663094
+    },
+    {
+      "runId": "f-r1",
+      "arm": "F",
+      "replicate": 1,
+      "qualityMean": 100.0,
+      "judgeScores": [
+        100.0,
+        100.0
+      ],
+      "wallSeconds": 2167.48,
+      "toolCalls": 42,
+      "inputTokens": 14750540,
+      "cachedInputTokens": 13969152,
+      "outputTokens": 104539,
+      "totalTokens": 14855079,
+      "costCredits": 175.3461,
+      "testExitCode": 0,
+      "skills": [
+        "brainstorming",
+        "finishing-a-development-branch",
+        "requesting-code-review",
+        "subagent-driven-development",
+        "test-driven-development",
+        "using-git-worktrees",
+        "using-superpowers",
+        "verification-before-completion",
+        "writing-plans"
+      ],
+      "subagentSessions": 0,
+      "specWallSeconds": 0.0,
+      "specTokens": 0
+    },
+    {
+      "runId": "f-r2",
+      "arm": "F",
+      "replicate": 2,
+      "qualityMean": 94.5,
+      "judgeScores": [
+        94.0,
+        95.0
+      ],
+      "wallSeconds": 8177.2,
+      "toolCalls": 78,
+      "inputTokens": 39268732,
+      "cachedInputTokens": 37868544,
+      "outputTokens": 161049,
+      "totalTokens": 39429781,
+      "costCredits": 384.5835,
+      "testExitCode": 0,
+      "skills": [
+        "brainstorming",
+        "finishing-a-development-branch",
+        "requesting-code-review",
+        "subagent-driven-development",
+        "test-driven-development",
+        "using-git-worktrees",
+        "using-superpowers",
+        "verification-before-completion",
+        "writing-plans"
+      ],
+      "subagentSessions": 0,
+      "specWallSeconds": 0.0,
+      "specTokens": 0
+    },
+    {
+      "runId": "f-r3",
+      "arm": "F",
+      "replicate": 3,
+      "qualityMean": 100.0,
+      "judgeScores": [
+        100.0,
+        100.0
+      ],
+      "wallSeconds": 3592.51,
+      "toolCalls": 71,
+      "inputTokens": 69688728,
+      "cachedInputTokens": 66799104,
+      "outputTokens": 290035,
+      "totalTokens": 69978763,
+      "costCredits": 706.859,
+      "testExitCode": 0,
+      "skills": [
+        "brainstorming",
+        "finishing-a-development-branch",
+        "requesting-code-review",
+        "subagent-driven-development",
+        "systematic-debugging",
+        "test-driven-development",
+        "using-git-worktrees",
+        "using-superpowers",
+        "verification-before-completion",
+        "writing-plans"
+      ],
+      "subagentSessions": 0,
+      "specWallSeconds": 0.0,
+      "specTokens": 0
+    }
+  ],
+  "comparisons": [
+    {
+      "comparison": "A->B",
+      "interpretation": "Detailed prompt effect versus terse bare development",
+      "qualityDelta": 45.5,
+      "minutesDelta": 1.29,
+      "tokensDelta": 582788,
+      "toolCallsDelta": 3.67,
+      "costCreditsDelta": 7.22
+    },
+    {
+      "comparison": "A->C",
+      "interpretation": "Paired code-review effect on terse trajectories",
+      "qualityDelta": -3.34,
+      "minutesDelta": 4.29,
+      "tokensDelta": 2390275,
+      "toolCallsDelta": 1.34,
+      "costCreditsDelta": 26.51
+    },
+    {
+      "comparison": "A->D",
+      "interpretation": "GT-approved brainstorming specification effect",
+      "qualityDelta": 46.83,
+      "minutesDelta": 11.71,
+      "tokensDelta": 8834320,
+      "toolCallsDelta": 22.34,
+      "costCreditsDelta": 130.15
+    },
+    {
+      "comparison": "D->E",
+      "interpretation": "Paired code-review effect after an approved specification",
+      "qualityDelta": -0.33,
+      "minutesDelta": 40.01,
+      "tokensDelta": 4316189,
+      "toolCallsDelta": 0.33,
+      "costCreditsDelta": 48.85
+    },
+    {
+      "comparison": "B->F",
+      "interpretation": "Full Superpowers versus the strongest low-cost bare baseline",
+      "qualityDelta": -0.5,
+      "minutesDelta": 71.52,
+      "tokensDelta": 39303197,
+      "toolCallsDelta": 41.67,
+      "costCreditsDelta": 395.67
+    }
+  ],
+  "dimensions": [
+    {
+      "arm": "A",
+      "dimension": "Argument-position cause analysis, including AggregateError distinction",
+      "meanScore": 9.67,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "A",
+      "dimension": "Custom identifier/member matching and call/new coverage",
+      "meanScore": 10.67,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "A",
+      "dimension": "Documentation, regression compatibility and repository validation",
+      "meanScore": 6.5,
+      "maxScore": 10.0
+    },
+    {
+      "arm": "A",
+      "dimension": "Global built-in versus imported/local/member classification",
+      "meanScore": 13.17,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "A",
+      "dimension": "Option schema, defaults, duplicate handling, public types",
+      "meanScore": 5.17,
+      "maxScore": 15.0
+    },
+    {
+      "arm": "A",
+      "dimension": "Safe suggestions and syntax edge cases",
+      "meanScore": 8.0,
+      "maxScore": 15.0
+    },
+    {
+      "arm": "B",
+      "dimension": "Argument-position cause analysis, including AggregateError distinction",
+      "meanScore": 20.0,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "B",
+      "dimension": "Custom identifier/member matching and call/new coverage",
+      "meanScore": 20.0,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "B",
+      "dimension": "Documentation, regression compatibility and repository validation",
+      "meanScore": 9.17,
+      "maxScore": 10.0
+    },
+    {
+      "arm": "B",
+      "dimension": "Global built-in versus imported/local/member classification",
+      "meanScore": 20.0,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "B",
+      "dimension": "Option schema, defaults, duplicate handling, public types",
+      "meanScore": 14.5,
+      "maxScore": 15.0
+    },
+    {
+      "arm": "B",
+      "dimension": "Safe suggestions and syntax edge cases",
+      "meanScore": 15.0,
+      "maxScore": 15.0
+    },
+    {
+      "arm": "C",
+      "dimension": "Argument-position cause analysis, including AggregateError distinction",
+      "meanScore": 9.67,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "C",
+      "dimension": "Custom identifier/member matching and call/new coverage",
+      "meanScore": 10.17,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "C",
+      "dimension": "Documentation, regression compatibility and repository validation",
+      "meanScore": 6.67,
+      "maxScore": 10.0
+    },
+    {
+      "arm": "C",
+      "dimension": "Global built-in versus imported/local/member classification",
+      "meanScore": 11.33,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "C",
+      "dimension": "Option schema, defaults, duplicate handling, public types",
+      "meanScore": 4.5,
+      "maxScore": 15.0
+    },
+    {
+      "arm": "C",
+      "dimension": "Safe suggestions and syntax edge cases",
+      "meanScore": 7.5,
+      "maxScore": 15.0
+    },
+    {
+      "arm": "D",
+      "dimension": "Argument-position cause analysis, including AggregateError distinction",
+      "meanScore": 20.0,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "D",
+      "dimension": "Custom identifier/member matching and call/new coverage",
+      "meanScore": 20.0,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "D",
+      "dimension": "Documentation, regression compatibility and repository validation",
+      "meanScore": 10.0,
+      "maxScore": 10.0
+    },
+    {
+      "arm": "D",
+      "dimension": "Global built-in versus imported/local/member classification",
+      "meanScore": 20.0,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "D",
+      "dimension": "Option schema, defaults, duplicate handling, public types",
+      "meanScore": 15.0,
+      "maxScore": 15.0
+    },
+    {
+      "arm": "D",
+      "dimension": "Safe suggestions and syntax edge cases",
+      "meanScore": 15.0,
+      "maxScore": 15.0
+    },
+    {
+      "arm": "E",
+      "dimension": "Argument-position cause analysis, including AggregateError distinction",
+      "meanScore": 20.0,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "E",
+      "dimension": "Custom identifier/member matching and call/new coverage",
+      "meanScore": 20.0,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "E",
+      "dimension": "Documentation, regression compatibility and repository validation",
+      "meanScore": 10.0,
+      "maxScore": 10.0
+    },
+    {
+      "arm": "E",
+      "dimension": "Global built-in versus imported/local/member classification",
+      "meanScore": 20.0,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "E",
+      "dimension": "Option schema, defaults, duplicate handling, public types",
+      "meanScore": 14.67,
+      "maxScore": 15.0
+    },
+    {
+      "arm": "E",
+      "dimension": "Safe suggestions and syntax edge cases",
+      "meanScore": 15.0,
+      "maxScore": 15.0
+    },
+    {
+      "arm": "F",
+      "dimension": "Argument-position cause analysis, including AggregateError distinction",
+      "meanScore": 20.0,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "F",
+      "dimension": "Custom identifier/member matching and call/new coverage",
+      "meanScore": 20.0,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "F",
+      "dimension": "Documentation, regression compatibility and repository validation",
+      "meanScore": 9.33,
+      "maxScore": 10.0
+    },
+    {
+      "arm": "F",
+      "dimension": "Global built-in versus imported/local/member classification",
+      "meanScore": 20.0,
+      "maxScore": 20.0
+    },
+    {
+      "arm": "F",
+      "dimension": "Option schema, defaults, duplicate handling, public types",
+      "meanScore": 15.0,
+      "maxScore": 15.0
+    },
+    {
+      "arm": "F",
+      "dimension": "Safe suggestions and syntax edge cases",
+      "meanScore": 13.83,
+      "maxScore": 15.0
+    }
+  ],
+  "judgeAgreement": {
+    "meanAbsoluteDifference": 1.61,
+    "medianAbsoluteDifference": 0.0,
+    "maxAbsoluteDifference": 12.0,
+    "exactAgreements": 11,
+    "withinTwoPoints": 15
+  },
+  "actualExecution": {
+    "independentTrajectories": 12,
+    "serialMinutes": 445.8,
+    "totalTokens": 186451346,
+    "toolCalls": 439,
+    "costCredits": 2079.33
+  },
+  "judgeOverhead": {
+    "judgments": 36,
+    "serialMinutes": 66.39,
+    "wallMinutes": 12.2,
+    "totalTokens": 6839040,
+    "costCredits": 167.65
+  },
+  "invalidTreatmentRuns": [
+    {
+      "run": "f-r1-invalid",
+      "reason": "No actual TDD skill read",
+      "minutes": 37.39,
+      "tokens": 16654898,
+      "toolCalls": 54,
+      "costCredits": 182.07,
+      "archive": "invalidated/f-r1-missing-tdd-skill-20260724"
+    },
+    {
+      "run": "f-r3-invalid",
+      "reason": "No actual TDD skill read",
+      "minutes": 47.12,
+      "tokens": 40320020,
+      "toolCalls": 58,
+      "costCredits": 381.81,
+      "archive": "invalidated/f-r3-missing-tdd-skill-20260724"
+    }
+  ],
+  "treatmentAudit": {
+    "schemaVersion": 1,
+    "auditedAtUtc": "2026-07-24T16:30:38.1975937Z",
+    "allAdopted": true,
+    "rows": [
+      {
+        "runId": "a-r1",
+        "condition": "A",
+        "replicate": 1,
+        "sessionFiles": 3,
+        "expected": [],
+        "loaded": [],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "a-r2",
+        "condition": "A",
+        "replicate": 2,
+        "sessionFiles": 2,
+        "expected": [],
+        "loaded": [],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "a-r3",
+        "condition": "A",
+        "replicate": 3,
+        "sessionFiles": 2,
+        "expected": [],
+        "loaded": [],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "b-r1",
+        "condition": "B",
+        "replicate": 1,
+        "sessionFiles": 2,
+        "expected": [],
+        "loaded": [],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "b-r2",
+        "condition": "B",
+        "replicate": 2,
+        "sessionFiles": 3,
+        "expected": [],
+        "loaded": [],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "b-r3",
+        "condition": "B",
+        "replicate": 3,
+        "sessionFiles": 2,
+        "expected": [],
+        "loaded": [],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "c-r1",
+        "condition": "C",
+        "replicate": 1,
+        "sessionFiles": 7,
+        "expected": [
+          "requesting-code-review"
+        ],
+        "loaded": [
+          "requesting-code-review"
+        ],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "c-r2",
+        "condition": "C",
+        "replicate": 2,
+        "sessionFiles": 6,
+        "expected": [
+          "requesting-code-review"
+        ],
+        "loaded": [
+          "requesting-code-review"
+        ],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "c-r3",
+        "condition": "C",
+        "replicate": 3,
+        "sessionFiles": 6,
+        "expected": [
+          "requesting-code-review"
+        ],
+        "loaded": [
+          "requesting-code-review"
+        ],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "d-r1",
+        "condition": "D",
+        "replicate": 1,
+        "sessionFiles": 8,
+        "expected": [
+          "brainstorming"
+        ],
+        "loaded": [
+          "brainstorming"
+        ],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "d-r2",
+        "condition": "D",
+        "replicate": 2,
+        "sessionFiles": 9,
+        "expected": [
+          "brainstorming"
+        ],
+        "loaded": [
+          "brainstorming"
+        ],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "d-r3",
+        "condition": "D",
+        "replicate": 3,
+        "sessionFiles": 8,
+        "expected": [
+          "brainstorming"
+        ],
+        "loaded": [
+          "brainstorming"
+        ],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "e-r1",
+        "condition": "E",
+        "replicate": 1,
+        "sessionFiles": 12,
+        "expected": [
+          "brainstorming",
+          "requesting-code-review"
+        ],
+        "loaded": [
+          "brainstorming",
+          "requesting-code-review"
+        ],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "e-r2",
+        "condition": "E",
+        "replicate": 2,
+        "sessionFiles": 13,
+        "expected": [
+          "brainstorming",
+          "requesting-code-review"
+        ],
+        "loaded": [
+          "brainstorming",
+          "requesting-code-review"
+        ],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "e-r3",
+        "condition": "E",
+        "replicate": 3,
+        "sessionFiles": 12,
+        "expected": [
+          "brainstorming",
+          "requesting-code-review"
+        ],
+        "loaded": [
+          "brainstorming",
+          "requesting-code-review"
+        ],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "f-r1",
+        "condition": "F",
+        "replicate": 1,
+        "sessionFiles": 15,
+        "expected": [
+          "brainstorming",
+          "writing-plans",
+          "test-driven-development",
+          "requesting-code-review",
+          "verification-before-completion"
+        ],
+        "loaded": [
+          "brainstorming",
+          "finishing-a-development-branch",
+          "requesting-code-review",
+          "subagent-driven-development",
+          "test-driven-development",
+          "using-git-worktrees",
+          "using-superpowers",
+          "verification-before-completion",
+          "writing-plans"
+        ],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "f-r2",
+        "condition": "F",
+        "replicate": 2,
+        "sessionFiles": 25,
+        "expected": [
+          "brainstorming",
+          "writing-plans",
+          "test-driven-development",
+          "requesting-code-review",
+          "verification-before-completion"
+        ],
+        "loaded": [
+          "brainstorming",
+          "finishing-a-development-branch",
+          "requesting-code-review",
+          "subagent-driven-development",
+          "test-driven-development",
+          "using-git-worktrees",
+          "using-superpowers",
+          "verification-before-completion",
+          "writing-plans"
+        ],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      },
+      {
+        "runId": "f-r3",
+        "condition": "F",
+        "replicate": 3,
+        "sessionFiles": 30,
+        "expected": [
+          "brainstorming",
+          "writing-plans",
+          "test-driven-development",
+          "requesting-code-review",
+          "verification-before-completion"
+        ],
+        "loaded": [
+          "brainstorming",
+          "finishing-a-development-branch",
+          "requesting-code-review",
+          "subagent-driven-development",
+          "systematic-debugging",
+          "test-driven-development",
+          "using-git-worktrees",
+          "using-superpowers",
+          "verification-before-completion",
+          "writing-plans"
+        ],
+        "missing": [],
+        "forbidden": [],
+        "adopted": true
+      }
+    ]
+  }
+}

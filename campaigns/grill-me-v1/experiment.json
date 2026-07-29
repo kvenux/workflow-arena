@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "cli-item-list-fields-grill-me-v1",
+  "sourceRepo": "cli/cli",
+  "baselineCommit": "ae66a1c02e08366858f3070664f493afbe0cdf18",
+  "baselineRootCommit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+  "candidatePrompt": "candidate-prompt.md",
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "operatorModel": "gpt-5.6-terra",
+  "operatorReasoningEffort": "high",
+  "runIds": ["g-r1", "g-r2", "g-r3"],
+  "maxParallel": 3,
+  "wallClockMinutes": 180,
+  "maxTurns": 30,
+  "pricing": "pricing.json",
+  "grillMe": {
+    "repository": "mattpocock/skills",
+    "commit": "ed37663cc5fbef691ddfecd080dff42f7e7e350d",
+    "treatment": "grill-me"
+  },
+  "focusedTests": [
+    "go test ./pkg/cmd/project/item-list ./pkg/cmd/project/shared/queries"
+  ]
+}

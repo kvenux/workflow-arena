@@ -1,0 +1,8 @@
+{
+  "acquiredAtUtc": "2026-07-24T12:20:43.4479678Z",
+  "repository": "eslint/eslint",
+  "issue": 20428,
+  "pullRequest": 21032,
+  "baselineCommit": "c30d80801ca561bdf65c6c3eba4ee57dced278cf",
+  "oracleCommit": "cf2a9bf2d982642f760370c15f1196f4658f4e27"
+}

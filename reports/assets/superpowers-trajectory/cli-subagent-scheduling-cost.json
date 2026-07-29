@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "runId": "run-01",
+  "candidateThreadId": "019f91b3-3855-7371-8b6a-21e4839df098",
+  "model": "gpt-5.6-terra",
+  "scope": {
+    "start": "first explicit ROOT spawn_agent",
+    "end": "final ROOT response",
+    "includedActions": [
+      "spawn_agent",
+      "send_message",
+      "wait_agent",
+      "list_agents",
+      "interrupt_agent",
+      "followup_task"
+    ],
+    "excluded": [
+      "subagent implementation tokens",
+      "ordinary wait calls for local processes",
+      "shell and patch work",
+      "assistant narration"
+    ]
+  },
+  "pricing": {
+    "unit": "credits_per_million_tokens",
+    "input": 62.5,
+    "cachedInput": 6.25,
+    "output": 375,
+    "usdEquivalentPerCredit": 0.04
+  },
+  "candidateAllSessions": {
+    "tokens": 22631202,
+    "credits": 226.142325,
+    "usdEquivalent": 9.045693
+  },
+  "pureWaiting": {
+    "actions": {
+      "wait_agent": 55,
+      "list_agents": 2
+    },
+    "calls": 57,
+    "tokens": 6066670,
+    "cachedInputTokens": 6036736,
+    "uncachedInputTokens": 27768,
+    "outputTokens": 2166,
+    "credits": 40.27735,
+    "usdEquivalent": 1.611094,
+    "shareOfCandidateTokensPct": 26.81,
+    "shareOfCandidateCreditsPct": 17.81
+  },
+  "fullScheduling": {
+    "actions": {
+      "spawn_agent": 8,
+      "send_message": 9,
+      "wait_agent": 55,
+      "list_agents": 2,
+      "interrupt_agent": 0,
+      "followup_task": 0
+    },
+    "calls": 74,
+    "tokens": 7892902,
+    "cachedInputTokens": 7847936,
+    "uncachedInputTokens": 40037,
+    "outputTokens": 4929,
+    "credits": 53.400288,
+    "usdEquivalent": 2.136012,
+    "shareOfCandidateTokensPct": 34.88,
+    "shareOfCandidateCreditsPct": 23.61
+  },
+  "comparison": {
+    "detailedBareExplicitSubagentScheduling": 0,
+    "note": "Detailed bare used no explicit workflow subagent dispatch. Internal platform bookkeeping is outside this dimension."
+  },
+  "forcedArmRuns": [
+    {
+      "runId": "run-01",
+      "pureWaiting": { "calls": 57, "tokens": 6066670, "credits": 40.27735, "usdEquivalent": 1.611094, "creditSharePct": 17.81 },
+      "fullScheduling": { "calls": 74, "tokens": 7892902, "credits": 53.400288, "usdEquivalent": 2.136012, "creditSharePct": 23.61 }
+    },
+    {
+      "runId": "run-04",
+      "pureWaiting": { "calls": 1, "tokens": 116123, "credits": 0.777662, "usdEquivalent": 0.031107, "creditSharePct": 0.34 },
+      "fullScheduling": { "calls": 3, "tokens": 358782, "credits": 2.617638, "usdEquivalent": 0.104706, "creditSharePct": 1.15 }
+    },
+    {
+      "runId": "run-06",
+      "pureWaiting": { "calls": 40, "tokens": 4418702, "credits": 35.0951, "usdEquivalent": 1.403804, "creditSharePct": 13.77 },
+      "fullScheduling": { "calls": 53, "tokens": 5850158, "credits": 45.959812, "usdEquivalent": 1.838392, "creditSharePct": 18.03 }
+    }
+  ],
+  "forcedArmMeanPerRun": {
+    "pureWaiting": { "calls": 32.67, "tokens": 3533832, "credits": 25.383371, "usdEquivalent": 1.015335, "meanCreditSharePct": 10.64 },
+    "fullScheduling": { "calls": 43.33, "tokens": 4700614, "credits": 33.992579, "usdEquivalent": 1.359703, "meanCreditSharePct": 14.26 }
+  },
+  "provenance": {
+    "rollout": "campaigns/forced-bootstrap-v9/state/codex-homes/run-01/candidate/sessions/2026/07/24/rollout-2026-07-24T09-17-49-019f91b3-3855-7371-8b6a-21e4839df098.jsonl",
+    "candidateTotals": "campaigns/forced-bootstrap-v9/reports/metrics.json",
+    "pricing": "campaigns/forced-bootstrap-v9/pricing.json"
+  }
+}

@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-07-25T02:45:23.6719256Z",
+  "design": "fresh-four-treatment-no-matrix",
+  "task": "pytest-addini-type-expressions",
+  "groups": [
+    {
+      "arm": "S",
+      "tool": "superpowers",
+      "n": 3,
+      "meanScore": 89.33,
+      "meanWallSeconds": 3256.6,
+      "meanTokens": 20412953.0,
+      "meanToolCalls": 108.7,
+      "meanCredits": 198.4,
+      "meanFiles": 8.0,
+      "meanAdditions": 723.7,
+      "meanDeletions": 24.0,
+      "meanOperatorDecisions": 7.3,
+      "allTestsPassed": true
+    },
+    {
+      "arm": "O",
+      "tool": "openspec",
+      "n": 3,
+      "meanScore": 78.67,
+      "meanWallSeconds": 601.4,
+      "meanTokens": 2987685.0,
+      "meanToolCalls": 38.0,
+      "meanCredits": 37.49,
+      "meanFiles": 5.0,
+      "meanAdditions": 354.3,
+      "meanDeletions": 20.0,
+      "meanOperatorDecisions": 0.0,
+      "allTestsPassed": true
+    },
+    {
+      "arm": "G",
+      "tool": "grill-me",
+      "n": 3,
+      "meanScore": 92.83,
+      "meanWallSeconds": 729.0,
+      "meanTokens": 4397622.0,
+      "meanToolCalls": 46.7,
+      "meanCredits": 47.35,
+      "meanFiles": 5.3,
+      "meanAdditions": 393.7,
+      "meanDeletions": 24.7,
+      "meanOperatorDecisions": 6.7,
+      "allTestsPassed": true
+    },
+    {
+      "arm": "P",
+      "tool": "ponytail",
+      "n": 3,
+      "meanScore": 77.33,
+      "meanWallSeconds": 684.4,
+      "meanTokens": 4195113.0,
+      "meanToolCalls": 43.3,
+      "meanCredits": 46.59,
+      "meanFiles": 7.3,
+      "meanAdditions": 333.3,
+      "meanDeletions": 26.3,
+      "meanOperatorDecisions": 0.0,
+      "allTestsPassed": true
+    }
+  ],
+  "runs": [
+    {
+      "runId": "g-r3",
+      "arm": "G",
+      "tool": "grill-me",
+      "candidate": "Candidate-A",
+      "scores": [
+        88,
+        92
+      ],
+      "meanScore": 90.0,
+      "wallSeconds": 731.779,
+      "tokens": 5155919,
+      "toolCalls": 45,
+      "credits": 54.843162,
+      "files": 6,
+      "additions": 412,
+      "deletions": 25,
+      "testsPassed": true,
+      "operatorDecisions": 6
+    },
+    {
+      "runId": "p-r3",
+      "arm": "P",
+      "tool": "ponytail",
+      "candidate": "Candidate-B",
+      "scores": [
+        74,
+        70
+      ],
+      "meanScore": 72.0,
+      "wallSeconds": 628.664,
+      "tokens": 3504043,
+      "toolCalls": 42,
+      "credits": 39.477438,
+      "files": 8,
+      "additions": 301,
+      "deletions": 29,
+      "testsPassed": true,
+      "operatorDecisions": 0
+    },
+    {
+      "runId": "p-r2",
+      "arm": "P",
+      "tool": "ponytail",
+      "candidate": "Candidate-C",
+      "scores": [
+        93,
+        94
+      ],
+      "meanScore": 93.5,
+      "wallSeconds": 743.526,
+      "tokens": 5170873,
+      "toolCalls": 47,
+      "credits": 53.453288,
+      "files": 7,
+      "additions": 340,
+      "deletions": 28,
+      "testsPassed": true,
+      "operatorDecisions": 0
+    },
+    {
+      "runId": "s-r1",
+      "arm": "S",
+      "tool": "superpowers",
+      "candidate": "Candidate-D",
+      "scores": [
+        87,
+        84
+      ],
+      "meanScore": 85.5,
+      "wallSeconds": 2051.745,
+      "tokens": 16504964,
+      "toolCalls": 91,
+      "credits": 168.087288,
+      "files": 8,
+      "additions": 644,
+      "deletions": 21,
+      "testsPassed": true,
+      "operatorDecisions": 6
+    },
+    {
+      "runId": "g-r1",
+      "arm": "G",
+      "tool": "grill-me",
+      "candidate": "Candidate-E",
+      "scores": [
+        95,
+        90
+      ],
+      "meanScore": 92.5,
+      "wallSeconds": 687.366,
+      "tokens": 3447219,
+      "toolCalls": 42,
+      "credits": 38.921788,
+      "files": 5,
+      "additions": 359,
+      "deletions": 26,
+      "testsPassed": true,
+      "operatorDecisions": 8
+    },
+    {
+      "runId": "p-r1",
+      "arm": "P",
+      "tool": "ponytail",
+      "candidate": "Candidate-F",
+      "scores": [
+        68,
+        65
+      ],
+      "meanScore": 66.5,
+      "wallSeconds": 681.049,
+      "tokens": 3910423,
+      "toolCalls": 41,
+      "credits": 46.833212,
+      "files": 7,
+      "additions": 359,
+      "deletions": 22,
+      "testsPassed": true,
+      "operatorDecisions": 0
+    },
+    {
+      "runId": "o-r1",
+      "arm": "O",
+      "tool": "openspec",
+      "candidate": "Candidate-G",
+      "scores": [
+        93,
+        95
+      ],
+      "meanScore": 94.0,
+      "wallSeconds": 576.161,
+      "tokens": 3026472,
+      "toolCalls": 36,
+      "credits": 37.58575,
+      "files": 5,
+      "additions": 282,
+      "deletions": 14,
+      "testsPassed": true,
+      "operatorDecisions": 0
+    },
+    {
+      "runId": "o-r3",
+      "arm": "O",
+      "tool": "openspec",
+      "candidate": "Candidate-H",
+      "scores": [
+        65,
+        68
+      ],
+      "meanScore": 66.5,
+      "wallSeconds": 652.152,
+      "tokens": 3064798,
+      "toolCalls": 40,
+      "credits": 39.266775,
+      "files": 5,
+      "additions": 360,
+      "deletions": 23,
+      "testsPassed": true,
+      "operatorDecisions": 0
+    },
+    {
+      "runId": "s-r3",
+      "arm": "S",
+      "tool": "superpowers",
+      "candidate": "Candidate-I",
+      "scores": [
+        85,
+        89
+      ],
+      "meanScore": 87.0,
+      "wallSeconds": 2300.294,
+      "tokens": 20795465,
+      "toolCalls": 114,
+      "credits": 201.509788,
+      "files": 8,
+      "additions": 735,
+      "deletions": 27,
+      "testsPassed": true,
+      "operatorDecisions": 10
+    },
+    {
+      "runId": "s-r2",
+      "arm": "S",
+      "tool": "superpowers",
+      "candidate": "Candidate-J",
+      "scores": [
+        96,
+        95
+      ],
+      "meanScore": 95.5,
+      "wallSeconds": 5417.663,
+      "tokens": 23938431,
+      "toolCalls": 121,
+      "credits": 225.615738,
+      "files": 8,
+      "additions": 792,
+      "deletions": 24,
+      "testsPassed": true,
+      "operatorDecisions": 6
+    },
+    {
+      "runId": "g-r2",
+      "arm": "G",
+      "tool": "grill-me",
+      "candidate": "Candidate-K",
+      "scores": [
+        96,
+        96
+      ],
+      "meanScore": 96.0,
+      "wallSeconds": 767.711,
+      "tokens": 4589727,
+      "toolCalls": 53,
+      "credits": 48.299525,
+      "files": 5,
+      "additions": 410,
+      "deletions": 23,
+      "testsPassed": true,
+      "operatorDecisions": 6
+    },
+    {
+      "runId": "o-r2",
+      "arm": "O",
+      "tool": "openspec",
+      "candidate": "Candidate-L",
+      "scores": [
+        78,
+        73
+      ],
+      "meanScore": 75.5,
+      "wallSeconds": 575.808,
+      "tokens": 2871786,
+      "toolCalls": 38,
+      "credits": 35.609375,
+      "files": 5,
+      "additions": 421,
+      "deletions": 23,
+      "testsPassed": true,
+      "operatorDecisions": 0
+    }
+  ]
+}

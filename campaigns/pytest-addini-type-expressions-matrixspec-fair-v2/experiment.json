@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "pytest-addini-type-expressions-matrixspec-fair-v2",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/pytest-addini-type-expressions/task.json",
+  "capabilities": {"matrixSpec": "../../packs/capabilities/matrixspec-a93d0b8/capability.json"},
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 3,
+  "driver": "../../packs/tasks/cli-item-list-fields/hooks/matrixspec-driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/pytest-addini-type-expressions-matrixspec-fair-v2",
+    "maxParallel": 1,
+    "maxTurns": 40,
+    "candidateTimeoutMinutes": 120,
+    "generationTimeoutMinutes": 120,
+    "judgeTimeoutMinutes": 60,
+    "judgeReplicates": 2,
+    "generationMode": "react",
+    "generationConcurrency": 2,
+    "generationRetries": 1,
+    "bareReferenceReport": "campaigns/pytest-addini-type-expressions-bare-v1/reports/bare-comparison.md"
+  },
+  "stateRoot": "state/framework/pytest-addini-type-expressions-matrixspec-fair-v2",
+  "arms": [{
+    "id": "M1",
+    "runIdPattern": "pamf-r{replicate}",
+    "trajectoryPattern": "pamf-r{replicate}",
+    "stage": "final",
+    "prompt": "task-plus-matrixspec-full-baseline-fair",
+    "capability": "matrixSpec",
+    "treatment": "full-baseline",
+    "factors": {"matrixSpec": true, "fullBaseline": true}
+  }]
+}

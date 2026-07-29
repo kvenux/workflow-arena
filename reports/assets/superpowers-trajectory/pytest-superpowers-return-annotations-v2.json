@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "description": "Return-aware, manually curated high-level annotations.",
+  "annotations": [
+    {
+      "thread_id": "019f94c9-9fb7-75b1-ac88-cf9d21a99b27",
+      "start_step": 1,
+      "end_step": 18,
+      "kind": "plan",
+      "label": "brainstorming",
+      "status": "neutral",
+      "source": "manual-v2",
+      "evidence": [
+        "steps 1-18"
+      ]
+    },
+    {
+      "thread_id": "019f94c9-9fb7-75b1-ac88-cf9d21a99b27",
+      "start_step": 19,
+      "end_step": 24,
+      "kind": "plan",
+      "label": "writing-plans",
+      "status": "pass",
+      "source": "manual-v2",
+      "evidence": [
+        "steps 19-24"
+      ]
+    },
+    {
+      "thread_id": "019f94c9-9fb7-75b1-ac88-cf9d21a99b27",
+      "start_step": 25,
+      "end_step": 59,
+      "kind": "implement",
+      "label": "executing-plans",
+      "status": "pass",
+      "source": "manual-v2",
+      "evidence": [
+        "steps 25-59"
+      ]
+    },
+    {
+      "thread_id": "019f94c9-9fb7-75b1-ac88-cf9d21a99b27",
+      "start_step": 60,
+      "end_step": 94,
+      "kind": "review",
+      "label": "requesting-code-review",
+      "status": "pass",
+      "source": "manual-v2",
+      "evidence": [
+        "steps 60-94"
+      ]
+    },
+    {
+      "thread_id": "019f94c9-9fb7-75b1-ac88-cf9d21a99b27",
+      "start_step": 95,
+      "end_step": 105,
+      "kind": "conclude",
+      "label": "verification-before-completion",
+      "status": "pass",
+      "source": "manual-v2",
+      "evidence": [
+        "steps 95-105"
+      ]
+    },
+    {
+      "thread_id": "019f9526-0c88-7251-9f4e-896e74f711ec",
+      "start_step": 1,
+      "end_step": 5,
+      "kind": "review",
+      "label": "调查/审查：设计并审查显式 entry-point 加载语义",
+      "status": "neutral",
+      "source": "manual-v2-migrated",
+      "evidence": [
+        "steps 1-5"
+      ]
+    },
+    {
+      "thread_id": "019f9526-0c88-7251-9f4e-896e74f711ec",
+      "start_step": 6,
+      "end_step": 16,
+      "kind": "verify",
+      "label": "验证：设计并审查显式 entry-point 加载语义",
+      "status": "mixed",
+      "source": "manual-v2-migrated",
+      "evidence": [
+        "steps 6-16"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "frozenAtUtc": "2026-07-24T14:23:59.1237262Z",
+  "scope": [
+    "pkg/cmd/project/item-list",
+    "pkg/cmd/project/shared/queries"
+  ],
+  "runs": [
+    {
+      "run": "os-r1",
+      "base": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "bytes": 14172,
+      "sha256": "e76b52ca11d8965677153cb1f2af1a68b7d559a984aa64e7f196086db371ddd9"
+    },
+    {
+      "run": "os-r2",
+      "base": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "bytes": 13645,
+      "sha256": "1efb19a2cd37d9a0f4be2cf76cf7bf8beb087d7a8b25529887c96365d99f3ed3"
+    },
+    {
+      "run": "os-r3",
+      "base": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+      "bytes": 13365,
+      "sha256": "aec4fe549b06ad0fe5d44c734b834a748ac9baec67183030d54ea95791622fce"
+    }
+  ]
+}

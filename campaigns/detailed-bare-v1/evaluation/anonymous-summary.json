@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "status": "formal-condition-neutral-product-code-diff",
+  "judgeReplicates": 2,
+  "candidates": [
+    { "candidate": "Candidate-G", "scores": [100, 100], "mean": 100.0 },
+    { "candidate": "Candidate-H", "scores": [100, 100], "mean": 100.0 },
+    { "candidate": "Candidate-I", "scores": [98, 100], "mean": 99.0 }
+  ]
+}

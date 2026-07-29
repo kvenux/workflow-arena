@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-07-26T14:16:28.7232894+08:00",
+  "run": "runs/matrixspec-light-no-baseline-r3",
+  "goTest": {
+    "command": "go -C repo test -count=1 ./...",
+    "exitCode": 0,
+    "output": [
+      "ok  \tgithub.com/labstack/echo/v5\t2.945s",
+      "ok  \tgithub.com/labstack/echo/v5/echotest\t0.922s",
+      "ok  \tgithub.com/labstack/echo/v5/middleware\t3.412s"
+    ]
+  },
+  "gitDiffCheck": {
+    "command": "git -C repo diff --check",
+    "exitCode": 0,
+    "output": []
+  },
+  "sourceDiffMatchesOracle": true,
+  "commitCount": 1,
+  "remotes": [],
+  "baselineTreatmentBeforeImplementation": {
+    "mode": "none",
+    "generated": false,
+    "specExists": false,
+    "designExists": false
+  },
+  "sessionCommandExecutions": 45,
+  "externalNetworkCommandsObserved": 0,
+  "networkBoundary": "Soft isolation: zero remotes, invalid proxy variables during the candidate run, and command audit. This is not OS-level hard network blocking.",
+  "credentialsRemainingInCampaign": 0
+}
