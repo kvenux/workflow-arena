@@ -12,9 +12,9 @@
     "pullRequest": "https://github.com/tokio-rs/axum/pull/3704"
   },
   "baseline": {
-    "checkout": "campaigns/axum-custom-executor-5arm-v1/fixtures/axum-baseline",
+    "checkout": "baselines/axum-custom-executor",
     "sourceCommit": "309d1bd9530eec2217134cb262760af1df42ee3b",
-    "commit": "318e77625925990f1035b5400ccbc3b14ff9bdde"
+    "commit": "309d1bd9530eec2217134cb262760af1df42ee3b"
   },
   "reference": {
     "commit": "aa51de89c86ac57511cb49dd73878810cb7c98a0",

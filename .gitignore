@@ -1,6 +1,7 @@
 # External pinned checkouts. Restore them with scripts/bootstrap-inputs.ps1.
 /candidates/
 /tools/
+/baselines/
 
 # Generated and frozen experiment state. Campaign protocol scripts, prompts,
 # Ground Truth text, and compact reports remain publishable; bulky run state does not.

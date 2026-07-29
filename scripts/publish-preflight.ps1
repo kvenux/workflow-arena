@@ -25,7 +25,7 @@ function Test-Ignored([string]$Path) {
 }
 
 $forbiddenNames = @('auth.json','credentials.json')
-$roots = @('evaluation','state','runs','campaigns','candidates','tools','ground-truth')
+$roots = @('evaluation','state','runs','campaigns','candidates','tools','baselines','ground-truth')
 $searchRoots = @('evaluation' | Where-Object { Test-Path -LiteralPath (Join-Path $workspace $_) })
 if ($isGitRepository) {
     foreach ($tracked in @(& git -C $workspace ls-files)) {
@@ -50,7 +50,7 @@ else {
     }
 }
 
-foreach ($relative in @('candidates','tools','runs','state','.scratch','ground-truth','fixtures')) {
+foreach ($relative in @('candidates','tools','baselines','runs','state','.scratch','ground-truth','fixtures')) {
     $path = Join-Path $workspace $relative
     if (-not (Test-Ignored $path)) { $errors.Add("Generated/external root is not ignored: $relative") }
 }

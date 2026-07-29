@@ -7,10 +7,10 @@ Workflow Arena is a reproducible Windows/PowerShell benchmark harness for contro
 All non-MatrixSpec inputs now have a reproducible acquisition path:
 
 - eight upstream task commits and four capability commits are publicly available on GitHub;
-- task baselines are exported as exact single-commit Git bundles;
+- task baselines are isolated depth-one checkouts of pinned public upstream commits;
 - Ground Truth references are sealed as one-commit bundles and verified by Git tree hash;
 - Python environments are rebuilt from pack-local version locks;
-- the lockless ESLint dependency tree is distributed as a checksum-verified runtime archive;
+- ESLint dependencies are installed with the recorded Node.js and npm versions;
 - legacy campaign paths are reconstructed from `reproduction-layout.json`.
 
 A clone becomes runnable after its generated bundle set is uploaded to a GitHub Release and restored with `scripts/bootstrap-inputs.ps1`. MatrixSpec remains the only source-availability exception: commits `a93d0b8` and `8a6f159` must be published before those arms are externally reproducible.
@@ -31,7 +31,7 @@ See [`engine/README.md`](engine/README.md) for the lifecycle and [`protocol.md`]
 
 ## Requirements
 
-Use Windows with PowerShell 7. Install Git, an authenticated Codex CLI, Node.js with Corepack, and `uv`. Install Go and Rust when running their task packs. The release publisher also needs 7-Zip to create the ESLint runtime archive; consumers restore it with PowerShell alone.
+Use Windows with PowerShell 7. Install Git, an authenticated Codex CLI, Node.js with Corepack, and `uv`. Install Go and Rust when running their task packs.
 
 Real runs copy `$env:USERPROFILE\.codex\auth.json` into ignored per-actor homes. Acquisition may use the network. Candidate worktrees have one visible commit, no Git remotes, and no intended network access during execution.
 
@@ -51,7 +51,7 @@ Download `bundles.json` and every accompanying bundle/archive from the matching 
     -BundleDirectory .\reproduction-bundles
 ```
 
-The command verifies SHA-256 values, restores frozen baselines and sealed references, recreates legacy junctions, builds OpenSpec, creates pinned Python environments, and prefetches Cargo and Go dependencies before offline execution. Do not use `-IncludeMatrixSpec` until its declared commits are available from the manifest repository.
+The command verifies SHA-256 values, creates isolated baselines from public commits, restores sealed references, recreates legacy junctions, builds OpenSpec, installs task dependencies, and prefetches Cargo and Go dependencies. Do not use `-IncludeMatrixSpec` until its declared commits are available from the manifest repository.
 
 ## Validate Without Spending Tokens
 
@@ -80,13 +80,12 @@ Run this only from the complete trusted experiment workspace:
 ```powershell
 .\scripts\export-reproduction-bundles.ps1 `
     -OutputDirectory .\.scratch\reproduction-bundles `
-    -IncludeGroundTruth `
-    -IncludeRuntimes
+    -IncludeGroundTruth
 
 .\scripts\publish-preflight.ps1
 ```
 
-Upload the generated `bundles.json`, `*.bundle`, and runtime archive as GitHub Release assets. Keep Ground Truth bundles private while a benchmark is active; publish them when releasing a retired benchmark for full independent judging reproduction.
+Upload only the generated `bundles.json` and Ground Truth `*.bundle` files as GitHub Release assets. Baseline source repositories and dependency directories are not bundled: bootstrap fetches recorded public commits and installs dependencies locally. Keep Ground Truth bundles private while a benchmark is active; publish them when releasing a retired benchmark for full independent judging reproduction.
 
 ## Publishing Safely
 

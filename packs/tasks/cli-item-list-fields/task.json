@@ -7,8 +7,8 @@
     "commit": "ae66a1c02e08366858f3070664f493afbe0cdf18"
   },
   "baseline": {
-    "checkout": "campaigns/forced-bootstrap-v9/fixtures/cli-baseline",
-    "commit": "98ba790f211d6fb8700ff081b7ad23e5a3d078ae",
+    "checkout": "baselines/cli-item-list-fields",
+    "commit": "ae66a1c02e08366858f3070664f493afbe0cdf18",
     "sourceCommit": "ae66a1c02e08366858f3070664f493afbe0cdf18"
   },
   "reference": {

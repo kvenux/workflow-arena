@@ -11,9 +11,9 @@
     "commit": "ef052d0bc481af97afb3fbd2aae24d8abce08604"
   },
   "baseline": {
-    "checkout": "campaigns/pytest-addini-type-expressions-v1/fixtures/pytest-baseline",
+    "checkout": "baselines/pytest-addini-type-expressions",
     "sourceCommit": "ef052d0bc481af97afb3fbd2aae24d8abce08604",
-    "commit": "201d89ff7e71e580c52d3deff4c4e39008460f52"
+    "commit": "ef052d0bc481af97afb3fbd2aae24d8abce08604"
   },
   "reference": {
     "commit": "344c23787cdb3431dcc441b8b63ee9950f04b921",

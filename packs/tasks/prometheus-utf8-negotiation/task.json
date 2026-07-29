@@ -12,9 +12,9 @@
     "pullRequest": "https://github.com/prometheus/client_python/pull/1102"
   },
   "baseline": {
-    "checkout": "campaigns/prometheus-utf8-negotiation-5arm-v1/fixtures/prometheus-baseline",
+    "checkout": "baselines/prometheus-utf8-negotiation",
     "sourceCommit": "d24220a6c477eef2dfeb12a312e0da66539095e1",
-    "commit": "9cdfdc2f0fd897dd94da220bf80634e650f63207"
+    "commit": "d24220a6c477eef2dfeb12a312e0da66539095e1"
   },
   "reference": {
     "commit": "831ed026fe1b02a98c7e2fbef634915ef2e8efc8",

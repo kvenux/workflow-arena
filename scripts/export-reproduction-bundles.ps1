@@ -1,8 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$OutputDirectory = '.scratch/reproduction-bundles',
-    [switch]$IncludeGroundTruth,
-    [switch]$IncludeRuntimes
+    [switch]$IncludeGroundTruth
 )
 
 Set-StrictMode -Version Latest
@@ -17,32 +16,6 @@ if (Test-Path -LiteralPath $outputRoot) {
 }
 else {
     [IO.Directory]::CreateDirectory($outputRoot) | Out-Null
-}
-
-function Export-RuntimeArchive($Task, $Runtime, [int]$Index) {
-    if (-not (Get-Command 7z.exe -ErrorAction SilentlyContinue)) { throw '7z.exe is required to export runtime archives.' }
-    $relativePath = [string]$Runtime.path
-    $source = [IO.Path]::GetFullPath((Join-Path $workspace $relativePath))
-    if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw "Missing runtime directory for $($Task.id): $source" }
-    $fileName = "$($Task.id).runtime-$Index.zip"
-    $archivePath = Join-Path $outputRoot $fileName
-    $arguments = @('a','-tzip','-mx=1','-bd','-y',$archivePath,(Join-Path $source '*'))
-    $excludeProperty = $Runtime.PSObject.Properties['exclude']
-    if ($null -ne $excludeProperty) {
-        foreach ($exclude in @($excludeProperty.Value)) { $arguments += "-xr!$exclude\*" }
-    }
-    & 7z.exe @arguments | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Runtime archive failed for $($Task.id): $source" }
-    [pscustomobject][ordered]@{
-        task = [string]$Task.id
-        kind = 'runtime'
-        format = 'zip'
-        file = $fileName
-        target = $relativePath.Replace('\','/')
-        junctions = if ($null -ne $Runtime.PSObject.Properties['junctions']) { @($Runtime.junctions) } else { @() }
-        sha256 = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
-        bytes = (Get-Item -LiteralPath $archivePath).Length
-    }
 }
 
 function Read-TaskManifests {
@@ -115,18 +88,8 @@ function Export-GitBundle($Task, [string]$Kind, [string]$Checkout, [string]$Comm
 
 $entries = @()
 foreach ($task in @(Read-TaskManifests | Sort-Object id)) {
-    $entries += Export-GitBundle $task 'baseline' ([string]$task.baseline.checkout) ([string]$task.baseline.commit) ''
     if ($IncludeGroundTruth) {
         $entries += Export-GitBundle $task 'reference' ([string]$task.assets.reference) ([string]$task.reference.commit) ([string]$task.reference.tree) -SealTree
-    }
-    if ($IncludeRuntimes) {
-        $index = 0
-        $runtimeProperty = $task.PSObject.Properties['runtime']
-        $archivesProperty = if ($null -ne $runtimeProperty) { $runtimeProperty.Value.PSObject.Properties['archives'] } else { $null }
-        foreach ($runtimeArchive in @(if ($null -ne $archivesProperty) { $archivesProperty.Value } else { @() })) {
-            $index++
-            $entries += Export-RuntimeArchive $task $runtimeArchive $index
-        }
     }
 }
 
@@ -134,7 +97,6 @@ $manifest = [pscustomobject][ordered]@{
     schemaVersion = 1
     generatedAtUtc = [DateTime]::UtcNow.ToString('o')
     includesGroundTruth = $IncludeGroundTruth.IsPresent
-    includesRuntimes = $IncludeRuntimes.IsPresent
     entries = $entries
 }
 $manifestPath = Join-Path $outputRoot 'bundles.json'

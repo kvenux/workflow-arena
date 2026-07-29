@@ -11,9 +11,9 @@
     "commit": "f1211ba21d1df2f55cf2ba1523b9d7b6c6a9ef56"
   },
   "baseline": {
-    "checkout": "campaigns/pytest-plugin-entry-points-v1/fixtures/pytest-baseline",
+    "checkout": "baselines/pytest-plugin-entry-points",
     "sourceCommit": "f1211ba21d1df2f55cf2ba1523b9d7b6c6a9ef56",
-    "commit": "1670f7860ae8e9cce2174060a2d90f06f3148776"
+    "commit": "f1211ba21d1df2f55cf2ba1523b9d7b6c6a9ef56"
   },
   "reference": {
     "commit": "198eff1604e7b649e3fdcf306306517070d19235",

@@ -51,6 +51,35 @@ function Set-PinnedCheckout([string]$Repository, [string]$Checkout, [string]$Com
     [pscustomobject]@{ kind='public'; checkout=$Checkout.Replace('\','/'); commit=$head }
 }
 
+function Set-IsolatedBaseline($Task) {
+    $source = [IO.Path]::GetFullPath((Join-Path $workspace ([string]$Task.source.checkout)))
+    $target = [IO.Path]::GetFullPath((Join-Path $workspace ([string]$Task.baseline.checkout)))
+    $commit = [string]$Task.source.commit
+    if ([string]$Task.baseline.commit -ne $commit -or [string]$Task.baseline.sourceCommit -ne $commit) {
+        throw "Baseline for $($Task.id) must use its pinned public source commit."
+    }
+
+    if (-not (Test-Path -LiteralPath $target)) {
+        [IO.Directory]::CreateDirectory($target) | Out-Null
+        Invoke-Git @('-C',$target,'init','--quiet')
+        Invoke-Git @('-C',$target,'fetch','--quiet','--depth','1',"https://github.com/$([string]$Task.repository).git",$commit)
+        Invoke-Git @('-C',$target,'checkout','--quiet','--detach','FETCH_HEAD')
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $target '.git'))) { throw "Baseline is not a Git checkout: $target" }
+
+    $head = (& git -C $target rev-parse HEAD 2>$null | Out-String).Trim()
+    $sourceTree = (& git -C $source rev-parse 'HEAD^{tree}' 2>$null | Out-String).Trim()
+    $baselineTree = (& git -C $target rev-parse 'HEAD^{tree}' 2>$null | Out-String).Trim()
+    if ($head -ne $commit) { throw "Baseline commit mismatch at $target`: expected $commit, got $head" }
+    if ($baselineTree -ne $sourceTree) { throw "Baseline tree does not match the pinned public source: $target" }
+    if (@(& git -C $target status --porcelain 2>$null).Count) { throw "Baseline checkout is dirty: $target" }
+    if (@(& git -C $target remote 2>$null).Count) { throw "Baseline checkout has remotes: $target" }
+    if ([int]((& git -C $target rev-list --count HEAD 2>$null | Out-String).Trim()) -ne 1) {
+        throw "Baseline exposes more than one commit: $target"
+    }
+    [pscustomobject]@{ kind='baseline'; checkout=([string]$Task.baseline.checkout).Replace('\','/'); commit=$head }
+}
+
 function Restore-Bundles([string]$Directory) {
     if ([string]::IsNullOrWhiteSpace($Directory)) { throw '-BundleDirectory is required when -Scope All is used.' }
     $root = if ([IO.Path]::IsPathRooted($Directory)) { [IO.Path]::GetFullPath($Directory) } else { [IO.Path]::GetFullPath((Join-Path $workspace $Directory)) }
@@ -137,6 +166,32 @@ function Initialize-PythonRuntimes {
     }
 }
 
+function Initialize-NodeRuntimes {
+    foreach ($task in @(Read-Manifests 'packs\tasks' 'task.json' | Sort-Object id)) {
+        $runtimeProperty = $task.PSObject.Properties['runtime']
+        if ($null -eq $runtimeProperty) { continue }
+        $nodeProperty = $runtimeProperty.Value.PSObject.Properties['node']
+        if ($null -eq $nodeProperty) { continue }
+        $nodeRuntime = $nodeProperty.Value
+        $baseline = [IO.Path]::GetFullPath((Join-Path $workspace ([string]$task.baseline.checkout)))
+        if (Test-Path -LiteralPath (Join-Path $baseline 'node_modules\mocha\bin\mocha.js') -PathType Leaf) { continue }
+        if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npm -ErrorAction SilentlyContinue)) {
+            throw "Node.js and npm are required for $($task.id)."
+        }
+        $nodeVersion = (& node --version | Out-String).Trim().TrimStart('v')
+        $npmVersion = (& npm --version | Out-String).Trim()
+        if ($nodeVersion -ne [string]$nodeRuntime.version) { throw "$($task.id) requires Node.js $($nodeRuntime.version), got $nodeVersion." }
+        if ($npmVersion -ne [string]$nodeRuntime.npmVersion) { throw "$($task.id) requires npm $($nodeRuntime.npmVersion), got $npmVersion." }
+        Push-Location -LiteralPath $baseline
+        try {
+            & npm install --ignore-scripts --no-audit --no-fund | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "npm install failed for $($task.id)." }
+        }
+        finally { Pop-Location }
+        if (@(& git -C $baseline status --porcelain 2>$null).Count) { throw "Node dependency setup dirtied baseline: $baseline" }
+    }
+}
+
 function Initialize-LanguageCaches {
     foreach ($task in @(Read-Manifests 'packs\tasks' 'task.json' | Sort-Object id)) {
         $baseline = [IO.Path]::GetFullPath((Join-Path $workspace ([string]$task.baseline.checkout)))
@@ -171,6 +226,7 @@ $results = @()
 if ($Scope -in @('Public','All')) {
     foreach ($task in @(Read-Manifests 'packs\tasks' 'task.json' | Sort-Object id)) {
         $results += Set-PinnedCheckout ([string]$task.repository) ([string]$task.source.checkout) ([string]$task.source.commit)
+        $results += Set-IsolatedBaseline $task
     }
     foreach ($capability in @(Read-Manifests 'packs\capabilities' 'capability.json' | Sort-Object id)) {
         if (-not $IncludeMatrixSpec -and [string]$capability.id -like 'matrixspec-*') { continue }
@@ -192,7 +248,10 @@ if (-not $SkipOpenSpecBuild -and (Test-Path -LiteralPath $openSpec) -and -not (T
 
 if ($Scope -in @('Bundles','All')) { $results += Restore-Bundles $BundleDirectory }
 if ($Scope -in @('Bundles','All')) { Initialize-ReproductionLayout }
-if ($Scope -in @('Bundles','All') -and -not $SkipRuntimeSetup) { Initialize-PythonRuntimes }
+if ($Scope -in @('Bundles','All') -and -not $SkipRuntimeSetup) {
+    Initialize-PythonRuntimes
+    Initialize-NodeRuntimes
+}
 if ($Scope -eq 'All' -and -not $SkipTaskDependencyFetch) { Initialize-LanguageCaches }
 
 [pscustomobject]@{

@@ -11,9 +11,9 @@
     "commit": "971f9679dafac7fb9246c2f8a43118873a446b3a"
   },
   "baseline": {
-    "checkout": "campaigns/bat-sanitize-5arm-v1/fixtures/bat-baseline",
+    "checkout": "baselines/bat-sanitize",
     "sourceCommit": "971f9679dafac7fb9246c2f8a43118873a446b3a",
-    "commit": "f2f82e06e31cce42855d6c81d9922112b7695e8b"
+    "commit": "971f9679dafac7fb9246c2f8a43118873a446b3a"
   },
   "reference": {
     "commit": "0a52e4321f808f57a91174a98daeab84e7f7de2a",

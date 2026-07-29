@@ -12,9 +12,9 @@
     "pullRequest": "https://github.com/fastapi/sqlmodel/pull/681"
   },
   "baseline": {
-    "checkout": "campaigns/sqlmodel-field-constraints-5arm-v1/fixtures/sqlmodel-baseline",
+    "checkout": "baselines/sqlmodel-field-constraints",
     "sourceCommit": "e4e1385eedc700ad8c4e079841a85c32a29f1cff",
-    "commit": "fa585af9d032c602bc95a1e5ed8a805cdf89996e"
+    "commit": "e4e1385eedc700ad8c4e079841a85c32a29f1cff"
   },
   "reference": {
     "commit": "306f202b3e9c35b8f1a6668d2718bfac086fca06",

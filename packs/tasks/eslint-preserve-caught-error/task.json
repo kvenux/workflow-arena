@@ -7,9 +7,9 @@
     "commit": "c30d80801ca561bdf65c6c3eba4ee57dced278cf"
   },
   "baseline": {
-    "checkout": "campaigns/eslint-error-class-names-6arm-v1/fixtures/eslint-baseline",
+    "checkout": "baselines/eslint-preserve-caught-error",
     "sourceCommit": "c30d80801ca561bdf65c6c3eba4ee57dced278cf",
-    "commit": "343cf5cff75715c90f03edd5c33d19c70671d06b"
+    "commit": "c30d80801ca561bdf65c6c3eba4ee57dced278cf"
   },
   "reference": {
     "commit": "cf2a9bf2d982642f760370c15f1196f4658f4e27",
@@ -44,17 +44,10 @@
     ]
   },
   "runtime": {
-    "archives": [
-      {
-        "path": "campaigns/eslint-error-class-names-6arm-v1/fixtures/eslint-baseline/node_modules",
-        "exclude": ["eslint", "eslint-config-eslint", "@eslint/js"],
-        "junctions": [
-          {"path": "eslint", "target": ".."},
-          {"path": "eslint-config-eslint", "target": "../packages/eslint-config-eslint"},
-          {"path": "@eslint/js", "target": "../packages/js"}
-        ]
-      }
-    ]
+    "node": {
+      "version": "22.17.1",
+      "npmVersion": "10.9.2"
+    }
   },
   "isolation": {
     "requireSingleCommit": true,
