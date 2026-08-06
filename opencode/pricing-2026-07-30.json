@@ -1,0 +1,20 @@
+{
+  "asOf": "2026-07-30",
+  "unit": "usd_per_million_tokens",
+  "candidate": {
+    "model": "GLM-5.2",
+    "input": 1.4,
+    "cachedInput": 0.26,
+    "output": 4.4,
+    "source": "https://docs.z.ai/guides/overview/pricing"
+  },
+  "operatorAndJudge": {
+    "model": "gpt-5.6-terra",
+    "tier": "standard-short-context",
+    "input": 2.0,
+    "cachedInput": 0.2,
+    "output": 12.0,
+    "source": "https://developers.openai.com/api/docs/pricing"
+  },
+  "boundary": "API-equivalent estimate only. Candidate calls used a GLM Coding Plan subscription; subscription cost is not attributable per run. Operator and judge calls may also be covered by a Codex subscription rather than billed as API usage."
+}

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "bat-sanitize-matrixspec-light-gpt56-v5-smoke",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/bat-sanitize/task-dense-spec-v1.json",
+  "capabilities": {
+    "matrixSpec": "../../packs/capabilities/matrixspec-light-gpt56-v5/capability.json"
+  },
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 1,
+  "nomenclature": {
+    "V5": "Light GPT-5.6 bounded / no pre-existing spec"
+  },
+  "driver": "../../engine/drivers/matrixspec-profiled/driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/bat-sanitize-matrixspec-light-gpt56-v5-smoke",
+    "maxParallel": 1,
+    "maxTurns": 24,
+    "maxReviewAttempts": 4,
+    "candidateTimeoutMinutes": 180,
+    "generationTimeoutMinutes": 180,
+    "judgeTimeoutMinutes": 60,
+    "judgeReplicates": 2,
+    "generationMode": "react",
+    "generationConcurrency": 1,
+    "generationRetries": 1,
+    "runOrderSeed": 81005,
+    "maxImplementationBatches": 8
+  },
+  "stateRoot": "state/framework/bat-sanitize-matrixspec-light-gpt56-v5-smoke",
+  "arms": [
+    {
+      "id": "V5",
+      "runIdPattern": "btg56v5-r{replicate}",
+      "trajectoryPattern": "btg56v5-r{replicate}",
+      "stage": "final",
+      "prompt": "matrixspec-light-gpt56-v5-no-baseline",
+      "capability": "matrixSpec",
+      "treatment": "light-gpt56-no-baseline-spec-only",
+      "factors": {
+        "matrixSpec": true,
+        "profile": "light-gpt56",
+        "baselineMode": "none",
+        "specBaselineSource": "none",
+        "documentMode": "spec-only"
+      }
+    }
+  ]
+}

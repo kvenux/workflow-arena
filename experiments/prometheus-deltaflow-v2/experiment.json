@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "prometheus-deltaflow-v2",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/prometheus-utf8-negotiation/task.json",
+  "capabilities": {
+    "deltaflow": "../../packs/capabilities/deltaflow-v2/capability.json"
+  },
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 3,
+  "driver": "../../engine/drivers/deltaflow/driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/prometheus-deltaflow-v2",
+    "maxParallel": 3,
+    "maxClarificationRounds": 1,
+    "maxSpecificationTurns": 4,
+    "specificationWallClockMinutes": 90,
+    "maxImplementationTurns": 2,
+    "implementationWallClockMinutes": 120,
+    "multiAgent": true,
+    "subagentModel": "gpt-5.6-terra",
+    "subagentReasoningEffort": "high",
+    "maxSubagentsPerRun": 4,
+    "blindJudgeReplicates": 2,
+    "operatorOracleAssets": [
+      "packs/tasks/prometheus-utf8-negotiation/ground-truth/sdd_utf8_negotiation_hidden.py"
+    ],
+    "historicalBareReport": "campaigns/prometheus-utf8-negotiation-5arm-v1/reports/five-arm-comparison.json",
+    "historicalL0Report": "archive/historical-matrixspec/campaign-results/prometheus-matrixspec-profiled-2x2-v1/reports/matrixspec-comparison.json"
+  },
+  "stateRoot": "state/framework/prometheus-deltaflow-v2",
+  "arms": [
+    {
+      "id": "DF",
+      "runIdPattern": "pdf2-r{replicate}",
+      "trajectoryPattern": "deltaflow-v2-r{replicate}",
+      "stage": "final",
+      "prompt": "single-batch-operator-delta-contract",
+      "capability": "deltaflow",
+      "treatment": "single-batch-operator-delta-contract",
+      "factors": {
+        "tool": "deltaflow-v2",
+        "specificationStage": "single-artifact-single-clarification-batch",
+        "groundTruthAccess": "operator-only",
+        "implementation": "fresh-bare-session",
+        "implementationOperatorAccess": "none"
+      }
+    }
+  ]
+}

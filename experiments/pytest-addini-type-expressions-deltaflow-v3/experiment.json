@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "pytest-addini-type-expressions-deltaflow-v3",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/pytest-addini-type-expressions/task.json",
+  "capabilities": { "deltaflow": "../../packs/capabilities/deltaflow-v3/capability.json" },
+  "model": "gpt-5.6-terra", "reasoningEffort": "high", "replicates": 3,
+  "driver": "../../engine/drivers/deltaflow/driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/pytest-addini-type-expressions-deltaflow-v3", "maxParallel": 3,
+    "maxClarificationRounds": 1, "maxSpecificationTurns": 6, "specificationWallClockMinutes": 90,
+    "maxImplementationTurns": 2, "implementationWallClockMinutes": 120,
+    "multiAgent": true, "subagentModel": "gpt-5.6-terra", "subagentReasoningEffort": "high", "maxSubagentsPerRun": 4,
+    "blindJudgeReplicates": 2, "operatorOracleAssets": [],
+    "historicalEconomicsReport": "reports/capability-task-economics.csv",
+    "historicalMatrixReport": "archive/historical-matrixspec/aggregate-reports/matrixspec-profiled-8task-2x2-full-report.json"
+  },
+  "stateRoot": "state/framework/pytest-addini-type-expressions-deltaflow-v3",
+  "arms": [{
+    "id": "DF", "runIdPattern": "padf3-r{replicate}", "trajectoryPattern": "deltaflow-v3-r{replicate}",
+    "stage": "final", "prompt": "single-batch-complete-public-contract", "capability": "deltaflow", "treatment": "single-batch-complete-public-contract",
+    "factors": { "tool": "deltaflow-v3", "specificationStage": "single-artifact-single-clarification-batch", "groundTruthAccess": "operator-only", "implementation": "fresh-bare-session-with-private-contract-check", "implementationOperatorAccess": "none" }
+  }]
+}

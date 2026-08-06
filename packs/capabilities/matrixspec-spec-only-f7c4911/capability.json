@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "matrixspec-spec-only-f7c4911",
+  "scope": "workflow-treatment",
+  "source": {
+    "repository": "https://gitcode.com/OpenMatrix/MatrixSpec.git",
+    "checkout": "tools/matrixspec-profiled",
+    "commit": "f7c4911ecdc3892abfde216921e53d301c96f883",
+    "version": "0.4.1-beta.3"
+  },
+  "installer": "install.ps1",
+  "installRoot": ".agents/skills",
+  "runtime": {
+    "node": {
+      "lockfile": "package-lock.json",
+      "requiredPaths": ["node_modules/yaml/package.json"]
+    }
+  },
+  "treatments": {
+    "light-no-baseline-spec-only": {
+      "profile": "light",
+      "baselineMode": "none",
+      "documentMode": "spec-only",
+      "integration": "codex",
+      "entrySkill": "matspec"
+    },
+    "light-spec-baseline": {
+      "profile": "light",
+      "baselineMode": "spec-only",
+      "documentMode": "spec-only",
+      "integration": "codex",
+      "entrySkill": "matspec"
+    }
+  },
+  "audit": {
+    "requireEntrySkillRead": true,
+    "requireProfileArtifacts": true,
+    "requirePreImplementationBaselineIsolation": true,
+    "requireDesignAbsent": true,
+    "forbidSpecReadsAfterDeltaConfirmation": true,
+    "sourceOfTruth": "raw-session-jsonl-and-matspec-state"
+  }
+}

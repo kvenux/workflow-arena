@@ -34,6 +34,12 @@ Add the smallest deterministic self-test for new branching or parsing logic. Nam
 
 No usable root Git history is present in this snapshot, so no repository-specific commit pattern can be inferred. Use short, imperative, scoped subjects, for example `engine: validate treatment adoption rules`. Pull requests should state the experiment invariant changed, list exact validation commands, and identify generated or frozen paths affected. Include result diffs for manifest or metric changes; screenshots are unnecessary unless an HTML report changed visually.
 
+## Network & Input Reuse
+
+Do not download the same repository separately for a baseline, run, repetition, or agent lane. Public Git access is allowed only in an explicit acquisition path for pinned source, reference, or capability checkouts. Create every sealed baseline from the corresponding local pinned source with `scripts/baseline-sync.ps1`; create run bases and worktrees from that local baseline. A missing, dirty, or mismatched local input must fail with a clear error and must never trigger a silent fallback to GitHub or another public remote.
+
+Keep dependency acquisition explicit as well. Reuse existing pinned runtimes and language caches, honor offline or skip-dependency switches, and do not add unconditional `npm`, `uv`, Cargo, Go, or similar downloads to run preparation. Any change to acquisition or preparation logic must include a deterministic check proving that baseline and per-run Git preparation remain local-only. Use `scripts/bootstrap-inputs.ps1 -Scope LocalBaselines` for local baseline synchronization and `scripts/baseline-sync-selftest.ps1` to verify this boundary.
+
 ## Security & Experimental Integrity
 
 Never commit Codex credentials, private condition maps, or temporary homes. Preserve pinned commits, candidate network isolation, single-commit baselines, hidden ground truth, and blinded mappings unless the protocol change explicitly requires otherwise.

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "glm52-prometheus-utf8-negotiation-matrixspec-l0-gap-fill-v2",
+  "design": "capability-arm",
+  "workspaceRoot": "../../../..",
+  "taskPack": "../../../../packs/tasks/prometheus-utf8-negotiation/task.json",
+  "agent": {
+    "runtime": "opencode",
+    "version": "1.18.9",
+    "model": "zai-coding-plan/glm-5.2"
+  },
+  "operator": {
+    "runtime": "codex",
+    "model": "gpt-5.6-terra",
+    "reasoningEffort": "high"
+  },
+  "capability": {
+    "manifest": "../../../../packs/capabilities/matrixspec-profiled-f7c4911/capability.json",
+    "treatment": "light-no-baseline"
+  },
+  "budget": {
+    "maxAgentMinutesPerTurn": 240,
+    "maxOperatorTurns": 40,
+    "maxParallel": 1
+  },
+  "campaignRoot": "../../../campaigns/glm52-prometheus-utf8-negotiation-matrixspec-l0-gap-fill-v2",
+  "runs": [
+    {
+      "id": "c-r1",
+      "treatment": "matrixspec-l0"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "prometheus-deltaflow-v1",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/prometheus-utf8-negotiation/task.json",
+  "capabilities": {
+    "deltaflow": "../../packs/capabilities/deltaflow-v1/capability.json"
+  },
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 3,
+  "driver": "../../engine/drivers/deltaflow/driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/prometheus-deltaflow-v1",
+    "maxParallel": 3,
+    "maxSpecificationTurns": 6,
+    "specificationWallClockMinutes": 90,
+    "maxImplementationTurns": 2,
+    "implementationWallClockMinutes": 120,
+    "multiAgent": true,
+    "subagentModel": "gpt-5.6-terra",
+    "subagentReasoningEffort": "high",
+    "maxSubagentsPerRun": 4,
+    "blindJudgeReplicates": 2,
+    "historicalBareReport": "campaigns/prometheus-utf8-negotiation-5arm-v1/reports/five-arm-comparison.json",
+    "historicalL0Report": "archive/historical-matrixspec/campaign-results/prometheus-matrixspec-profiled-2x2-v1/reports/matrixspec-comparison.json"
+  },
+  "stateRoot": "state/framework/prometheus-deltaflow-v1",
+  "arms": [
+    {
+      "id": "DF",
+      "runIdPattern": "pdf-r{replicate}",
+      "trajectoryPattern": "deltaflow-r{replicate}",
+      "stage": "final",
+      "prompt": "operator-mediated-delta-contract",
+      "capability": "deltaflow",
+      "treatment": "operator-mediated-delta-contract",
+      "factors": {
+        "tool": "deltaflow",
+        "specificationStage": "single-artifact",
+        "groundTruthAccess": "operator-only",
+        "implementation": "fresh-bare-session",
+        "implementationOperatorAccess": "none"
+      }
+    }
+  ]
+}

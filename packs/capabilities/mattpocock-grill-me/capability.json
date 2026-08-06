@@ -17,7 +17,15 @@
         {"source": "skills/productivity/grilling", "target": "grilling"}
       ],
       "bootstrap": "skills/productivity/grill-me/SKILL.md",
-      "adoption": ["grill-me", "grilling"]
+      "adoption": ["grill-me", "grilling"],
+      "opencode": {
+        "install": "skills",
+        "adoption": {
+          "type": "skills",
+          "requiredSkills": ["grill-me", "grilling"]
+        },
+        "productDiffExcludes": [".opencode/"]
+      }
     }
   },
   "audit": {

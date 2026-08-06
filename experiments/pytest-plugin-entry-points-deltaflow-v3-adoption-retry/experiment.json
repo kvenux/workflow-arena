@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "pytest-plugin-entry-points-deltaflow-v3-adoption-retry",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/pytest-plugin-entry-points/task.json",
+  "capabilities": { "deltaflow": "../../packs/capabilities/deltaflow-v3/capability.json" },
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 1,
+  "driver": "../../engine/drivers/deltaflow/driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/pytest-plugin-entry-points-deltaflow-v3-adoption-retry",
+    "maxParallel": 1,
+    "maxClarificationRounds": 1,
+    "maxSpecificationTurns": 6,
+    "specificationWallClockMinutes": 90,
+    "maxImplementationTurns": 2,
+    "implementationWallClockMinutes": 120,
+    "multiAgent": true,
+    "subagentModel": "gpt-5.6-terra",
+    "subagentReasoningEffort": "high",
+    "maxSubagentsPerRun": 4,
+    "blindJudgeReplicates": 2,
+    "operatorOracleAssets": [],
+    "historicalEconomicsReport": "reports/capability-task-economics.csv",
+    "historicalMatrixReport": "archive/historical-matrixspec/aggregate-reports/matrixspec-profiled-8task-2x2-full-report.json"
+  },
+  "stateRoot": "state/framework/pytest-plugin-entry-points-deltaflow-v3-adoption-retry",
+  "arms": [{
+    "id": "DF",
+    "runIdPattern": "ppdf3-retry-r{replicate}",
+    "trajectoryPattern": "deltaflow-v3-adoption-retry-r{replicate}",
+    "stage": "final",
+    "prompt": "single-batch-complete-public-contract",
+    "capability": "deltaflow",
+    "treatment": "single-batch-complete-public-contract",
+    "factors": {
+      "tool": "deltaflow-v3",
+      "specificationStage": "single-artifact-single-clarification-batch",
+      "groundTruthAccess": "operator-only",
+      "implementation": "fresh-bare-session-with-private-contract-check",
+      "implementationOperatorAccess": "none"
+    }
+  }]
+}

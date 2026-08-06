@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "glm52-sqlmodel-superpowers-official-plugin-v2",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/sqlmodel-field-constraints/task.json",
+  "agent": {
+    "runtime": "opencode",
+    "version": "1.18.9",
+    "model": "zai-coding-plan/glm-5.2"
+  },
+  "operator": {
+    "runtime": "codex",
+    "model": "gpt-5.6-terra",
+    "reasoningEffort": "high"
+  },
+  "capability": {
+    "manifest": "../../packs/capabilities/superpowers-6.1.1/capability.json",
+    "treatment": "full"
+  },
+  "budget": {
+    "maxAgentMinutesPerTurn": 180,
+    "maxOperatorTurns": 40,
+    "maxParallel": 1
+  },
+  "campaignRoot": "../campaigns/glm52-sqlmodel-superpowers-official-plugin-v2",
+  "runs": [
+    {"id": "b-r1", "treatment": "bare"},
+    {"id": "s-r1", "treatment": "superpowers"}
+  ]
+}

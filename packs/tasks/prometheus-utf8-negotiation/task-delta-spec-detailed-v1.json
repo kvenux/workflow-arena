@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "id": "prometheus-utf8-negotiation-delta-spec-detailed-v1",
+  "classification": {
+    "complexity": "complex",
+    "rationale": "The candidate receives one decision-complete delta specification covering four algorithms, two formats, negotiation, adapters, destinations, and compatibility boundaries."
+  },
+  "repository": "prometheus/client_python",
+  "source": {
+    "checkout": "candidates/prometheus-utf8-negotiation",
+    "commit": "d24220a6c477eef2dfeb12a312e0da66539095e1",
+    "pullRequest": "https://github.com/prometheus/client_python/pull/1102"
+  },
+  "baseline": {
+    "checkout": "baselines/prometheus-utf8-negotiation",
+    "sourceCommit": "d24220a6c477eef2dfeb12a312e0da66539095e1",
+    "commit": "d24220a6c477eef2dfeb12a312e0da66539095e1"
+  },
+  "reference": {
+    "commit": "831ed026fe1b02a98c7e2fbef634915ef2e8efc8",
+    "tree": "8e1cf4e9c601adee16525b0f7b9779a1dabdb339"
+  },
+  "assets": {
+    "task": "packs/tasks/prometheus-utf8-negotiation/delta-spec-detailed-v1.md",
+    "contract": "packs/tasks/prometheus-utf8-negotiation/ground-truth/contract.md",
+    "rubric": "packs/tasks/prometheus-utf8-negotiation/ground-truth/rubric.md",
+    "operatorGuide": "packs/tasks/prometheus-utf8-negotiation/ground-truth/operator-guide.md",
+    "reference": "candidates/prometheus-utf8-negotiation-oracle",
+    "judgePrompt": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-prompt.md",
+    "judgeSchema": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-output.schema.json"
+  },
+  "validation": {
+    "focusedTests": [
+      "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"..\\..\\..\\..\\..\\packs\\tasks\\prometheus-utf8-negotiation\\hooks\\verify.ps1\" -Repository ."
+    ],
+    "productDiffPaths": [
+      "prometheus_client",
+      "tests/test_exposition.py",
+      "tests/openmetrics/test_exposition.py",
+      "tests/test_wsgi.py",
+      "tests/test_asgi.py",
+      "tests/test_twisted.py",
+      "tests/test_parser.py",
+      "tools/simple_client.py"
+    ],
+    "judgeContextPaths": [
+      "prometheus_client/exposition.py",
+      "prometheus_client/openmetrics/exposition.py",
+      "prometheus_client/validation.py",
+      "prometheus_client/registry.py"
+    ]
+  },
+  "runtime": {
+    "exclusions": ["/.venv/"],
+    "python": {
+      "version": "3.11",
+      "target": ".scratch/prometheus-runtime",
+      "requirements": "packs/tasks/prometheus-utf8-negotiation/runtime-lock.txt"
+    },
+    "links": [
+      {"path": ".venv", "target": ".scratch/prometheus-runtime"}
+    ]
+  },
+  "isolation": {
+    "requireSingleCommit": true,
+    "requireNoRemotes": true,
+    "networkDuringRun": false,
+    "hideSiblingRuns": true,
+    "hideGroundTruthFromCandidate": true
+  }
+}

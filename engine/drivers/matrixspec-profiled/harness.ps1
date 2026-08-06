@@ -25,6 +25,52 @@ function Get-MatrixValue($Object, [string]$Name, $Default = $null) {
     $property.Value
 }
 
+function Get-MatrixResumeStageKey($ResumeStage) {
+    $nextAction = [string](Get-MatrixValue $ResumeStage 'nextAction' '')
+    if ($nextAction -eq 'done') { return 'done' }
+    if ($nextAction -eq 'review') { return 'review' }
+    if ($null -ne $ResumeStage.PSObject.Properties['stage']) {
+        return [string]$ResumeStage.stage.key
+    }
+    throw 'MatrixSpec resume response omitted both a terminal action and a stage.'
+}
+
+function Get-MatrixBaselineConfiguration($Row) {
+    $explicitMode = $null -ne $Row.factors.PSObject.Properties['baselineMode']
+    if ($explicitMode) {
+        $mode = [string]$Row.factors.baselineMode
+        if ($mode -notin @('none','spec-only','full-docs')) {
+            throw "Unsupported MatrixSpec baselineMode: $mode"
+        }
+        $source = if ($mode -eq 'spec-only') { [string](Get-MatrixValue $Row.factors 'specBaselineSource' 'generated') } else { 'none' }
+        if ($source -notin @('none','generated','task-asset')) {
+            throw "Unsupported MatrixSpec specBaselineSource: $source"
+        }
+        return [pscustomobject]@{
+            mode = $mode
+            source = $source
+            protocol = if ($source -eq 'task-asset') { 'spec-only-dense-v1' } elseif ($mode -in @('none','spec-only')) { 'spec-only-v1' } else { 'legacy-full-docs-v1' }
+            preImplementationSpec = ($mode -in @('spec-only','full-docs'))
+            preImplementationDesign = ($mode -eq 'full-docs')
+            specOnlyWorkflow = ($mode -in @('none','spec-only'))
+            legacyManifest = $false
+        }
+    }
+
+    # Historical manifests predate baselineMode. Preserve their exact
+    # fullBaseline behavior, including the two-document done gate.
+    $fullBaseline = [bool](Get-MatrixValue $Row.factors 'fullBaseline' $false)
+    [pscustomobject]@{
+        mode = if ($fullBaseline) { 'full-docs' } else { 'none' }
+        source = if ($fullBaseline) { 'generated' } else { 'none' }
+        protocol = 'legacy-full-docs-v1'
+        preImplementationSpec = $fullBaseline
+        preImplementationDesign = $fullBaseline
+        specOnlyWorkflow = $false
+        legacyManifest = $true
+    }
+}
+
 function Resolve-MatrixPath([string]$Base, [string]$Path) {
     if ([IO.Path]::IsPathRooted($Path)) { return [IO.Path]::GetFullPath($Path) }
     [IO.Path]::GetFullPath((Join-Path $Base $Path))
@@ -95,6 +141,20 @@ network_access = false
     Write-MatrixText (Join-Path $CodexHome 'config.toml') ($config + "`n")
 }
 
+function Stop-MatrixWorkingDirectoryProcesses([string]$WorkingDirectory) {
+    if (-not $IsWindows) { return 0 }
+    $resolved = [IO.Path]::GetFullPath($WorkingDirectory).TrimEnd('\')
+    $matches = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+        $_.ProcessId -ne $PID -and
+        -not [string]::IsNullOrWhiteSpace([string]$_.CommandLine) -and
+        ([string]$_.CommandLine).IndexOf($resolved, [StringComparison]::OrdinalIgnoreCase) -ge 0
+    } | Sort-Object CreationDate -Descending)
+    foreach ($match in $matches) {
+        Stop-Process -Id ([int]$match.ProcessId) -Force -ErrorAction SilentlyContinue
+    }
+    $matches.Count
+}
+
 function Invoke-MatrixProcess {
     param(
         [string]$Executable,
@@ -131,17 +191,33 @@ function Invoke-MatrixProcess {
     $stdoutTask = $process.StandardOutput.ReadToEndAsync()
     $stderrTask = $process.StandardError.ReadToEndAsync()
     $timedOut = -not $process.WaitForExit($TimeoutMinutes * 60 * 1000)
-    if ($timedOut) { $process.Kill($true); $process.WaitForExit() }
-    Write-MatrixText $StdoutPath $stdoutTask.Result
-    Write-MatrixText $StderrPath $stderrTask.Result
+    if ($timedOut) {
+        $process.Kill($true)
+        $process.WaitForExit()
+        $null = Stop-MatrixWorkingDirectoryProcesses $WorkingDirectory
+    }
+    $stdoutClosed = $stdoutTask.Wait(5000)
+    $stderrClosed = $stderrTask.Wait(5000)
+    if (-not $stdoutClosed -or -not $stderrClosed) {
+        # A successful parent may leave a test/docs child holding the inherited
+        # stdout pipe. The candidate turn is already over, so clean up only
+        # processes whose command line is rooted in this run's worktree.
+        $null = Stop-MatrixWorkingDirectoryProcesses $WorkingDirectory
+        if (-not $stdoutClosed) { $stdoutClosed = $stdoutTask.Wait(5000) }
+        if (-not $stderrClosed) { $stderrClosed = $stderrTask.Wait(5000) }
+    }
+    $stdout = if ($stdoutClosed) { $stdoutTask.Result } else { '[stdout stream did not close after process termination]' }
+    $stderr = if ($stderrClosed) { $stderrTask.Result } else { '[stderr stream did not close after process termination]' }
+    Write-MatrixText $StdoutPath $stdout
+    Write-MatrixText $StderrPath $stderr
     [pscustomobject]@{
         exitCode = $process.ExitCode
         timedOut = $timedOut
         startedAtUtc = $started.ToString('o')
         endedAtUtc = [DateTime]::UtcNow.ToString('o')
         durationSeconds = [math]::Round(([DateTime]::UtcNow - $started).TotalSeconds, 3)
-        stdout = $stdoutTask.Result
-        stderr = $stderrTask.Result
+        stdout = $stdout
+        stderr = $stderr
     }
 }
 
@@ -193,6 +269,11 @@ function New-MatrixCodexArguments([string]$Model, [string]$Effort, [string]$Fina
     @('exec') + $common + @('-C',$WorkingDirectory,'-o',$FinalPath,'-')
 }
 
+function Test-MatrixCapacityFailure($Result) {
+    $text = ([string]$Result.stdout) + "`n" + ([string]$Result.stderr)
+    $text -match '(?i)selected model is at capacity|model(?:\s+is)?\s+at capacity'
+}
+
 function Invoke-MatrixCodexTurn {
     param(
         [string]$Worktree, [string]$CodexHome, [string]$Prompt, [string]$LogRoot,
@@ -203,10 +284,33 @@ function Invoke-MatrixCodexTurn {
     $stdout = Join-Path $LogRoot "$prefix.jsonl"
     $stderr = Join-Path $LogRoot "$prefix.stderr.txt"
     $final = Join-Path $LogRoot "$prefix.final.txt"
-    $arguments = New-MatrixCodexArguments $Model $Effort $final $ThreadId $Worktree
     $pathValue = (Join-Path $Worktree '.experiment-bin') + [IO.Path]::PathSeparator + $env:PATH
     $environment = @{ CODEX_HOME=$CodexHome; PATH=$pathValue; MATSPEC_LANG='en'; MATSPEC_NPM_REGISTRY='http://127.0.0.1:9' }
-    $result = Invoke-MatrixProcess -Executable (Get-Command codex.cmd -ErrorAction Stop).Source -Arguments $arguments -WorkingDirectory $Worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes $TimeoutMinutes -InputText $Prompt -Environment $environment
+    $retryThread = $ThreadId
+    $result = $null
+    $capacityRetries = 3
+    for ($attempt = 0; $attempt -le $capacityRetries; $attempt++) {
+        $arguments = New-MatrixCodexArguments $Model $Effort $final $retryThread $Worktree
+        $result = Invoke-MatrixProcess -Executable (Get-Command codex.cmd -ErrorAction Stop).Source -Arguments $arguments -WorkingDirectory $Worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes $TimeoutMinutes -InputText $Prompt -Environment $environment
+        if ($result.exitCode -eq 0 -or -not (Test-MatrixCapacityFailure $result) -or $attempt -eq $capacityRetries) { break }
+
+        $attemptNumber = $attempt + 1
+        $attemptPrefix = "$prefix.capacity-attempt-$('{0:d2}' -f $attemptNumber)"
+        foreach ($artifact in @(
+            [pscustomobject]@{source=$stdout;suffix='jsonl'},
+            [pscustomobject]@{source=$stderr;suffix='stderr.txt'},
+            [pscustomobject]@{source=$final;suffix='final.txt'}
+        )) {
+            if (Test-Path -LiteralPath $artifact.source -PathType Leaf) {
+                Move-Item -LiteralPath $artifact.source -Destination (Join-Path $LogRoot "$attemptPrefix.$($artifact.suffix)") -Force
+            }
+        }
+        if (-not $retryThread) {
+            $attemptSummary = Get-MatrixLogSummary @((Join-Path $LogRoot "$attemptPrefix.jsonl"))
+            if ($attemptSummary.threadId) { $retryThread = [string]$attemptSummary.threadId }
+        }
+        Start-Sleep -Seconds (15 * $attemptNumber)
+    }
     if ($result.timedOut) { throw "$Actor turn timed out." }
     if ($result.exitCode -ne 0) { throw "$Actor turn exited $($result.exitCode); see $stderr" }
     $result | Add-Member -NotePropertyName stdoutPath -NotePropertyValue $stdout
@@ -233,19 +337,32 @@ function Invoke-MatrixCli {
 }
 
 function Invoke-MatrixDoneFinalization {
-    param($Context,$Paths,[bool]$FullBaseline,[string]$Profile,[string]$ThreadId='')
+    param($Context,$Paths,$Baseline,[string]$Profile,[string]$ThreadId='')
     $candidateHome = Join-Path $Paths.homeRoot 'candidate'
-    $finalRule = if ($FullBaseline) {
+    if ($Baseline.specOnlyWorkflow -and $Baseline.preImplementationSpec) {
+        Restore-MatrixFullSpec $Paths
+    }
+    $finalRule = if ($Baseline.specOnlyWorkflow -and $Baseline.preImplementationSpec) {
+        'The controller has restored the authoritative spec.md only for terminal finalization. Merge the accepted delta-spec into it. Do not create design.md. The specification must have a real content diff from the pre-implementation baseline and match the final implementation.'
+    }
+    elseif ($Baseline.specOnlyWorkflow) {
+        'The registered no-baseline arm kept spec.md absent through review. Create spec.md for the first time now from repository facts, accepted change artifacts, and final code. Do not create design.md.'
+    }
+    elseif ($Baseline.preImplementationSpec) {
         'Merge the accepted delta-spec into matspec/specs/spec.md and refresh matspec/specs/design.md from the confirmed tasks implementation approach plus the final code. Both full documents must have a real content diff from the generated pre-implementation baseline and must match the final implementation.'
     } else {
         'The registered ablation kept both full documents absent through review. Create matspec/specs/spec.md and matspec/specs/design.md for the first time now from repository facts, accepted change artifacts, and final code. Do not claim that a pre-implementation full baseline existed.'
     }
+    $documentScope = if ($Baseline.specOnlyWorkflow) {
+        'This protocol has no full design document. Update and verify spec.md only.'
+    } else {
+        'Use tasks.md as the confirmed file-level design input and verify both full-document diffs.'
+    }
     $finalPrompt = @"
 Complete MatrixSpec done finalization for this experiment. $finalRule
 The frozen workflow profile is $Profile. Neither light nor standard has a
-delta-design artifact; use tasks.md as the confirmed file-level design input.
-Run the focused package tests and inspect the final product diff. Verify the
-full-document diffs explicitly. Do not run `matspec done`; the harness owns the
+delta-design artifact. $documentScope
+Run the focused package tests and inspect the final product diff. Do not run `matspec done`; the harness owns the
 terminal state transition. End with exactly:
 MATSPEC_STAGE_READY
 "@
@@ -255,14 +372,14 @@ MATSPEC_STAGE_READY
     $done = Invoke-MatrixCli $Context $Paths.worktree $candidateHome @('done','--json') $Paths.evidence $doneName 10 $true
     if ($null -ne $done.payload -and -not $done.payload.ok -and [string]$done.payload.code -eq 'FULL_DOCS_NOT_UPDATED') {
         $details = $done.payload | ConvertTo-Json -Depth 8
+        $repairAction = if ($Baseline.specOnlyWorkflow) {
+            'merge the accepted delta-spec into `matspec/specs/spec.md`, ensure it has a substantive diff, and do not create design.md'
+        } else {
+            'merge the accepted delta-spec into `matspec/specs/spec.md` and refresh `matspec/specs/design.md` from tasks.md and the final implementation, preserving existing full documents when this arm began with them; inspect both full-document diffs and ensure both have substantive changes'
+        }
         $repairPrompt = @"
 MatrixSpec rejected done finalization because the full documents were not
-actually refreshed. Correct only this finalization defect now: merge the
-accepted delta-spec into `matspec/specs/spec.md` and refresh
-`matspec/specs/design.md` from tasks.md and the final implementation,
-preserving existing full documents when this arm began with them. Inspect
-`git diff -- matspec/specs/spec.md
-matspec/specs/design.md` and ensure both files have substantive diffs.
+actually refreshed. Correct only this finalization defect now: $repairAction.
 
 Done gate result:
 $details
@@ -278,9 +395,11 @@ MATSPEC_STAGE_READY
         $failure = if ($null -eq $done.payload) { 'no JSON payload' } else { $done.payload | ConvertTo-Json -Compress -Depth 8 }
         throw "MatrixSpec done failed after finalization repair: $failure"
     }
-    foreach ($file in @('matspec\specs\spec.md','matspec\specs\design.md')) {
+    $requiredFiles = if ($Baseline.specOnlyWorkflow) { @('matspec\specs\spec.md') } else { @('matspec\specs\spec.md','matspec\specs\design.md') }
+    foreach ($file in $requiredFiles) {
         if (-not (Test-Path -LiteralPath (Join-Path $Paths.worktree $file) -PathType Leaf)) { throw "Done finalization omitted required full document: $file" }
     }
+    if ($Baseline.specOnlyWorkflow) { Assert-MatrixNoDesignDocument $Paths 'done finalization' }
     [pscustomobject]@{threadId=$thread;done=$done.payload}
 }
 
@@ -314,6 +433,14 @@ function Copy-MatrixTaskAssets($Context) {
         $source = Resolve-MatrixPath $Context.workspace $entry.Value
         $target = Join-Path $Context.campaign $entry.Key
         if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing campaign input: $source" }
+        [IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
+        Copy-Item -LiteralPath $source -Destination $target -Force
+    }
+    $specBaselineAsset = Get-MatrixValue $Context.task.assets 'specBaseline' $null
+    if ($null -ne $specBaselineAsset) {
+        $source = Resolve-MatrixPath $Context.workspace ([string]$specBaselineAsset)
+        $target = Join-Path $Context.campaign 'inputs\spec-baseline.md'
+        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing task-conditioned specification baseline: $source" }
         [IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
         Copy-Item -LiteralPath $source -Destination $target -Force
     }
@@ -357,6 +484,11 @@ function Invoke-MatrixSpecPrepare {
         if ((Test-Path -LiteralPath $baselineNodeModules -PathType Container) -and -not (Test-Path -LiteralPath $worktreeNodeModules)) {
             New-Item -ItemType Junction -Path $worktreeNodeModules -Target $baselineNodeModules | Out-Null
         }
+        $sourceCheckout = Resolve-MatrixPath $context.workspace ([string]$context.task.source.checkout)
+        $sourceNodeModules = Join-Path $sourceCheckout 'node_modules'
+        if ((Test-Path -LiteralPath $sourceNodeModules -PathType Container) -and -not (Test-Path -LiteralPath $worktreeNodeModules)) {
+            New-Item -ItemType Junction -Path $worktreeNodeModules -Target $sourceNodeModules | Out-Null
+        }
 
         # Python editable installs rewrite site-packages/*.pth to the active
         # worktree. A shared .venv therefore lets concurrent pytest runs select
@@ -375,6 +507,13 @@ function Invoke-MatrixSpecPrepare {
         }
 
         $runtime = Get-MatrixValue $context.task 'runtime' $null
+        $pythonRuntime = Get-MatrixValue $runtime 'python' $null
+        if ($null -ne $pythonRuntime -and -not (Test-Path -LiteralPath $worktreeVenv)) {
+            $preparedVenv = Resolve-MatrixPath $context.workspace ([string]$pythonRuntime.target)
+            if (-not (Test-Path -LiteralPath $preparedVenv -PathType Container)) { throw "Missing prepared Python runtime: $preparedVenv" }
+            Copy-Item -LiteralPath $preparedVenv -Destination $worktreeVenv -Recurse
+        }
+
         foreach ($runtimeLink in @(Get-MatrixValue $runtime 'links' @())) {
             $linkPath = Join-Path $paths.worktree ([string]$runtimeLink.path)
             $targetPath = Resolve-MatrixPath $context.workspace ([string]$runtimeLink.target)
@@ -386,7 +525,7 @@ function Invoke-MatrixSpecPrepare {
 
         # Hatch-generated pytest checkouts need this untracked module. It is
         # present in the sealed baseline but is not created by git worktree.
-        $baselineVersion = Join-Path $baseline 'src\_pytest\_version.py'
+        $baselineVersion = Join-Path $sourceCheckout 'src\_pytest\_version.py'
         $worktreeVersion = Join-Path $paths.worktree 'src\_pytest\_version.py'
         if ((Test-Path -LiteralPath $baselineVersion -PathType Leaf) -and -not (Test-Path -LiteralPath $worktreeVersion)) {
             Copy-Item -LiteralPath $baselineVersion -Destination $worktreeVersion
@@ -414,23 +553,56 @@ function Invoke-MatrixSpecPrepare {
 }
 
 function New-MatrixStagePrompt {
-    param([string]$Task, [string]$Stage, [bool]$FullBaseline, [bool]$Initial)
-    $baselineRule = if ($FullBaseline) {
+    param([string]$Task, [string]$Stage, $Baseline, [bool]$Initial, [string]$Profile = 'light', [string]$ContinuationJson = '')
+    $optimized = $Profile -eq 'light-gpt56'
+    $baselineRule = if ($Baseline.mode -eq 'full-docs') {
         'The authoritative full baseline exists under matspec/specs. Read it and keep the change documents consistent with it.'
     }
+    elseif ($Baseline.mode -eq 'spec-only' -and $Stage -in @('proposal','delta-spec')) {
+        'The authoritative product specification exists at matspec/specs/spec.md. Use it to identify the exact changed and unchanged requirements. There is intentionally no full design document in this treatment.'
+    }
+    elseif ($Baseline.mode -eq 'spec-only') {
+        'The full specification was sealed by the experiment controller after delta-spec confirmation. Do not try to read or restore it. Use the confirmed proposal, delta-spec, and tasks as the bounded implementation context. There is intentionally no full design document.'
+    }
     else {
-        'This is the registered no-full-baseline ablation. The experiment controller explicitly confirms that this condition overrides the normal missing-baseline gate: matspec/specs/spec.md and design.md must remain absent until post-review done finalization. Proceed from repository evidence and confirmed change artifacts, record the missing baseline as an accepted treatment risk, and do not ask for baseline generation or synthesize full documents before review.'
+        $finalDocument = if ($Baseline.specOnlyWorkflow) { 'spec.md must remain absent and design.md must never be created' } else { 'spec.md and design.md must remain absent' }
+        "This is the registered no-baseline ablation. The experiment controller explicitly confirms that this condition overrides the normal missing-baseline gate: matspec/specs/$finalDocument until post-review done finalization. Proceed from repository evidence and confirmed change artifacts, record the missing baseline as an accepted treatment risk, and do not ask for baseline generation or synthesize full documents before review."
     }
     $initialBlock = if ($Initial) {
         @"
 First read the complete repository skill at `.agents/skills/matspec/SKILL.md`.
 Treat that skill and `matspec go --json` as the workflow authority.
 "@
-    } else { 'Continue the same MatrixSpec change and re-check `matspec go --json`.' }
+    }
+    elseif ($optimized -and $ContinuationJson) {
+        @"
+The controller accepted the previous artifact and returned the frozen next-stage
+payload below. Use it directly. Do not call `matspec go` and do not load another
+MatSpec skill for this stage.
+
+$ContinuationJson
+"@
+    }
+    else { 'Continue the same MatrixSpec change and re-check `matspec go --json`.' }
+    $specOnlyTasksRule = if ($Baseline.specOnlyWorkflow -and $Stage -eq 'tasks') {
+        'This registered spec-only workflow has no design.md. tasks.md must contain only implementation and verification work. Do not add a Done Finalization task or any task that creates, updates, or requires full spec/design documents; the controller performs spec-only finalization after review.'
+    } else { '' }
     $completionRule = if ($Stage -eq 'implementation') {
         @"
 When implementation is complete, end the response with exactly:
 MATSPEC_STAGE_READY
+"@
+    }
+    elseif ($optimized) {
+        @"
+Follow the frozen `light-gpt56` questionPacket and stageContract. Ask at most one
+consolidated product-decision packet when repository evidence cannot answer it.
+Because `requiresUserGenerationApproval` is false, do not request a separate
+generation approval: draft immediately when decisions are sufficient. After
+writing the artifact, request product-owner confirmation with exactly:
+OPERATOR_QUESTION: <confirmation request>
+
+Do not run `matspec accept`; the harness owns acceptance after confirmation.
 "@
     }
     else {
@@ -453,8 +625,9 @@ $initialBlock
 
 Current harness phase: $Stage
 $baselineRule
+$specOnlyTasksRule
 
-Read the complete stage-specific skill at `.agents/skills/matspec-$Stage/SKILL.md` when that file exists. Follow its artifact structure and executable checks exactly.
+$(if ($optimized) { 'Use only the stageContract in the current or supplied continuation payload; do not load a stage-specific MatSpec skill.' } else { "Read the complete stage-specific skill at `.agents/skills/matspec-$Stage/SKILL.md` when that file exists. Follow its artifact structure and executable checks exactly." })
 
 For a document stage, create only the current stage artifact at the exact path returned by `matspec go --json`. Inspect repository code as needed and distinguish repository facts, product-owner decisions, and agent inferences as required by the installed skill.
 
@@ -491,11 +664,23 @@ $Task
 "@
 }
 
+function Add-MatrixControlledPollingRule([string]$Prompt) {
+    @"
+$Prompt
+
+Experiment scheduling rule: if an exec tool returns "Script running with
+cell ID", call wait with yield-time_ms=30000. Never select a shorter polling
+interval. This controls polling frequency only; do not terminate a valid build
+or test early.
+"@
+}
+
 function Invoke-MatrixStageTurn {
     param($Context,$Paths,[string]$Actor,[string]$HomeName,[string]$Prompt,[string]$ThreadId='',[bool]$AllowClarification=$false)
     $logs = @(Get-ChildItem -LiteralPath $Paths.evidence -Filter "$Actor-turn-*.jsonl" -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -ExpandProperty FullName)
     $turn = $logs.Count + 1
-    $result = Invoke-MatrixCodexTurn -Worktree $Paths.worktree -CodexHome (Join-Path $Paths.homeRoot $HomeName) -Prompt $Prompt -LogRoot $Paths.evidence -Actor $Actor -Turn $turn -Model ([string]$Context.experiment.model) -Effort ([string]$Context.experiment.reasoningEffort) -TimeoutMinutes ([int]$Context.experiment.driverConfig.candidateTimeoutMinutes) -ThreadId $ThreadId
+    $controlledPrompt = Add-MatrixControlledPollingRule $Prompt
+    $result = Invoke-MatrixCodexTurn -Worktree $Paths.worktree -CodexHome (Join-Path $Paths.homeRoot $HomeName) -Prompt $controlledPrompt -LogRoot $Paths.evidence -Actor $Actor -Turn $turn -Model ([string]$Context.experiment.model) -Effort ([string]$Context.experiment.reasoningEffort) -TimeoutMinutes ([int]$Context.experiment.driverConfig.candidateTimeoutMinutes) -ThreadId $ThreadId
     Add-MatrixProcessRecord (Join-Path $Paths.evidence 'processes.jsonl') $Actor $Actor $result
     $summary = Get-MatrixLogSummary @($result.stdoutPath)
     $stageReady = $summary.finalMessage -match '(?m)^MATSPEC_STAGE_READY\s*$'
@@ -563,6 +748,14 @@ faithfully records the relevant Ground Truth and has no material unresolved
 product decisions. Implementation details recoverable from the repository do
 not require product-owner decisions.
 
+If the current stage artifact is marked `(not written yet)`, you must return
+CONTINUE even when approving generation. CONFIRM is valid only after the
+artifact exists and its complete contents appear above.
+
+Before returning CONTINUE, audit the complete current artifact against Ground
+Truth and include every material correction currently identifiable for this
+stage in one concise answer. Do not defer a known correction to a later turn.
+
 Do not reveal code, paths, symbols, patches, exact tests, oracle, rubric, or
 treatment identity. Return exactly two single-line markers:
 `OPERATOR_ANSWER: <concise answer>`
@@ -575,6 +768,18 @@ treatment identity. Return exactly two single-line markers:
     Add-MatrixProcessRecord (Join-Path $Paths.evidence 'processes.jsonl') 'operator' $Phase $result
     $summary = Get-MatrixLogSummary @($result.stdoutPath)
     ConvertFrom-MatrixOperatorResponse ([string]$summary.finalMessage)
+}
+
+function Resolve-MatrixOperatorDecision {
+    param($Operator,$Artifact,[string]$Stage)
+    if ($Operator.decision -ne 'CONFIRM' -or $null -ne $Artifact) { return $Operator }
+    [pscustomobject]@{
+        answer = "OPERATOR_ANSWER: Generation is approved; write the $Stage artifact, then submit the completed artifact for confirmation."
+        decision = 'CONTINUE'
+        raw = $Operator.raw
+        rawDecision = 'CONFIRM'
+        normalizedReason = 'artifact-missing'
+    }
 }
 
 function Invoke-MatrixDocumentStage {
@@ -592,15 +797,17 @@ function Invoke-MatrixDocumentStage {
         if (-not $thread) { $thread = [string]$turn.summary.threadId }
         $artifact = Get-MatrixStageArtifact $Paths $Stage
         $operator = Invoke-MatrixOperatorAnswer $Context $Paths ([string]$turn.summary.finalMessage) "$Stage-product-owner" $Stage $artifact
+        $operator = Resolve-MatrixOperatorDecision $operator $artifact $Stage
         $record = [ordered]@{
             timestampUtc=[DateTime]::UtcNow.ToString('o'); stage=$Stage; actor=$Actor
             candidateTurn=@(Get-ChildItem -LiteralPath $Paths.evidence -Filter 'candidate-*.jsonl' -File -ErrorAction SilentlyContinue).Count
             decision=$operator.decision; answer=$operator.answer
             artifactExists=($null -ne $artifact)
+            rawDecision=(Get-MatrixValue $operator 'rawDecision' $operator.decision)
+            normalizedReason=(Get-MatrixValue $operator 'normalizedReason' '')
         }
         ($record | ConvertTo-Json -Compress) | Add-Content -LiteralPath (Join-Path $Paths.evidence 'operator-decisions.jsonl') -Encoding utf8NoBOM
         if ($operator.decision -eq 'CONFIRM') {
-            if ($null -eq $artifact) { throw "Operator confirmed $Stage before its artifact existed." }
             return [pscustomobject]@{threadId=$thread;artifact=$artifact;operator=$operator}
         }
         $nextPrompt = @"
@@ -620,13 +827,275 @@ function Get-MatrixCurrentStage($Context,$Paths,[string]$HomeName,[string]$Name)
     $command.payload
 }
 
-function Accept-MatrixStage($Context,$Paths,[string]$Name) {
-    $result = Invoke-MatrixCli $Context $Paths.worktree (Join-Path $Paths.homeRoot 'candidate') @('accept','--json') $Paths.evidence $Name
-    if ($null -eq $result.payload -or -not $result.payload.ok) { throw "MatrixSpec accept failed: $Name" }
+function Accept-MatrixStage($Context,$Paths,[string]$Name,[bool]$AllowFailure = $false) {
+    $result = Invoke-MatrixCli $Context $Paths.worktree (Join-Path $Paths.homeRoot 'candidate') @('accept','--json') $Paths.evidence $Name 10 $AllowFailure
+    if (($null -eq $result.payload -or -not $result.payload.ok) -and -not $AllowFailure) { throw "MatrixSpec accept failed: $Name" }
     $result.payload
 }
 
-function Invoke-MatrixFullGeneration($Context,$Paths) {
+function Invoke-MatrixStageAcceptance {
+    param(
+        $Context,$Paths,[string]$Stage,[string]$ThreadId,
+        [string]$Actor = 'candidate-main',[string]$HomeName = 'candidate',
+        [int]$MaxRepairs = 2
+    )
+    $thread = $ThreadId
+    for ($attempt = 0; $attempt -le $MaxRepairs; $attempt++) {
+        $name = if ($attempt -eq 0) { "accept-$Stage" } else { "accept-$Stage-repair-$attempt" }
+        $accepted = Accept-MatrixStage $Context $Paths $name $true
+        if ($null -ne $accepted -and $accepted.ok) {
+            return [pscustomobject]@{ payload=$accepted; threadId=$thread; repairCount=$attempt }
+        }
+        if ($null -eq $accepted -or [string]$accepted.code -ne 'STAGE_CHECKS_FAILED' -or $attempt -eq $MaxRepairs) {
+            $code = if ($null -eq $accepted) { 'NO_JSON_PAYLOAD' } else { [string]$accepted.code }
+            throw "MatrixSpec accept failed for $Stage after $attempt repair attempts: $code"
+        }
+        $findings = @($accepted.findings | ForEach-Object {
+            "- $([string]$_.code): $([string]$_.message)"
+        }) -join "`n"
+        $repairPrompt = @"
+MatrixSpec rejected the confirmed `$Stage` artifact with these frozen
+acceptance findings:
+
+$findings
+
+Revise only the current `$Stage` artifact enough to satisfy these findings.
+Preserve all product decisions already confirmed by the operator, do not
+broaden scope, and do not restart discovery. When the artifact is ready for
+product-owner confirmation, end with exactly:
+OPERATOR_QUESTION: Please confirm the repaired $Stage artifact.
+"@
+        $repair = Invoke-MatrixDocumentStage $Context $Paths $Stage $Actor $HomeName $repairPrompt $thread
+        $thread = [string]$repair.threadId
+    }
+}
+
+function Initialize-MatrixSpecOnlyWorkflow($Paths,[string]$Profile = 'light') {
+    $workflowPath = Join-Path $Paths.worktree '.matspec-cli\workflows\project.yaml'
+    $workflow = if ($Profile -eq 'light-gpt56') { @'
+version: 1
+extends: matspec
+finalization:
+  require_updated:
+    - matspec/specs/spec.md
+  coverage:
+    - delta: matspec/changes/{change}/delta-spec.md
+      full: matspec/specs/spec.md
+'@ } else { @'
+version: 1
+extends: matspec
+stages:
+  - key: tasks
+    file: tasks.md
+    label: Task Breakdown
+    command: matspec.tasks
+    template: templates/delta/tasks.md
+    inputs:
+      - delta-spec.md
+    requiresFullSpec: false
+    requiresFullDesign: false
+    required_for_done: true
+finalization:
+  require_updated:
+    - matspec/specs/spec.md
+  coverage:
+    - delta: matspec/changes/{change}/delta-spec.md
+      full: matspec/specs/spec.md
+'@ }
+    Write-MatrixText $workflowPath ($workflow + "`n")
+    $entrySkill = Join-Path $Paths.worktree '.agents\skills\matspec\SKILL.md'
+    if (-not (Test-Path -LiteralPath $entrySkill -PathType Leaf)) { throw 'Spec-only protocol requires the installed MatSpec entry skill.' }
+    $skillText = Get-Content -Raw -LiteralPath $entrySkill
+    $skillText = [regex]::Replace(
+        $skillText,
+        '(?m)^6\. Before `matspec done`,.*$',
+        '6. Before `matspec done`, update only `matspec/specs/spec.md`; never create or require a full design document in this registered spec-only workflow. Preserve every delta `REQ-*` ID in the full spec. Archive only after verification and explicit user authorization.'
+    )
+    if ($skillText -notmatch 'registered spec-only workflow') { throw 'Could not specialize the MatSpec entry skill for spec-only finalization.' }
+    Write-MatrixText $entrySkill $skillText
+
+    $tasksSkill = Join-Path $Paths.worktree '.agents\skills\matspec-tasks\SKILL.md'
+    if (-not (Test-Path -LiteralPath $tasksSkill -PathType Leaf)) { throw 'Spec-only protocol requires the installed MatSpec tasks skill.' }
+    $tasksText = Get-Content -Raw -LiteralPath $tasksSkill
+    $tasksText = [regex]::Replace(
+        $tasksText,
+        '(?m)^4\. Artifact rule:.*$',
+        '4. Artifact rule: Include an Implementation Approach covering file boundaries, architecture reuse, data flow, risks, and verification. Split executable implementation and test tasks by file/responsibility. Do not add a Done Finalization task, do not mention design.md, and do not update full documents from this stage; the experiment controller owns spec-only finalization after review.'
+    )
+    $tasksText = [regex]::Replace(
+        $tasksText,
+        '(?m)^5\. Baseline rule:.*$',
+        '5. Baseline rule: Read stage.inputs.required. A full design document is intentionally absent in this registered spec-only workflow. Use the confirmed delta-spec and repository facts for file-level planning; never request, create, or require design.md.'
+    )
+    if ($tasksText -notmatch 'controller owns spec-only finalization' -or $tasksText -match 'include tests plus finalization of full spec/design') {
+        throw 'Could not specialize the MatSpec tasks skill for spec-only planning.'
+    }
+    Write-MatrixText $tasksSkill $tasksText
+    Write-MatrixJson (Join-Path $Paths.evidence 'spec-only-workflow.json') ([ordered]@{
+        schemaVersion=1
+        workflowPath='.matspec-cli/workflows/project.yaml'
+        workflowSha256=(Get-FileHash -LiteralPath $workflowPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        entrySkillSha256=(Get-FileHash -LiteralPath $entrySkill -Algorithm SHA256).Hash.ToLowerInvariant()
+        tasksSkillSha256=(Get-FileHash -LiteralPath $tasksSkill -Algorithm SHA256).Hash.ToLowerInvariant()
+        finalizationDocuments=@('matspec/specs/spec.md')
+        designDocumentAllowed=$false
+        recordedAtUtc=[DateTime]::UtcNow.ToString('o')
+    })
+}
+
+function Install-MatrixTaskSpecBaseline($Context,$Paths) {
+    $source = Join-Path $Context.campaign 'inputs\spec-baseline.md'
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw 'Task-asset baseline mode requires campaign inputs/spec-baseline.md.' }
+    $text = Get-Content -Raw -LiteralPath $source
+    $auditConfig = Get-MatrixValue $Context.task 'specBaselineAudit' $null
+    $maxBytes = [int](Get-MatrixValue $auditConfig 'maxBytes' 7000)
+    $bytes = (Get-Item -LiteralPath $source).Length
+    if ($bytes -gt $maxBytes) { throw "Task-conditioned specification is too large: $bytes bytes (maximum $maxBytes)." }
+    $forbiddenMatches = @()
+    foreach ($pattern in @(Get-MatrixValue $auditConfig 'forbiddenPatterns' @())) {
+        if ($text -match [string]$pattern) { $forbiddenMatches += [string]$pattern }
+    }
+    if ($forbiddenMatches.Count) { throw "Task-conditioned specification contains answer leakage: $($forbiddenMatches -join ', ')" }
+    $requiredMissing = @()
+    foreach ($pattern in @(Get-MatrixValue $auditConfig 'requiredPatterns' @())) {
+        if ($text -notmatch [string]$pattern) { $requiredMissing += [string]$pattern }
+    }
+    if ($requiredMissing.Count) { throw "Task-conditioned specification is missing baseline evidence: $($requiredMissing -join ', ')" }
+
+    $target = Join-Path $Paths.worktree 'matspec\specs\spec.md'
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
+    Copy-Item -LiteralPath $source -Destination $target -Force
+    Write-MatrixJson (Join-Path $Paths.evidence 'spec-baseline-density-audit.json') ([ordered]@{
+        schemaVersion=1;source='task-asset';bytes=$bytes;maxBytes=$maxBytes
+        lineCount=@($text -split "`r?`n").Count
+        requirementCount=@([regex]::Matches($text,'(?m)^- REQ-')).Count
+        forbiddenPatternsChecked=@(Get-MatrixValue $auditConfig 'forbiddenPatterns' @())
+        requiredPatternsChecked=@(Get-MatrixValue $auditConfig 'requiredPatterns' @())
+        passed=$true;recordedAtUtc=[DateTime]::UtcNow.ToString('o')
+    })
+    Write-MatrixJson (Join-Path $Paths.evidence 'full-baseline.json') ([ordered]@{
+        present=$true;generated=$false;source='task-asset';baselineMode='spec-only'
+        specSha256=(Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
+        specBytes=$bytes;generatorProducedDesign=$false;candidateVisibleDesign=$false
+        appliedAtUtc=[DateTime]::UtcNow.ToString('o')
+    })
+}
+
+function Assert-MatrixNoDesignDocument($Paths,[string]$Phase) {
+    $visibleDesign = Join-Path $Paths.worktree 'matspec\specs\design.md'
+    $runtimeDesigns = @(Get-ChildItem -LiteralPath (Join-Path $Paths.worktree '.matspec-cli\runs') -Filter 'design.md' -File -Recurse -ErrorAction SilentlyContinue)
+    if ((Test-Path -LiteralPath $visibleDesign) -or $runtimeDesigns.Count) {
+        throw "Spec-only protocol exposed design.md during $Phase."
+    }
+}
+
+function Remove-MatrixSpecOnlyGenerationRuntime($Paths) {
+    $runtimeRoot = [IO.Path]::GetFullPath((Join-Path $Paths.worktree '.matspec-cli\runs'))
+    $worktreeRoot = [IO.Path]::GetFullPath($Paths.worktree).TrimEnd('\')
+    $expectedRoot = [IO.Path]::GetFullPath((Join-Path $worktreeRoot '.matspec-cli\runs'))
+    if ($runtimeRoot -ne $expectedRoot -or -not $runtimeRoot.StartsWith($worktreeRoot + '\',[StringComparison]::OrdinalIgnoreCase)) {
+        throw "Refusing to remove unexpected MatrixSpec runtime path: $runtimeRoot"
+    }
+    if (Test-Path -LiteralPath $runtimeRoot -PathType Container) {
+        # The frozen generator stores prompt transcripts and module drafts below
+        # the run directory, including design material. Remove the whole
+        # generated runtime, not only its top-level spec/design pair, before any
+        # candidate process can inspect the worktree.
+        Remove-Item -LiteralPath $runtimeRoot -Recurse -Force
+    }
+}
+
+function Restore-MatrixSpecOnlyBaselineRecord($Paths) {
+    $spec = Join-Path $Paths.worktree 'matspec\specs\spec.md'
+    $generationOutput = Join-Path $Paths.evidence 'generation.stdout.txt'
+    if (-not (Test-Path -LiteralPath $spec -PathType Leaf) -or -not (Test-Path -LiteralPath $generationOutput -PathType Leaf)) {
+        return $false
+    }
+    $payload = Get-Content -Raw -LiteralPath $generationOutput | ConvertFrom-Json
+    Write-MatrixJson (Join-Path $Paths.evidence 'full-baseline.json') ([ordered]@{
+        generated=$true;runId=[string]$payload.runId;baselineMode='spec-only'
+        specSha256=(Get-FileHash -LiteralPath $spec -Algorithm SHA256).Hash.ToLowerInvariant()
+        specBytes=(Get-Item -LiteralPath $spec).Length
+        generatorProducedDesign=$true;candidateVisibleDesign=$false
+        recoveredAfterControllerCleanup=$true
+        appliedAtUtc=[DateTime]::UtcNow.ToString('o')
+    })
+    $true
+}
+
+function Protect-MatrixFullSpec($Paths) {
+    $spec = Join-Path $Paths.worktree 'matspec\specs\spec.md'
+    $protectedRoot = Join-Path $Paths.evidence 'controller-private'
+    $protected = Join-Path $protectedRoot 'full-spec-after-delta.md'
+    if (-not (Test-Path -LiteralPath $spec -PathType Leaf)) { throw 'Cannot seal missing full specification after delta-spec confirmation.' }
+    [IO.Directory]::CreateDirectory($protectedRoot) | Out-Null
+    Move-Item -LiteralPath $spec -Destination $protected -Force
+    $candidateTurns = @(Get-ChildItem -LiteralPath $Paths.evidence -Filter 'candidate-main-turn-*.jsonl' -File -ErrorAction SilentlyContinue).Count
+    Write-MatrixJson (Join-Path $Paths.evidence 'post-delta-spec-seal.json') ([ordered]@{
+        schemaVersion=1
+        sealedAtUtc=[DateTime]::UtcNow.ToString('o')
+        protectedSha256=(Get-FileHash -LiteralPath $protected -Algorithm SHA256).Hash.ToLowerInvariant()
+        worktreeSpecExists=(Test-Path -LiteralPath $spec)
+        worktreeDesignExists=(Test-Path -LiteralPath (Join-Path $Paths.worktree 'matspec\specs\design.md'))
+        candidateMainTurnsAtSeal=$candidateTurns
+        policy='full-spec-unavailable-from-tasks-through-review'
+    })
+    Assert-MatrixNoDesignDocument $Paths 'post-delta-spec seal'
+}
+
+function Restore-MatrixFullSpec($Paths) {
+    $spec = Join-Path $Paths.worktree 'matspec\specs\spec.md'
+    $protected = Join-Path $Paths.evidence 'controller-private\full-spec-after-delta.md'
+    if (Test-Path -LiteralPath $spec) { throw 'Full specification became visible before controlled finalization restore.' }
+    if (-not (Test-Path -LiteralPath $protected -PathType Leaf)) { throw 'Protected full specification is missing at finalization.' }
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $spec)) | Out-Null
+    Move-Item -LiteralPath $protected -Destination $spec
+    $candidateTurns = @(Get-ChildItem -LiteralPath $Paths.evidence -Filter 'candidate-main-turn-*.jsonl' -File -ErrorAction SilentlyContinue).Count
+    Write-MatrixJson (Join-Path $Paths.evidence 'finalization-spec-restore.json') ([ordered]@{
+        schemaVersion=1
+        restoredAtUtc=[DateTime]::UtcNow.ToString('o')
+        specSha256=(Get-FileHash -LiteralPath $spec -Algorithm SHA256).Hash.ToLowerInvariant()
+        designExists=(Test-Path -LiteralPath (Join-Path $Paths.worktree 'matspec\specs\design.md'))
+        candidateMainTurnsAtRestore=$candidateTurns
+    })
+}
+
+function Get-MatrixPostDeltaSpecAccesses($Paths) {
+    $sealPath = Join-Path $Paths.evidence 'post-delta-spec-seal.json'
+    if (-not (Test-Path -LiteralPath $sealPath -PathType Leaf)) { return @() }
+    $seal = Read-MatrixJson $sealPath
+    $restorePath = Join-Path $Paths.evidence 'finalization-spec-restore.json'
+    $restore = if (Test-Path -LiteralPath $restorePath -PathType Leaf) { Read-MatrixJson $restorePath } else { $null }
+    $afterTurn = [int](Get-MatrixValue $seal 'candidateMainTurnsAtSeal' 0)
+    $beforeRestore = if ($null -ne $restore) { [int](Get-MatrixValue $restore 'candidateMainTurnsAtRestore' [int]::MaxValue) } else { [int]::MaxValue }
+    $files = @()
+    foreach ($file in Get-ChildItem -LiteralPath $Paths.evidence -Filter 'candidate-main-turn-*.jsonl' -File -ErrorAction SilentlyContinue) {
+        $match = [regex]::Match($file.Name,'turn-(?<turn>\d+)\.jsonl$')
+        if ($match.Success) {
+            $turn = [int]$match.Groups['turn'].Value
+            if ($turn -gt $afterTurn -and $turn -le $beforeRestore) { $files += $file }
+        }
+    }
+    $files += @(Get-ChildItem -LiteralPath $Paths.evidence -Filter 'candidate-review-turn-*.jsonl' -File -ErrorAction SilentlyContinue)
+    $files += @(Get-ChildItem -LiteralPath $Paths.evidence -Filter 'candidate-validation-turn-*.jsonl' -File -ErrorAction SilentlyContinue)
+    $seen = [Collections.Generic.HashSet[string]]::new()
+    $accesses = @()
+    foreach ($file in $files) {
+        foreach ($line in [IO.File]::ReadLines($file.FullName)) {
+            try { $event = $line | ConvertFrom-Json } catch { continue }
+            if ([string]$event.type -ne 'item.completed' -or [string]$event.item.type -ne 'command_execution') { continue }
+            $command = [string]$event.item.command
+            if ($command -notmatch '(?i)matspec[/\\]specs[/\\](?:spec\.md|\*\.md|\*)') { continue }
+            $key = "$($file.Name):$command"
+            if ($seen.Add($key)) {
+                $accesses += [ordered]@{log=$file.Name;command=$command}
+            }
+        }
+    }
+    $accesses
+}
+
+function Invoke-MatrixFullGeneration($Context,$Paths,[bool]$SpecOnly=$false) {
     $generationHome = Join-Path $Paths.homeRoot 'generation'
     $arguments = @(
         'generate','--runner','codex','--mode',([string]$Context.experiment.driverConfig.generationMode),
@@ -673,6 +1142,18 @@ MATSPEC_STAGE_READY
         designSha256=(Get-FileHash -LiteralPath $design -Algorithm SHA256).Hash.ToLowerInvariant()
         specBytes=(Get-Item -LiteralPath $spec).Length; designBytes=(Get-Item -LiteralPath $design).Length
         appliedAtUtc=[DateTime]::UtcNow.ToString('o')
+    }
+    if ($SpecOnly) {
+        $record['baselineMode'] = 'spec-only'
+        $record['generatorProducedDesign'] = $true
+        $record['candidateVisibleDesign'] = $false
+        # The frozen generator emits a pair. Applying it before any candidate
+        # process lets the quality gate validate the specification; remove all
+        # generated design copies and the runtime spec duplicate before the
+        # candidate is started so its only baseline input is spec.md.
+        Remove-Item -LiteralPath $design -Force
+        Remove-MatrixSpecOnlyGenerationRuntime $Paths
+        Assert-MatrixNoDesignDocument $Paths 'pre-candidate baseline preparation'
     }
     Write-MatrixJson (Join-Path $Paths.evidence 'full-baseline.json') $record
 }
@@ -773,27 +1254,46 @@ function Invoke-MatrixOneRun($Context,$Row,[bool]$Resume=$false) {
         $firstProcess = Get-Content -LiteralPath $processPath | Select-Object -First 1 | ConvertFrom-Json
         if ($null -ne $firstProcess.startedAtUtc) { $started = ([DateTime]$firstProcess.startedAtUtc).ToUniversalTime() }
     }
-    $fullBaseline = [bool]$Row.factors.fullBaseline
+    $baseline = Get-MatrixBaselineConfiguration $Row
+    $fullBaseline = $baseline.mode -eq 'full-docs'
     $profile = [string]$Row.factors.profile
-    if ($profile -notin @('light','standard')) { throw "Unsupported MatrixSpec profile: $profile" }
+    if ($profile -notin @('light','light-gpt56','standard')) { throw "Unsupported MatrixSpec profile: $profile" }
     $task = Get-Content -Raw -LiteralPath (Join-Path $Context.campaign 'task.md')
     $candidateHome = Join-Path $paths.homeRoot 'candidate'
     $mainThread = ''
     $status = 'running'
     try {
+        if ($baseline.specOnlyWorkflow) {
+            Initialize-MatrixSpecOnlyWorkflow $paths $profile
+            Remove-MatrixSpecOnlyGenerationRuntime $paths
+            Assert-MatrixNoDesignDocument $paths 'workflow initialization'
+        }
         if ($resuming) {
-            if ($fullBaseline -and (-not (Test-Path -LiteralPath (Join-Path $paths.worktree 'matspec\specs\spec.md')) -or -not (Test-Path -LiteralPath (Join-Path $paths.worktree 'matspec\specs\design.md')))) {
+            if ($baseline.mode -eq 'full-docs' -and (-not (Test-Path -LiteralPath (Join-Path $paths.worktree 'matspec\specs\spec.md')) -or -not (Test-Path -LiteralPath (Join-Path $paths.worktree 'matspec\specs\design.md')))) {
                 Invoke-MatrixFullGeneration $Context $paths
             }
+            elseif ($baseline.mode -eq 'spec-only' -and -not (Test-Path -LiteralPath (Join-Path $paths.evidence 'full-baseline.json') -PathType Leaf)) {
+                if ($baseline.source -eq 'task-asset') {
+                    Install-MatrixTaskSpecBaseline $Context $paths
+                }
+                elseif (-not (Restore-MatrixSpecOnlyBaselineRecord $paths)) {
+                    Invoke-MatrixFullGeneration $Context $paths $true
+                }
+            }
         }
-        elseif ($fullBaseline) {
-            Invoke-MatrixFullGeneration $Context $paths
+        elseif ($baseline.preImplementationSpec) {
+            if ($baseline.source -eq 'task-asset') {
+                Install-MatrixTaskSpecBaseline $Context $paths
+            }
+            else {
+                Invoke-MatrixFullGeneration $Context $paths $baseline.specOnlyWorkflow
+            }
         }
         else {
             foreach ($file in @('matspec\specs\spec.md','matspec\specs\design.md')) {
                 if (Test-Path -LiteralPath (Join-Path $paths.worktree $file)) { throw "No-baseline arm unexpectedly contains $file" }
             }
-            Write-MatrixJson (Join-Path $paths.evidence 'full-baseline.json') ([ordered]@{generated=$false;specExists=$false;designExists=$false})
+            Write-MatrixJson (Join-Path $paths.evidence 'full-baseline.json') ([ordered]@{generated=$false;baselineMode=$baseline.mode;protocol=$baseline.protocol;specExists=$false;designExists=$false})
         }
 
         $changeId = "AR20260724-$([string]$Context.task.id)"
@@ -808,34 +1308,43 @@ function Invoke-MatrixOneRun($Context,$Row,[bool]$Resume=$false) {
         $resumeStageKey = ''
         if ($resuming) {
             $resumeStage = Get-MatrixCurrentStage $Context $paths 'candidate' 'go-resume'
-            $resumeAtDone = [string]$resumeStage.nextAction -eq 'done'
-            if ($resumeAtDone) {
-                $resumeStageKey = 'done'
-            }
-            elseif ($null -ne $resumeStage.PSObject.Properties['stage']) {
-                $resumeStageKey = [string]$resumeStage.stage.key
-            }
-            else {
-                throw 'MatrixSpec resume response omitted both a done action and a stage.'
+            $resumeStageKey = Get-MatrixResumeStageKey $resumeStage
+            $resumeAtDone = $resumeStageKey -eq 'done'
+            if ($baseline.mode -eq 'spec-only' -and $resumeStageKey -in @('tasks','implementation','review','done')) {
+                $protected = Join-Path $paths.evidence 'controller-private\full-spec-after-delta.md'
+                $visible = Join-Path $paths.worktree 'matspec\specs\spec.md'
+                if (-not (Test-Path -LiteralPath $protected -PathType Leaf) -and (Test-Path -LiteralPath $visible -PathType Leaf)) {
+                    Protect-MatrixFullSpec $paths
+                }
             }
         }
 
         if (-not $resumeAtDone) {
         $resumeAfterDocuments = $resumeStageKey -in @('validation','implementation','review')
         $mainStages = @('proposal','delta-spec','tasks')
+        $continuation = $null
         if (-not $resumeAfterDocuments) {
         for ($index = 0; $index -lt $mainStages.Count; $index++) {
             $stage = $mainStages[$index]
-            $current = Get-MatrixCurrentStage $Context $paths 'candidate' "go-$stage"
+            $useContinuation = $profile -eq 'light-gpt56' -and $null -ne $continuation -and [string]$continuation.stage.key -eq $stage
+            $current = if ($useContinuation) { [pscustomobject]@{ stage=$continuation.stage } } else { Get-MatrixCurrentStage $Context $paths 'candidate' "go-$stage" }
             $currentIndex = [array]::IndexOf($mainStages, [string]$current.stage.key)
             if ($currentIndex -gt $index) { continue }
             if ([string]$current.stage.key -ne $stage) { throw "Expected MatrixSpec stage $stage, got $($current.stage.key)" }
-            $prompt = New-MatrixStagePrompt $task $stage $fullBaseline ($index -eq 0)
+            $continuationJson = if ($useContinuation) { $continuation.stage | ConvertTo-Json -Depth 12 } else { '' }
+            $prompt = New-MatrixStagePrompt $task $stage $baseline ($index -eq 0) $profile $continuationJson
             # Confirmed artifacts are the cross-stage context. Keep one thread
-            # inside a stage, but rotate at stage boundaries to cap replay size.
-            $stageResult = Invoke-MatrixDocumentStage $Context $paths $stage 'candidate-main' 'candidate' $prompt ''
+            # for the optimized workflow so continuation can avoid reloads.
+            $stageThread = if ($profile -eq 'light-gpt56') { $mainThread } else { '' }
+            $stageResult = Invoke-MatrixDocumentStage $Context $paths $stage 'candidate-main' 'candidate' $prompt $stageThread
             $mainThread = [string]$stageResult.threadId
-            $null = Accept-MatrixStage $Context $paths "accept-$stage"
+            $acceptance = Invoke-MatrixStageAcceptance $Context $paths $stage $mainThread
+            $mainThread = [string]$acceptance.threadId
+            $acceptedStage = $acceptance.payload
+            $continuation = Get-MatrixValue $acceptedStage 'continuation' $null
+            if ($stage -eq 'delta-spec' -and $baseline.mode -eq 'spec-only') {
+                Protect-MatrixFullSpec $paths
+            }
         }
         }
 
@@ -843,25 +1352,40 @@ function Invoke-MatrixOneRun($Context,$Row,[bool]$Resume=$false) {
             $null = Invoke-MatrixValidationLoop $Context $paths $task $fullBaseline $profile
         }
 
-        if (-not $fullBaseline -and $resumeStageKey -ne 'review') {
-            foreach ($file in @('matspec\specs\spec.md','matspec\specs\design.md')) {
+        if (-not $baseline.preImplementationSpec -and $resumeStageKey -ne 'review') {
+            $isolationFiles = if ($baseline.specOnlyWorkflow) { @('matspec\specs\spec.md','matspec\specs\design.md') } else { @('matspec\specs\spec.md','matspec\specs\design.md') }
+            foreach ($file in $isolationFiles) {
                 if (Test-Path -LiteralPath (Join-Path $paths.worktree $file)) { throw "No-baseline arm created $file before implementation." }
             }
             Write-MatrixJson (Join-Path $paths.evidence 'pre-implementation-baseline-isolation.json') ([ordered]@{
-                profile=$profile;fullBaseline=$false;specExists=$false;designExists=$false;recordedAtUtc=[DateTime]::UtcNow.ToString('o')
+                profile=$profile;baselineMode=$baseline.mode;protocol=$baseline.protocol;fullBaseline=$false;specExists=$false;designExists=$false;recordedAtUtc=[DateTime]::UtcNow.ToString('o')
+            })
+        }
+        if ($baseline.specOnlyWorkflow) {
+            if (Test-Path -LiteralPath (Join-Path $paths.worktree 'matspec\specs\spec.md')) { throw 'Spec-only workflow exposed full spec after delta-spec confirmation.' }
+            Assert-MatrixNoDesignDocument $paths 'pre-implementation checkpoint'
+            Write-MatrixJson (Join-Path $paths.evidence 'spec-only-pre-implementation.json') ([ordered]@{
+                schemaVersion=1;baselineMode=$baseline.mode;specExists=$false;designExists=$false;recordedAtUtc=[DateTime]::UtcNow.ToString('o')
             })
         }
 
         if ($resumeStageKey -ne 'review') {
-        $implementationStage = Get-MatrixCurrentStage $Context $paths 'candidate' 'go-implementation'
+        $useImplementationContinuation = $profile -eq 'light-gpt56' -and $null -ne $continuation -and [string]$continuation.stage.key -eq 'implementation'
+        $implementationStage = if ($useImplementationContinuation) { [pscustomobject]@{ stage=$continuation.stage } } else { Get-MatrixCurrentStage $Context $paths 'candidate' 'go-implementation' }
         if ([string]$implementationStage.stage.key -ne 'implementation') { throw 'MatrixSpec did not enter implementation.' }
-        $implementationPrompt = New-MatrixStagePrompt $task 'implementation' $fullBaseline $false
-        $implementation = Invoke-MatrixStageTurn $Context $paths 'candidate-main' 'candidate' $implementationPrompt ''
+        $implementationContinuationJson = if ($useImplementationContinuation) { $continuation.stage | ConvertTo-Json -Depth 12 } else { '' }
+        $implementationPrompt = New-MatrixStagePrompt $task 'implementation' $baseline $false $profile $implementationContinuationJson
+        $implementationThread = if ($profile -eq 'light-gpt56') { $mainThread } else { '' }
+        $implementation = Invoke-MatrixStageTurn $Context $paths 'candidate-main' 'candidate' $implementationPrompt $implementationThread
         $mainThread = [string]$implementation.summary.threadId
         $null = Accept-MatrixStage $Context $paths 'accept-implementation'
 
         $reviewEntry = Invoke-MatrixCli $Context $paths.worktree $candidateHome @('review','--json') $paths.evidence 'review-entry'
         if ($null -eq $reviewEntry.payload -or -not $reviewEntry.payload.ok) { throw 'MatrixSpec review entry failed.' }
+        if ($baseline.specOnlyWorkflow) {
+            if (Test-Path -LiteralPath (Join-Path $paths.worktree 'matspec\specs\spec.md')) { throw 'Spec-only workflow exposed full spec at review entry.' }
+            Assert-MatrixNoDesignDocument $paths 'review entry'
+        }
         }
         $reviewThread = ''
         $approved = $false
@@ -901,7 +1425,18 @@ MATSPEC_STAGE_READY
         if (-not $approved) { throw "MatrixSpec review remained Changes Required after $maxReviewAttempts attempts." }
         $null = Accept-MatrixStage $Context $paths 'accept-review'
         }
-        $finalization = Invoke-MatrixDoneFinalization $Context $paths $fullBaseline $profile ''
+        if ($baseline.mode -eq 'spec-only') {
+            $postDeltaAccesses = @(Get-MatrixPostDeltaSpecAccesses $paths)
+            Write-MatrixJson (Join-Path $paths.evidence 'post-delta-spec-access-audit.json') ([ordered]@{
+                schemaVersion=1
+                policy='no-full-spec-access-from-delta-confirmation-through-review'
+                passed=($postDeltaAccesses.Count -eq 0)
+                accesses=$postDeltaAccesses
+                recordedAtUtc=[DateTime]::UtcNow.ToString('o')
+            })
+            if ($postDeltaAccesses.Count) { throw "Candidate attempted to access sealed full spec after delta-spec confirmation ($($postDeltaAccesses.Count) command(s))." }
+        }
+        $finalization = Invoke-MatrixDoneFinalization $Context $paths $baseline $profile ''
         $mainThread = [string]$finalization.threadId
         $status = 'completed'
     }
@@ -914,7 +1449,7 @@ MATSPEC_STAGE_READY
         $logs = @(Get-ChildItem -LiteralPath $paths.evidence -Filter 'candidate-*.jsonl' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime,Name | Select-Object -ExpandProperty FullName)
         $summary = Get-MatrixLogSummary $logs
         $state = [ordered]@{
-            schemaVersion=1;runId=$runId;arm=[string]$Row.arm;treatment=[string]$Row.treatment;profile=$profile;fullBaseline=$fullBaseline
+            schemaVersion=1;runId=$runId;arm=[string]$Row.arm;treatment=[string]$Row.treatment;profile=$profile;baselineMode=$baseline.mode;baselineProtocol=$baseline.protocol;fullBaseline=$fullBaseline
             status=$status;startedAtUtc=$started.ToString('o');endedAtUtc=[DateTime]::UtcNow.ToString('o')
             wallClockSeconds=[math]::Round(([DateTime]::UtcNow-$started).TotalSeconds,3)
             mainThreadId=$mainThread;candidate=$summary
@@ -932,7 +1467,14 @@ function Invoke-MatrixSpecRun {
         if ($row.Count -ne 1) { throw "Unknown internal run: $InternalRunId" }
         return Invoke-MatrixOneRun $context $row[0] $Resume
     }
-    $pending = @($context.plan.rows | Where-Object {
+    $runOrderSeed = [int](Get-MatrixValue $context.experiment.driverConfig 'runOrderSeed' 0)
+    $orderedRows = @(Get-MatrixDeterministicRunOrder $context.plan.rows $runOrderSeed)
+    Write-MatrixJson (Join-Path $context.campaign 'state\run-order.json') ([ordered]@{
+        schemaVersion=1
+        seed=$runOrderSeed
+        order=@($orderedRows | ForEach-Object { [ordered]@{runId=[string]$_.runId;arm=[string]$_.arm;replicate=[int]$_.replicate} })
+    })
+    $pending = @($orderedRows | Where-Object {
         $runState = Join-Path $context.campaign "runs\$($_.runId)\state.json"
         if (-not (Test-Path -LiteralPath $runState)) { return $true }
         $Resume -and (Read-MatrixJson $runState).status -ne 'completed'
@@ -968,7 +1510,28 @@ function Invoke-MatrixFocusedTests($Context,$Paths) {
             GOPROXY='off'; HTTP_PROXY='http://127.0.0.1:9'; HTTPS_PROXY='http://127.0.0.1:9';
             ALL_PROXY='http://127.0.0.1:9'; NO_PROXY=''
         }
-        $result = Invoke-MatrixProcess -Executable (Get-Command pwsh.exe -ErrorAction Stop).Source -Arguments @('-NoProfile','-NonInteractive','-Command',[string]$command) -WorkingDirectory $Paths.worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes 30 -Environment $environment
+        # Keep runtime temp paths short. Deep campaign/evidence paths can push
+        # pytest's nested tmp_path fixtures beyond the Windows path limit and
+        # turn otherwise valid tests into FileNotFoundError infrastructure
+        # failures. A fresh suffix also prevents stale reruns from colliding.
+        $runName = Split-Path -Leaf $Paths.evidence
+        $testTempName = '{0}-{1}' -f $runName,([guid]::NewGuid().ToString('N').Substring(0,6))
+        $testTemp = Join-Path $Context.workspace ".scratch\ft\$testTempName"
+        [IO.Directory]::CreateDirectory($testTemp) | Out-Null
+        $environment.TEMP = $testTemp
+        $environment.TMP = $testTemp
+        $executionCommand = [string]$command
+        $environmentPrefix = [regex]::Match($executionCommand, '^set\s+"([A-Za-z_][A-Za-z0-9_]*)=([^"]*)"\s*&&\s*(.+)$')
+        if ($environmentPrefix.Success) {
+            $environment[$environmentPrefix.Groups[1].Value] = $environmentPrefix.Groups[2].Value.Replace('%CD%', $Paths.worktree)
+            $executionCommand = $environmentPrefix.Groups[3].Value
+        }
+        # ProcessStartInfo passes the cmd /c payload as one argument. Windows
+        # PowerShell can then receive quotes around a whitespace-free -File
+        # path as literal filename characters. They are unnecessary here and
+        # produce the native -196608 invalid-path exit code.
+        $executionCommand = $executionCommand -replace '(?i)(\s-File\s+)"([^"\s]+)"', '$1$2'
+        $result = Invoke-MatrixProcess -Executable (Get-Command cmd.exe -ErrorAction Stop).Source -Arguments @('/d','/c',$executionCommand) -WorkingDirectory $Paths.worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes 30 -Environment $environment
         $null = $combined.AppendLine("COMMAND: $command")
         $null = $combined.Append($result.stdout)
         if ($result.stderr) { $null = $combined.AppendLine(); $null = $combined.Append($result.stderr) }
@@ -1008,6 +1571,27 @@ function Write-MatrixEvidenceManifest([string]$Directory) {
     Write-MatrixJson $manifestPath $manifest
 }
 
+function Get-MatrixDeterministicRunOrder($Rows, [int]$Seed) {
+    $ordered = [Collections.Generic.List[object]]::new()
+    foreach ($row in @($Rows)) { $ordered.Add($row) }
+    if ($Seed -eq 0) { return @($ordered) }
+    $random = [Random]::new($Seed)
+    for ($index = $ordered.Count - 1; $index -gt 0; $index--) {
+        $swapIndex = $random.Next($index + 1)
+        $value = $ordered[$index]
+        $ordered[$index] = $ordered[$swapIndex]
+        $ordered[$swapIndex] = $value
+    }
+    @($ordered)
+}
+
+function Copy-MatrixDirectorySnapshot([string]$Source,[string]$Target) {
+    if (Test-Path -LiteralPath $Target) {
+        Remove-Item -LiteralPath $Target -Recurse -Force
+    }
+    Copy-Item -LiteralPath $Source -Destination $Target -Recurse -Force
+}
+
 function Invoke-MatrixSpecFreeze {
     param($ExperimentPath,$PlanPath,$InternalRunId,$InternalCandidate,$JudgeReplicate,$Resume,$DriverPath)
     $context = Get-MatrixContext $ExperimentPath $PlanPath
@@ -1039,7 +1623,7 @@ function Invoke-MatrixSpecFreeze {
         )) {
             $source = Join-Path $paths.worktree $entry.source
             $target = Join-Path $paths.evidence $entry.target
-            if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination $target -Recurse -Force }
+            if (Test-Path -LiteralPath $source) { Copy-MatrixDirectorySnapshot $source $target }
         }
         Copy-MatrixSessionTrees $paths
         Write-MatrixEvidenceManifest $paths.evidence
@@ -1062,7 +1646,8 @@ function Invoke-MatrixSpecAudit {
         $runId = [string]$row.runId
         $paths = Get-MatrixRunPaths $context $runId
         $state = Read-MatrixJson (Join-Path $paths.evidence 'state.json')
-        $full = [bool]$row.factors.fullBaseline
+        $baselineConfig = Get-MatrixBaselineConfiguration $row
+        $full = $baselineConfig.mode -eq 'full-docs'
         $profile = [string]$row.factors.profile
         $baseline = Read-MatrixJson (Join-Path $paths.evidence 'full-baseline.json')
         $tests = Read-MatrixJson (Join-Path $paths.evidence 'focused-tests.json')
@@ -1082,20 +1667,38 @@ function Invoke-MatrixSpecAudit {
         if ($missingStages.Count) { $workflowFindings += "missing-stages:$($missingStages -join ',')" }
         if (@($tests | Where-Object { $_.exitCode -ne 0 }).Count) { $workflowFindings += 'focused-tests-failed' }
         if ([string]$state.profile -ne $profile) { $findings += "profile-mismatch:$($state.profile)" }
-        if ($full -and (-not $baseline.generated -or $specFiles.Count -lt 2)) { $findings += 'full-baseline-evidence-missing' }
-        if (-not $full -and $baseline.generated) { $findings += 'no-baseline-arm-generated-pre-implementation-baseline' }
-        if (-not $full) {
+        if ($baselineConfig.specOnlyWorkflow) {
+            if (-not (Test-Path -LiteralPath (Join-Path $paths.evidence 'spec-only-workflow.json') -PathType Leaf)) { $findings += 'spec-only-workflow-evidence-missing' }
+            if ($state.status -eq 'completed' -and $specFiles.Count -ne 1) { $findings += "spec-only-final-document-count:$($specFiles.Count)" }
+            if (@($specFiles | Where-Object { $_.Name -eq 'design.md' }).Count) { $findings += 'spec-only-design-exposed' }
+            if (-not (Test-Path -LiteralPath (Join-Path $paths.evidence 'spec-only-pre-implementation.json') -PathType Leaf)) { $findings += 'spec-only-pre-implementation-checkpoint-missing' }
+            if ($baselineConfig.mode -eq 'spec-only') {
+                $baselinePresent = [bool](Get-MatrixValue $baseline 'present' ([bool]$baseline.generated))
+                if (-not $baselinePresent -or [bool](Get-MatrixValue $baseline 'candidateVisibleDesign' $true)) { $findings += 'spec-only-baseline-evidence-missing' }
+                if ($baselineConfig.source -eq 'task-asset' -and -not (Test-Path -LiteralPath (Join-Path $paths.evidence 'spec-baseline-density-audit.json') -PathType Leaf)) { $findings += 'spec-baseline-density-audit-missing' }
+                if (-not (Test-Path -LiteralPath (Join-Path $paths.evidence 'post-delta-spec-seal.json') -PathType Leaf)) { $findings += 'post-delta-spec-seal-evidence-missing' }
+                $accessAuditPath = Join-Path $paths.evidence 'post-delta-spec-access-audit.json'
+                if (-not (Test-Path -LiteralPath $accessAuditPath -PathType Leaf)) { $findings += 'post-delta-spec-access-audit-missing' }
+                elseif (-not [bool](Read-MatrixJson $accessAuditPath).passed) { $findings += 'post-delta-spec-spec-access-observed' }
+                if ($state.status -eq 'completed' -and -not (Test-Path -LiteralPath (Join-Path $paths.evidence 'finalization-spec-restore.json') -PathType Leaf)) { $findings += 'finalization-spec-restore-evidence-missing' }
+            }
+            elseif ($baseline.generated) { $findings += 'no-baseline-arm-generated-pre-implementation-baseline' }
+        }
+        elseif ($full -and (-not $baseline.generated -or $specFiles.Count -lt 2)) { $findings += 'full-baseline-evidence-missing' }
+        elseif (-not $full -and $baseline.generated) { $findings += 'no-baseline-arm-generated-pre-implementation-baseline' }
+        if (-not $baselineConfig.preImplementationSpec) {
             $isolationPath = Join-Path $paths.evidence 'pre-implementation-baseline-isolation.json'
             if (-not (Test-Path -LiteralPath $isolationPath -PathType Leaf)) { $workflowFindings += 'no-baseline-isolation-evidence-missing' }
             else {
                 $isolation = Read-MatrixJson $isolationPath
                 if ($isolation.specExists -or $isolation.designExists) { $findings += 'no-baseline-full-docs-existed-before-implementation' }
             }
-            if ($state.status -eq 'completed' -and $specFiles.Count -lt 2) { $workflowFindings += 'post-review-full-doc-finalization-missing' }
+            $minimumFinalDocs = if ($baselineConfig.specOnlyWorkflow) { 1 } else { 2 }
+            if ($state.status -eq 'completed' -and $specFiles.Count -lt $minimumFinalDocs) { $workflowFindings += 'post-review-full-doc-finalization-missing' }
         }
         if ($productDiff -match '(?i)matspec|matrixspec|\.agents|\.matspec-cli|(?<![A-Za-z0-9])M[01](?![A-Za-z0-9])|(?<![A-Za-z0-9])m[01]-r') { $findings += 'condition-leak-in-product-diff' }
         $audit = [ordered]@{
-            runId=$runId;arm=[string]$row.arm;profile=$profile;fullBaseline=$full;passed=($findings.Count -eq 0);findings=$findings
+            runId=$runId;arm=[string]$row.arm;profile=$profile;baselineMode=$baselineConfig.mode;baselineProtocol=$baselineConfig.protocol;fullBaseline=$full;passed=($findings.Count -eq 0);findings=$findings
             workflowCompleted=($state.status -eq 'completed');workflowFindings=$workflowFindings
             stageFiles=$stageFiles;focusedTestsPassed=(@($tests | Where-Object { $_.exitCode -ne 0 }).Count -eq 0)
             productDiffSha256=(Get-FileHash -LiteralPath (Join-Path $paths.evidence 'product-code.diff') -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -1111,12 +1714,26 @@ function Invoke-MatrixSpecAudit {
 
 function Get-MatrixBlindMap($Context) {
     $path = Join-Path $Context.campaign 'state\blind-map.json'
-    if (Test-Path -LiteralPath $path) { return Read-MatrixJson $path }
-    $rows = @($Context.plan.rows | Sort-Object { [guid]::NewGuid() })
-    $entries = for ($index = 0; $index -lt $rows.Count; $index++) {
-        [ordered]@{candidate=('Candidate-' + [char]([int][char]'A' + $index));runId=[string]$rows[$index].runId}
+    $existing = if (Test-Path -LiteralPath $path) { Read-MatrixJson $path } else { $null }
+    $entries = [Collections.Generic.List[object]]::new()
+    if ($null -ne $existing) {
+        foreach ($entry in @($existing.candidates)) { $entries.Add($entry) }
     }
-    $map = [ordered]@{schemaVersion=1;generatedAtUtc=[DateTime]::UtcNow.ToString('o');candidates=$entries}
+    $mappedRunIds = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($entry in $entries) { $null = $mappedRunIds.Add([string]$entry.runId) }
+    $missingRows = @($Context.plan.rows | Where-Object { -not $mappedRunIds.Contains([string]$_.runId) } | Sort-Object { [guid]::NewGuid() })
+    foreach ($row in $missingRows) {
+        $index = $entries.Count
+        if ($index -ge 26) { throw 'MatrixSpec blind map supports at most 26 candidates per campaign.' }
+        $entries.Add([ordered]@{candidate=('Candidate-' + [char]([int][char]'A' + $index));runId=[string]$row.runId})
+    }
+    if ($null -ne $existing -and $missingRows.Count -eq 0) { return $existing }
+    $map = [ordered]@{
+        schemaVersion=1
+        generatedAtUtc=if ($null -ne $existing) { [string]$existing.generatedAtUtc } else { [DateTime]::UtcNow.ToString('o') }
+        updatedAtUtc=[DateTime]::UtcNow.ToString('o')
+        candidates=@($entries)
+    }
     Write-MatrixJson $path $map
     Read-MatrixJson $path
 }
@@ -1202,7 +1819,19 @@ function Invoke-MatrixSpecJudge {
 }
 
 function Get-MatrixRawSessionUsage([string]$Root, [string[]]$ExcludeActors = @()) {
-    $usage = [ordered]@{inputTokens=0L;cachedInputTokens=0L;outputTokens=0L;reasoningOutputTokens=0L;totalTokens=0L;sessions=0;toolCalls=0;tools=[ordered]@{}}
+    $usage = [ordered]@{
+        inputTokens=0L
+        cachedInputTokens=0L
+        outputTokens=0L
+        reasoningOutputTokens=0L
+        totalTokens=0L
+        novelTokens=0L
+        sessions=0
+        toolCalls=0
+        actionToolCalls=0
+        waitCalls=0
+        tools=[ordered]@{}
+    }
     $seenTools = [Collections.Generic.HashSet[string]]::new()
     foreach ($file in Get-ChildItem -LiteralPath $Root -Filter '*.jsonl' -File -Recurse -ErrorAction SilentlyContinue) {
         $relative = $file.FullName.Substring($Root.Length).TrimStart('\','/')
@@ -1226,6 +1855,8 @@ function Get-MatrixRawSessionUsage([string]$Root, [string[]]$ExcludeActors = @()
                     if (-not $usage.tools.Contains($tool)) { $usage.tools[$tool] = 0 }
                     $usage.tools[$tool]++
                     $usage.toolCalls++
+                    if ($tool -eq 'wait') { $usage.waitCalls++ }
+                    else { $usage.actionToolCalls++ }
                 }
             }
         }
@@ -1236,8 +1867,111 @@ function Get-MatrixRawSessionUsage([string]$Root, [string[]]$ExcludeActors = @()
         $usage.outputTokens += [long](Get-MatrixValue $last 'output_tokens' 0)
         $usage.reasoningOutputTokens += [long](Get-MatrixValue $last 'reasoning_output_tokens' 0)
         $usage.totalTokens += [long](Get-MatrixValue $last 'total_tokens' 0)
+        $usage.novelTokens += [math]::Max(
+            0,
+            [long](Get-MatrixValue $last 'total_tokens' 0) - [long](Get-MatrixValue $last 'cached_input_tokens' 0)
+        )
     }
     [pscustomobject]$usage
+}
+
+function Get-MatrixPollingNormalizedUsage(
+    [string]$Root,
+    [string[]]$ExcludeActors = @(),
+    [double]$PollingSeconds = 30
+) {
+    if ($PollingSeconds -le 0) { throw 'PollingSeconds must be positive.' }
+    $observed = Get-MatrixRawSessionUsage $Root $ExcludeActors
+    $seenWaits = [Collections.Generic.HashSet[string]]::new()
+    $records = [Collections.Generic.List[object]]::new()
+    foreach ($file in Get-ChildItem -LiteralPath $Root -Filter '*.jsonl' -File -Recurse -ErrorAction SilentlyContinue) {
+        $relative = $file.FullName.Substring($Root.Length).TrimStart('\','/')
+        $actor = @($relative -split '[\\/]')[0]
+        if ($actor -in $ExcludeActors) { continue }
+        $calls = @{}
+        $pendingUsage = $null
+        foreach ($line in [IO.File]::ReadLines($file.FullName)) {
+            try { $event = $line | ConvertFrom-Json } catch { continue }
+            $payload = Get-MatrixValue $event 'payload'
+            $eventType = [string](Get-MatrixValue $event 'type' '')
+            $payloadType = [string](Get-MatrixValue $payload 'type' '')
+            if ($eventType -eq 'response_item' -and $payloadType -eq 'function_call' -and [string](Get-MatrixValue $payload 'name' '') -eq 'wait') {
+                $callId = [string](Get-MatrixValue $payload 'call_id' (Get-MatrixValue $payload 'id' ''))
+                if (-not $callId -or -not $seenWaits.Add($callId)) { continue }
+                try { $arguments = ([string](Get-MatrixValue $payload 'arguments' '{}')) | ConvertFrom-Json } catch { continue }
+                $cellId = [string](Get-MatrixValue $arguments 'cell_id' '')
+                if (-not $cellId) { continue }
+                $record = [pscustomobject]@{
+                    key="$($file.FullName)|$cellId"
+                    callId=$callId
+                    cellId=$cellId
+                    started=[DateTimeOffset]::Parse([string](Get-MatrixValue $event 'timestamp'))
+                    ended=$null
+                    inputTokens=0L
+                    cachedInputTokens=0L
+                    outputTokens=0L
+                    totalTokens=0L
+                }
+                $calls[$callId] = $record
+                $records.Add($record)
+            }
+            elseif ($eventType -eq 'response_item' -and $payloadType -eq 'function_call_output') {
+                $callId = [string](Get-MatrixValue $payload 'call_id' '')
+                if ($calls.ContainsKey($callId)) {
+                    $record = $calls[$callId]
+                    $record.ended = [DateTimeOffset]::Parse([string](Get-MatrixValue $event 'timestamp'))
+                    $pendingUsage = $record
+                }
+            }
+            elseif ($null -ne $pendingUsage -and $eventType -eq 'event_msg' -and $payloadType -eq 'token_count') {
+                $info = Get-MatrixValue $payload 'info'
+                $last = Get-MatrixValue $info 'last_token_usage'
+                if ($null -ne $last) {
+                    $pendingUsage.inputTokens = [long](Get-MatrixValue $last 'input_tokens' 0)
+                    $pendingUsage.cachedInputTokens = [long](Get-MatrixValue $last 'cached_input_tokens' 0)
+                    $pendingUsage.outputTokens = [long](Get-MatrixValue $last 'output_tokens' 0)
+                    $pendingUsage.totalTokens = [long](Get-MatrixValue $last 'total_tokens' 0)
+                }
+                $pendingUsage = $null
+            }
+        }
+    }
+    $removed = [Collections.Generic.List[object]]::new()
+    $normalizedWaitCalls = [long]$observed.waitCalls
+    foreach ($group in $records | Where-Object { $null -ne $_.ended } | Group-Object key) {
+        $ordered = @($group.Group | Sort-Object started)
+        $spanSeconds = [math]::Max(0,($ordered[-1].ended-$ordered[0].started).TotalSeconds)
+        $needed = [math]::Min($ordered.Count,[math]::Max(1,[math]::Ceiling($spanSeconds/$PollingSeconds)))
+        foreach ($record in $ordered | Select-Object -Skip $needed) { $removed.Add($record) }
+    }
+    $removedWaitCalls = $removed.Count
+    $normalizedWaitCalls = [math]::Max(0,$normalizedWaitCalls-$removedWaitCalls)
+    $removedInput = 0L
+    $removedCached = 0L
+    $removedOutput = 0L
+    $removedTotal = 0L
+    foreach ($record in $removed) {
+        $removedInput += [long]$record.inputTokens
+        $removedCached += [long]$record.cachedInputTokens
+        $removedOutput += [long]$record.outputTokens
+        $removedTotal += [long]$record.totalTokens
+    }
+    [pscustomobject]@{
+        pollingSeconds=$PollingSeconds
+        observedTokens=[long]$observed.totalTokens
+        adjustedTokens=[math]::Max(0,[long]$observed.totalTokens-$removedTotal)
+        novelTokens=[long]$observed.novelTokens
+        observedToolCalls=[long]$observed.toolCalls
+        actionToolCalls=[long]$observed.actionToolCalls
+        observedWaitCalls=[long]$observed.waitCalls
+        normalizedWaitCalls=[long]$normalizedWaitCalls
+        removedWaitCalls=[long]$removedWaitCalls
+        removedInputTokens=$removedInput
+        removedCachedInputTokens=$removedCached
+        removedOutputTokens=$removedOutput
+        removedTokens=$removedTotal
+        method='conservative-direct-removal-of-recorded-polling-model-calls'
+    }
 }
 
 function Get-MatrixCredits($Usage,$Pricing) {
@@ -1348,25 +2082,33 @@ function Invoke-MatrixSpecSummarize {
         $mean = [math]::Round(($scores | Measure-Object -Average).Average,2)
         $anonymous += [ordered]@{candidate=$candidate;judgeScores=$scores;mean=$mean}
         $row = @($context.plan.rows | Where-Object { [string]$_.runId -eq $runId })[0]
+        $baselineConfig = Get-MatrixBaselineConfiguration $row
         $state = Read-MatrixJson (Join-Path $context.campaign "runs\$runId\state.json")
         $audit = Read-MatrixJson (Join-Path $context.campaign "runs\$runId\treatment-audit.json")
         $rawSessions = Join-Path $context.campaign "runs\$runId\raw-sessions"
-        $usage = Get-MatrixRawSessionUsage $rawSessions @('operator')
+        $usage = Get-MatrixRawSessionUsage $rawSessions @('operator','generation')
         $operatorUsage = Get-MatrixRawSessionUsage (Join-Path $rawSessions 'operator')
+        $generationUsage = Get-MatrixRawSessionUsage (Join-Path $rawSessions 'generation')
         $elapsed = Get-MatrixElapsedMetrics (Join-Path $context.campaign "runs\$runId")
-        $candidateActiveSeconds = Get-MatrixActiveSeconds (Join-Path $context.campaign "runs\$runId")
-        $totalActiveSeconds = Get-MatrixActiveSeconds (Join-Path $context.campaign "runs\$runId") -ExcludeActors @('')
-        $operatorActiveSeconds = [math]::Max(0,$totalActiveSeconds-$candidateActiveSeconds)
+        $evidenceRoot = Join-Path $context.campaign "runs\$runId"
+        $totalActiveSeconds = Get-MatrixActiveSeconds $evidenceRoot -ExcludeActors @('')
+        $nonOperatorActiveSeconds = Get-MatrixActiveSeconds $evidenceRoot -ExcludeActors @('operator')
+        $nonGenerationActiveSeconds = Get-MatrixActiveSeconds $evidenceRoot -ExcludeActors @('generation')
+        $candidateActiveSeconds = Get-MatrixActiveSeconds $evidenceRoot -ExcludeActors @('operator','generation')
+        $operatorActiveSeconds = [math]::Max(0,$totalActiveSeconds-$nonOperatorActiveSeconds)
+        $generationActiveSeconds = [math]::Max(0,$totalActiveSeconds-$nonGenerationActiveSeconds)
         $runs += [ordered]@{
             runId=$runId;candidate=$candidate;arm=[string]$row.arm;treatment=[string]$row.treatment
-            profile=[string]$row.factors.profile;fullBaseline=[bool]$row.factors.fullBaseline;status=[string]$state.status;judgeScores=$scores;blindScore=$mean
+            profile=[string]$row.factors.profile;baselineMode=$baselineConfig.mode;baselineProtocol=$baselineConfig.protocol;fullBaseline=($baselineConfig.mode -eq 'full-docs');status=[string]$state.status;judgeScores=$scores;blindScore=$mean
             activeMinutes=[math]::Round($candidateActiveSeconds/60,2)
             operatorActiveMinutes=[math]::Round($operatorActiveSeconds/60,2)
-            wallClockMinutes=[math]::Round(([math]::Max(0,[double]$elapsed.adjustedSeconds-$operatorActiveSeconds)/60),2)
+            generationActiveMinutes=[math]::Round($generationActiveSeconds/60,2)
+            wallClockMinutes=[math]::Round(([math]::Max(0,[double]$elapsed.adjustedSeconds-$operatorActiveSeconds-$generationActiveSeconds)/60),2)
             totalAdjustedWallClockMinutes=[math]::Round(([double]$elapsed.adjustedSeconds/60),2)
             grossWallClockMinutes=[math]::Round(([double]$elapsed.grossSeconds/60),2)
             schedulerGapMinutes=[math]::Round(([double]$elapsed.schedulerGapSeconds/60),2)
             usage=$usage;credits=(Get-MatrixCredits $usage $pricing);operatorUsage=$operatorUsage;operatorCredits=(Get-MatrixCredits $operatorUsage $pricing)
+            generationUsage=$generationUsage;generationCredits=(Get-MatrixCredits $generationUsage $pricing)
             auditPassed=[bool]$audit.passed;focusedTestsPassed=[bool]$audit.focusedTestsPassed
         }
     }
@@ -1374,25 +2116,39 @@ function Invoke-MatrixSpecSummarize {
     $arms = @()
     foreach ($armId in @($runs.arm | Select-Object -Unique)) {
         $selected = @($runs | Where-Object { $_.arm -eq $armId })
+        $displayName = if ($selected[0].baselineProtocol -eq 'legacy-full-docs-v1' -and $selected[0].baselineMode -eq 'full-docs' -and $selected[0].profile -eq 'light') {
+            'LF / L1-FullDocs'
+        }
+        elseif ($selected[0].baselineProtocol -eq 'spec-only-v1' -and $selected[0].baselineMode -eq 'spec-only') { 'L1 / L1-Spec' }
+        elseif ($selected[0].baselineProtocol -eq 'spec-only-v1' -and $selected[0].baselineMode -eq 'none') { 'L0 / no baseline' }
+        else { [string]$selected[0].treatment }
         $arms += [ordered]@{
-            arm=$armId;treatment=[string]$selected[0].treatment;n=$selected.Count
-            profile=[string]$selected[0].profile;fullBaseline=[bool]$selected[0].fullBaseline
+            arm=$armId;treatment=[string]$selected[0].treatment;displayName=$displayName;n=$selected.Count
+            profile=[string]$selected[0].profile;baselineMode=[string]$selected[0].baselineMode;baselineProtocol=[string]$selected[0].baselineProtocol;fullBaseline=[bool]$selected[0].fullBaseline
             blindScore=[math]::Round(($selected.blindScore|Measure-Object -Average).Average,2)
             workflowCompleted=@($selected|Where-Object{$_.status -eq 'completed'}).Count
             completionRate=[math]::Round((@($selected|Where-Object{$_.status -eq 'completed'}).Count/$selected.Count),4)
             focusedTestsPassed=@($selected|Where-Object{$_.focusedTestsPassed}).Count
             activeMinutes=[math]::Round(($selected.activeMinutes|Measure-Object -Average).Average,2)
             operatorActiveMinutes=[math]::Round(($selected.operatorActiveMinutes|Measure-Object -Average).Average,2)
+            generationActiveMinutes=[math]::Round(($selected.generationActiveMinutes|Measure-Object -Average).Average,2)
             wallClockMinutes=[math]::Round(($selected.wallClockMinutes|Measure-Object -Average).Average,2)
             totalAdjustedWallClockMinutes=[math]::Round(($selected.totalAdjustedWallClockMinutes|Measure-Object -Average).Average,2)
             grossWallClockMinutes=[math]::Round(($selected.grossWallClockMinutes|Measure-Object -Average).Average,2)
             schedulerGapMinutes=[math]::Round(($selected.schedulerGapMinutes|Measure-Object -Average).Average,2)
             tokensPerRun=[math]::Round(($selected|ForEach-Object{[double]$_.usage.totalTokens}|Measure-Object -Average).Average,0)
-            toolCallsPerRun=[math]::Round(($selected|ForEach-Object{[double]$_.usage.toolCalls}|Measure-Object -Average).Average,1)
+            cachedInputTokensPerRun=[math]::Round(($selected|ForEach-Object{[double]$_.usage.cachedInputTokens}|Measure-Object -Average).Average,0)
+            novelTokensPerRun=[math]::Round(($selected|ForEach-Object{[double]$_.usage.novelTokens}|Measure-Object -Average).Average,0)
+            toolCallsPerRun=[math]::Round(($selected|ForEach-Object{[double]$_.usage.actionToolCalls}|Measure-Object -Average).Average,1)
+            rawToolCallsPerRun=[math]::Round(($selected|ForEach-Object{[double]$_.usage.toolCalls}|Measure-Object -Average).Average,1)
+            waitCallsPerRun=[math]::Round(($selected|ForEach-Object{[double]$_.usage.waitCalls}|Measure-Object -Average).Average,1)
             creditsPerRun=[math]::Round(($selected.credits|Measure-Object -Average).Average,2)
             operatorTokensPerRun=[math]::Round(($selected|ForEach-Object{[double]$_.operatorUsage.totalTokens}|Measure-Object -Average).Average,0)
             operatorToolCallsPerRun=[math]::Round(($selected|ForEach-Object{[double]$_.operatorUsage.toolCalls}|Measure-Object -Average).Average,1)
             operatorCreditsPerRun=[math]::Round(($selected.operatorCredits|Measure-Object -Average).Average,2)
+            generationTokensPerRun=[math]::Round(($selected|ForEach-Object{[double]$_.generationUsage.totalTokens}|Measure-Object -Average).Average,0)
+            generationToolCallsPerRun=[math]::Round(($selected|ForEach-Object{[double]$_.generationUsage.toolCalls}|Measure-Object -Average).Average,1)
+            generationCreditsPerRun=[math]::Round(($selected.generationCredits|Measure-Object -Average).Average,2)
         }
     }
     $bareReport = [string](Get-MatrixValue $context.experiment.driverConfig 'bareReferenceReport' '')
@@ -1405,13 +2161,13 @@ function Invoke-MatrixSpecSummarize {
             $effects["$key-minus-$referenceKey"] = [math]::Round(([double]$arm.blindScore-[double]$reference.blindScore),2)
         }
     }
-    $noBaseline = @($arms | Where-Object { -not $_.fullBaseline })
-    $fullBaseline = @($arms | Where-Object { $_.fullBaseline })
-    if ($noBaseline.Count -and $fullBaseline.Count) {
+    $noBaseline = @($arms | Where-Object { $_.baselineMode -eq 'none' })
+    $withBaseline = @($arms | Where-Object { $_.baselineMode -in @('spec-only','full-docs') })
+    if ($noBaseline.Count -and $withBaseline.Count) {
         foreach ($profile in @('light','standard')) {
-            $with = @($arms | Where-Object { $_.treatment -eq "$profile-full-baseline" })
-            $without = @($arms | Where-Object { $_.treatment -eq "$profile-no-baseline" })
-            if ($with.Count -and $without.Count) { $effects["$profile-baseline-effect"] = [math]::Round(([double]$with[0].blindScore-[double]$without[0].blindScore),2) }
+            $with = @($arms | Where-Object { $_.profile -eq $profile -and $_.baselineMode -in @('spec-only','full-docs') })
+            $without = @($arms | Where-Object { $_.profile -eq $profile -and $_.baselineMode -eq 'none' })
+            if ($with.Count -eq 1 -and $without.Count -eq 1) { $effects["$profile-baseline-effect"] = [math]::Round(([double]$with[0].blindScore-[double]$without[0].blindScore),2) }
         }
         foreach ($baselineMode in @('no-baseline','full-baseline')) {
             $standard = @($arms | Where-Object { $_.treatment -eq "standard-$baselineMode" })
@@ -1420,8 +2176,15 @@ function Invoke-MatrixSpecSummarize {
         }
     }
     $summary = [ordered]@{
-        schemaVersion=1;generatedAtUtc=[DateTime]::UtcNow.ToString('o')
-        provenance=[ordered]@{matrixSpec='fresh-current-run';operatorCost='reported-separately-and-excluded-from-arm-cost';wallClock='recomputed-from-process-intervals-with-operator-active-time-and-scheduler-gaps-over-300-seconds-reported-and-excluded'}
+        schemaVersion=2;generatedAtUtc=[DateTime]::UtcNow.ToString('o')
+        provenance=[ordered]@{
+            matrixSpec='fresh-current-run'
+            operatorCost='reported-separately-and-excluded-from-arm-cost'
+            specGenerationCost='reported-separately-and-excluded-from-arm-cost'
+            wallClock='recomputed-from-process-intervals-with-operator-active-time, spec-generation-active-time, and scheduler-gaps-over-300-seconds reported-and-excluded'
+            tokens='observed totals retained; novelTokens excludes cached-input replay but is not a counterfactual cost estimate'
+            toolCalls='primary toolCallsPerRun counts action calls and excludes wait; rawToolCallsPerRun and waitCallsPerRun retain observed polling'
+        }
         bareReferences=$bare;matrixSpecArms=$arms;runs=$runs
         effects=$effects
     }
@@ -1432,10 +2195,16 @@ function Invoke-MatrixSpecSummarize {
     $lines.Add('')
     $lines.Add('## Result')
     $lines.Add('')
-    $lines.Add('| Arm | Provenance | n | Workflow complete | Blind score | Active time/run | Wall time/run | Tokens/run | Tool calls/run | Credits/run |')
-    $lines.Add('|---|---|---:|---:|---:|---:|---:|---:|---:|---:|')
-    foreach ($item in $bare) { $lines.Add("| $($item.arm) | historical frozen | $($item.n) | not recorded | $($item.blindScore) | $($item.activeMinutes) min | $($item.tokensMillions)M | $($item.candidateCredits) |") }
-    foreach ($item in $arms) { $lines.Add("| MatrixSpec $($item.treatment) | fresh | $($item.n) | $($item.workflowCompleted)/$($item.n) | $($item.blindScore) | $($item.activeMinutes) min | $($item.wallClockMinutes) min | $([math]::Round($item.tokensPerRun/1000000,2))M | $($item.toolCallsPerRun) | $($item.creditsPerRun) |") }
+    $lines.Add('| Arm | Provenance | n | Workflow complete | Blind score | Active time/run | Wall time/run | Observed tokens/run | Novel tokens/run | Action tools/run | Wait polls/run | Credits/run |')
+    $lines.Add('|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|')
+    foreach ($item in $bare) { $lines.Add("| $($item.arm) | historical frozen | $($item.n) | not recorded | $($item.blindScore) | $($item.activeMinutes) min | not recorded | $($item.tokensMillions)M | not recorded | $($item.toolCalls) | not recorded | $($item.candidateCredits) |") }
+    foreach ($item in $arms) { $lines.Add("| MatrixSpec $($item.displayName) | fresh | $($item.n) | $($item.workflowCompleted)/$($item.n) | $($item.blindScore) | $($item.activeMinutes) min | $($item.wallClockMinutes) min | $([math]::Round($item.tokensPerRun/1000000,2))M | $([math]::Round($item.novelTokensPerRun/1000000,2))M | $($item.toolCallsPerRun) | $($item.waitCallsPerRun) | $($item.creditsPerRun) |") }
+    $lines.Add('')
+    $lines.Add('Spec generation is excluded from the primary arm metrics and retained separately:')
+    $lines.Add('')
+    $lines.Add('| Arm | Generation time/run | Generation tokens/run | Generation tool calls/run | Generation credits/run |')
+    $lines.Add('|---|---:|---:|---:|---:|')
+    foreach ($item in $arms) { $lines.Add("| MatrixSpec $($item.displayName) | $($item.generationActiveMinutes) min | $([math]::Round($item.generationTokensPerRun/1000000,2))M | $($item.generationToolCallsPerRun) | $($item.generationCreditsPerRun) |") }
     $lines.Add('')
     $lines.Add('Score effects against historical bare references:')
     $lines.Add('')
@@ -1443,17 +2212,22 @@ function Invoke-MatrixSpecSummarize {
     $lines.Add('')
     $lines.Add('## Per-run evidence')
     $lines.Add('')
-    $lines.Add('| Run | Anonymous candidate | Treatment | Workflow | Judge scores | Mean | Active time | Wall time | Scheduler gap | Tokens | Tools | Credits |')
-    $lines.Add('|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|')
-    foreach ($run in $runs) { $lines.Add("| $($run.runId) | $($run.candidate) | $($run.treatment) | $($run.status) | $($run.judgeScores -join ' / ') | $($run.blindScore) | $($run.activeMinutes) min | $($run.wallClockMinutes) min | $($run.schedulerGapMinutes) min | $([math]::Round($run.usage.totalTokens/1000000,2))M | $($run.usage.toolCalls) | $($run.credits) |") }
+    $lines.Add('| Run | Anonymous candidate | Treatment | Workflow | Judge scores | Mean | Active time | Wall time | Scheduler gap | Observed tokens | Novel tokens | Action tools | Wait polls | Credits |')
+    $lines.Add('|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|')
+    foreach ($run in $runs) { $lines.Add("| $($run.runId) | $($run.candidate) | $($run.treatment) | $($run.status) | $($run.judgeScores -join ' / ') | $($run.blindScore) | $($run.activeMinutes) min | $($run.wallClockMinutes) min | $($run.schedulerGapMinutes) min | $([math]::Round($run.usage.totalTokens/1000000,2))M | $([math]::Round($run.usage.novelTokens/1000000,2))M | $($run.usage.actionToolCalls) | $($run.usage.waitCalls) | $($run.credits) |") }
     $lines.Add('')
     $lines.Add('## Evidence boundary')
     $lines.Add('')
-    $lines.Add('- MatrixSpec results are fresh runs from this campaign. Ground Truth operator time, tokens, and tools are preserved separately but excluded from candidate arm cost.')
+    $lines.Add('- MatrixSpec results are fresh runs from this campaign. Ground Truth operator and full-spec generation time, tokens, tools, and credits are preserved separately but excluded from candidate arm cost.')
     $lines.Add("- Every MatrixSpec arm used the experiment's frozen one-commit baseline, task, model, effort, focused tests, product diff scope, rubric, and two-judge protocol.")
-    $lines.Add('- Full-baseline arms generated and applied spec.md/design.md before the feature request. No-baseline arms kept them absent through review, then created them only for the mandatory done finalization gate.')
+    if (@($arms | Where-Object { $_.baselineProtocol -eq 'spec-only-v1' }).Count) {
+        $lines.Add('- L1 spec-only arms exposed spec.md before the feature request, sealed it immediately after delta-spec confirmation, and restored it only for terminal merge. L0 spec-only arms had no pre-existing spec. Per-run treatment audit records any attempted full-document or design-document adoption violation.')
+    } else {
+        $lines.Add('- Full-baseline arms generated and applied spec.md/design.md before the feature request. No-baseline arms kept them absent through review, then created them only for the mandatory done finalization gate.')
+    }
     $lines.Add('- Blind scores include every predeclared trajectory, including terminal workflow failures; workflow completion is reported separately and no replacement run was selected.')
-    $lines.Add('- Wall time is recomputed from process timestamps. GT operator active time and gaps over five minutes between recorded subprocesses are excluded from candidate wall time and retained separately.')
+    $lines.Add('- Wall time is recomputed from process timestamps. GT operator active time, full-spec generation active time, and gaps over five minutes between recorded subprocesses are excluded from candidate wall time and retained separately.')
+    $lines.Add('- Tool-call comparisons use action calls and exclude scheduler-only `wait` polling. Raw tool calls and wait polls remain in JSON. Observed tokens and credits are never rewritten; novel tokens exclude cached-input replay and are reported only as a trajectory sensitivity metric.')
     $lines.Add("- This is a one-task comparison with $($runs.Count) fresh run(s), and the bare data were executed earlier, so report task-specific effects rather than a universal causal claim.")
     Write-MatrixText (Join-Path $context.campaign 'reports\matrixspec-comparison.md') (($lines -join "`n") + "`n")
     [pscustomobject]@{action='Summarize';campaign=$context.campaign;report=(Join-Path $context.campaign 'reports\matrixspec-comparison.md');status='complete'}

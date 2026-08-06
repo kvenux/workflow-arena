@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "deltaflow-v3",
+  "scope": "requirements-compilation-treatment",
+  "source": {
+    "repository": "local-frozen-snapshot",
+    "checkout": "tools/deltaflow-v3",
+    "commit": "077bc5c0122e0a2b1a720a9b3fb39b49a046a9c1",
+    "version": "3.0.0"
+  },
+  "installer": "install.ps1",
+  "installRoot": ".experiment-skills",
+  "treatments": {
+    "single-batch-complete-public-contract": {
+      "activation": ["developer-instructions", "explicit-first-read"],
+      "copy": [
+        {"source": "skills/delta-contract", "target": "delta-contract"}
+      ],
+      "bootstrap": "skills/delta-contract/SKILL.md",
+      "adoption": ["delta-contract"]
+    }
+  },
+  "audit": {
+    "requireDeclaredSkillRead": true,
+    "forbidDirectGroundTruthAccess": true,
+    "requireSingleClarificationBatch": true,
+    "requireSingleDeltaSpecArtifact": true,
+    "requireFreshBareImplementationSession": true,
+    "requireFullyQualifiedPublicContract": true,
+    "sourceOfTruth": "raw-session-jsonl-and-frozen-artifacts"
+  }
+}

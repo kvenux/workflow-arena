@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "glm52-cli-item-list-fields-ponytail-v1",
+  "design": "capability-arm",
+  "workspaceRoot": "../../../..",
+  "taskPack": "../../../../packs/tasks/cli-item-list-fields/task.json",
+  "agent": {
+    "runtime": "opencode",
+    "version": "1.18.9",
+    "model": "zai-coding-plan/glm-5.2"
+  },
+  "operator": {
+    "runtime": "codex",
+    "model": "gpt-5.6-terra",
+    "reasoningEffort": "high"
+  },
+  "capability": {
+    "manifest": "../../../../packs/capabilities/ponytail-16f2980/capability.json",
+    "treatment": "full"
+  },
+  "budget": {
+    "maxAgentMinutesPerTurn": 240,
+    "maxOperatorTurns": 40,
+    "maxParallel": 1
+  },
+  "campaignRoot": "../../../campaigns/glm52-cli-item-list-fields-ponytail-v1",
+  "runs": [
+    {
+      "id": "c-r1",
+      "treatment": "ponytail"
+    }
+  ]
+}

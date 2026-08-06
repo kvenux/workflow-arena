@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "pytest-addini-type-expressions-delta-spec-detailed-v1",
+  "classification": {
+    "complexity": "complex",
+    "rationale": "The candidate receives one decision-complete delta specification and otherwise executes through the unchanged bare runner."
+  },
+  "repository": "pytest-dev/pytest",
+  "source": {
+    "checkout": "candidates/pytest-addini-types",
+    "commit": "ef052d0bc481af97afb3fbd2aae24d8abce08604"
+  },
+  "baseline": {
+    "checkout": "baselines/pytest-addini-type-expressions",
+    "sourceCommit": "ef052d0bc481af97afb3fbd2aae24d8abce08604",
+    "commit": "ef052d0bc481af97afb3fbd2aae24d8abce08604"
+  },
+  "reference": {
+    "commit": "344c23787cdb3431dcc441b8b63ee9950f04b921",
+    "tree": "d6daea2f709dc6b1dab24788d867d255eb3e5735"
+  },
+  "assets": {
+    "task": "packs/tasks/pytest-addini-type-expressions/delta-spec-detailed-v1.md",
+    "contract": "packs/tasks/pytest-addini-type-expressions/ground-truth/contract.md",
+    "rubric": "packs/tasks/pytest-addini-type-expressions/ground-truth/rubric.md",
+    "operatorGuide": "packs/tasks/pytest-addini-type-expressions/ground-truth/operator-guide.md",
+    "reference": "candidates/pytest-addini-types-oracle",
+    "judgePrompt": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-prompt.md",
+    "judgeSchema": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-output.schema.json"
+  },
+  "validation": {
+    "focusedTests": [
+      "set \"PYTHONPATH=%CD%\\src\" && .venv\\Scripts\\python.exe -m pytest -q testing/test_config.py testing/test_helpconfig.py"
+    ],
+    "productDiffPaths": [
+      "src/_pytest/config/__init__.py",
+      "src/_pytest/config/argparsing.py",
+      "src/_pytest/helpconfig.py",
+      "testing/test_config.py",
+      "testing/test_helpconfig.py",
+      "doc/en/conf.py",
+      "changelog"
+    ],
+    "judgeContextPaths": [
+      "src/_pytest/config/__init__.py",
+      "src/_pytest/config/argparsing.py",
+      "src/_pytest/helpconfig.py",
+      "testing/test_config.py",
+      "testing/test_helpconfig.py"
+    ]
+  },
+  "runtime": {
+    "python": {
+      "version": "3.14",
+      "target": ".scratch/pytest-runtime",
+      "requirements": "packs/tasks/pytest-plugin-entry-points/runtime-lock.txt"
+    }
+  },
+  "isolation": {
+    "requireSingleCommit": true,
+    "requireNoRemotes": true,
+    "networkDuringRun": false,
+    "hideSiblingRuns": true,
+    "hideGroundTruthFromCandidate": true
+  }
+}

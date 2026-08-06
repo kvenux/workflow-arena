@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "pytest-plugin-entry-points",
+  "classification": {"complexity": "simple", "rationale": "The requested behavior reuses the existing pytest11 entry-point path behind a single established integration flag; the production change is localized and has little design ambiguity."},
+  "repository": "pytest-dev/pytest",
+  "source": {"checkout": "candidates/pytest", "commit": "f1211ba21d1df2f55cf2ba1523b9d7b6c6a9ef56"},
+  "baseline": {"checkout": "baselines/pytest-plugin-entry-points", "sourceCommit": "f1211ba21d1df2f55cf2ba1523b9d7b6c6a9ef56", "commit": "f1211ba21d1df2f55cf2ba1523b9d7b6c6a9ef56"},
+  "reference": {"commit": "198eff1604e7b649e3fdcf306306517070d19235", "tree": "5c000011ef82b7ef9873ba531ccef98595202b6b"},
+  "assets": {
+    "task": "packs/tasks/pytest-plugin-entry-points/task.md",
+    "contract": "packs/tasks/pytest-plugin-entry-points/ground-truth/contract.md",
+    "rubric": "packs/tasks/pytest-plugin-entry-points/ground-truth/rubric.md",
+    "operatorGuide": "packs/tasks/pytest-plugin-entry-points/ground-truth/operator-guide.md",
+    "reference": "candidates/pytest-oracle",
+    "judgePrompt": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-prompt.md",
+    "judgeSchema": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-output.schema.json",
+    "specBaseline": "packs/tasks/pytest-plugin-entry-points/spec-baseline-dense-v1.md"
+  },
+  "specBaselineAudit": {
+    "maxBytes": 6000,
+    "requiredPatterns": ["REQ-PYPLUGIN-BASE-012", "PYTEST_PLUGINS", "pytest11", "list_plugin_distinfo"],
+    "forbiddenPatterns": ["self.import_plugin\\(import_spec, consider_entry_points=True\\)", "consider_entry_points=True for all", "entry_point_name_or_module"]
+  },
+  "validation": {
+    "focusedTests": ["$env:PYTHONPATH=(Join-Path (Get-Location) 'src'); .\\.venv\\Scripts\\python.exe -m pytest -q testing/test_config.py testing/test_pluginmanager.py"],
+    "productDiffPaths": ["src/_pytest/config/__init__.py", "testing/test_config.py", "testing/test_pluginmanager.py", "doc/en/how-to/plugins.rst", "doc/en/how-to/writing_plugins.rst", "doc/en/reference/reference.rst", "changelog", "AUTHORS"],
+    "judgeContextPaths": ["src/_pytest/config/__init__.py", "testing/test_config.py", "testing/test_pluginmanager.py", "doc/en/how-to/plugins.rst", "doc/en/how-to/writing_plugins.rst", "doc/en/reference/reference.rst"]
+  },
+  "runtime": {"python": {"version": "3.14", "target": ".scratch/pytest-runtime", "requirements": "packs/tasks/pytest-plugin-entry-points/runtime-lock.txt"}},
+  "isolation": {"requireSingleCommit": true, "requireNoRemotes": true, "networkDuringRun": false, "hideSiblingRuns": true, "hideGroundTruthFromCandidate": true}
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "glm52-pytest-plugin-entry-points-superpowers-official-plugin-v3",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/pytest-plugin-entry-points/task.json",
+  "agent": {
+    "runtime": "opencode",
+    "version": "1.18.9",
+    "model": "zai-coding-plan/glm-5.2"
+  },
+  "operator": {
+    "runtime": "codex",
+    "model": "gpt-5.6-terra",
+    "reasoningEffort": "high"
+  },
+  "capability": {
+    "manifest": "../../packs/capabilities/superpowers-6.1.1/capability.json",
+    "treatment": "full"
+  },
+  "budget": {
+    "maxAgentMinutesPerTurn": 120,
+    "maxOperatorTurns": 40,
+    "maxParallel": 1
+  },
+  "campaignRoot": "../campaigns/glm52-pytest-plugin-entry-points-superpowers-official-plugin-v3",
+  "runs": [
+    {"id": "b-r1", "treatment": "bare"},
+    {"id": "s-r1", "treatment": "superpowers"}
+  ]
+}

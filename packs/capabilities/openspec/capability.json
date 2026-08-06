@@ -21,7 +21,16 @@
         "openspec-sync-specs",
         "openspec-update-change"
       ],
-      "requiredReads": ["openspec-propose", "openspec-apply-change"]
+      "requiredReads": ["openspec-propose", "openspec-apply-change"],
+      "opencode": {
+        "install": "openspec-init",
+        "profile": "core",
+        "adoption": {
+          "type": "openspec",
+          "requiredArtifactNames": ["proposal.md", "tasks.md"]
+        },
+        "productDiffExcludes": [".opencode/", "openspec/"]
+      }
     }
   },
   "audit": {

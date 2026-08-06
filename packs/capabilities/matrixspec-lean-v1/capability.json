@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "matrixspec-lean-v1",
+  "scope": "workflow-treatment",
+  "source": {
+    "repository": "local-frozen-snapshot",
+    "checkout": "tools/matrixspec-lean-v1",
+    "commit": "0221672ab8083cf4783cb480fd75eda9cb808884",
+    "version": "0.4.1-beta.3+lean-v1"
+  },
+  "installer": "install.ps1",
+  "installRoot": ".agents/skills",
+  "runtime": {
+    "node": {
+      "lockfile": "package-lock.json",
+      "requiredPaths": ["node_modules/yaml/package.json"]
+    }
+  },
+  "treatments": {
+    "lean": {
+      "profile": "lean",
+      "fullBaseline": false,
+      "integration": "codex",
+      "entrySkill": "matspec",
+      "adoption": {
+        "type": "matrixspec-lean",
+        "requiredArtifacts": ["delta-spec.md"],
+        "forbiddenArtifacts": ["proposal.md", "delta-design.md", "tasks.md", "validation.md", "review.md"]
+      }
+    }
+  },
+  "audit": {
+    "requireDistinctSpecificationAndImplementationThreads": true,
+    "requireEntrySkillReadPerSession": true,
+    "requireSingleDeltaSpecReadInImplementation": true,
+    "requireNoCollaborationCalls": true,
+    "sourceOfTruth": "raw-session-jsonl-and-matspec-state"
+  }
+}

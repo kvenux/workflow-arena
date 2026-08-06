@@ -21,25 +21,69 @@
       "profile": "light",
       "fullBaseline": false,
       "integration": "codex",
-      "entrySkill": "matspec"
+      "entrySkill": "matspec",
+      "opencode": {
+        "install": "matrixspec-init",
+        "profile": "light",
+        "fullBaseline": false,
+        "adoption": {
+          "type": "matrixspec",
+          "requiredArtifacts": ["matspec/specs/spec.md", "matspec/specs/design.md"],
+          "requiredArtifactNames": ["proposal.md", "tasks.md", "review.md"]
+        },
+        "productDiffExcludes": [".opencode/", ".matspec-cli/", "matspec/"]
+      }
     },
     "light-full-baseline": {
       "profile": "light",
       "fullBaseline": true,
       "integration": "codex",
-      "entrySkill": "matspec"
+      "entrySkill": "matspec",
+      "opencode": {
+        "install": "matrixspec-init",
+        "profile": "light",
+        "fullBaseline": true,
+        "adoption": {
+          "type": "matrixspec",
+          "requiredArtifacts": ["matspec/specs/spec.md", "matspec/specs/design.md"],
+          "requiredArtifactNames": ["proposal.md", "tasks.md", "review.md"]
+        },
+        "productDiffExcludes": [".opencode/", ".matspec-cli/", "matspec/"]
+      }
     },
     "standard-no-baseline": {
       "profile": "standard",
       "fullBaseline": false,
       "integration": "codex",
-      "entrySkill": "matspec"
+      "entrySkill": "matspec",
+      "opencode": {
+        "install": "matrixspec-init",
+        "profile": "standard",
+        "fullBaseline": false,
+        "adoption": {
+          "type": "matrixspec",
+          "requiredArtifacts": ["matspec/specs/spec.md", "matspec/specs/design.md"],
+          "requiredArtifactNames": ["proposal.md", "tasks.md", "validation.md", "review.md"]
+        },
+        "productDiffExcludes": [".opencode/", ".matspec-cli/", "matspec/"]
+      }
     },
     "standard-full-baseline": {
       "profile": "standard",
       "fullBaseline": true,
       "integration": "codex",
-      "entrySkill": "matspec"
+      "entrySkill": "matspec",
+      "opencode": {
+        "install": "matrixspec-init",
+        "profile": "standard",
+        "fullBaseline": true,
+        "adoption": {
+          "type": "matrixspec",
+          "requiredArtifacts": ["matspec/specs/spec.md", "matspec/specs/design.md"],
+          "requiredArtifactNames": ["proposal.md", "tasks.md", "validation.md", "review.md"]
+        },
+        "productDiffExcludes": [".opencode/", ".matspec-cli/", "matspec/"]
+      }
     }
   },
   "audit": {

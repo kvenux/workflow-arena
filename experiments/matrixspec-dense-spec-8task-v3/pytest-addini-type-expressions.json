@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "pytest-addini-type-expressions-matrixspec-dense-spec-v3",
+  "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/pytest-addini-type-expressions/task-dense-spec-v1.json",
+  "capabilities": {
+    "matrixSpec": "../../packs/capabilities/matrixspec-spec-only-f7c4911/capability.json"
+  },
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 3,
+  "nomenclature": {
+    "L0": "Light / no pre-existing spec",
+    "L1": "Light / task-conditioned dense spec baseline"
+  },
+  "driver": "../../engine/drivers/matrixspec-profiled/driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/pytest-addini-type-expressions-matrixspec-dense-spec-v3",
+    "maxParallel": 2,
+    "maxTurns": 36,
+    "maxReviewAttempts": 4,
+    "candidateTimeoutMinutes": 120,
+    "generationTimeoutMinutes": 120,
+    "judgeTimeoutMinutes": 60,
+    "judgeReplicates": 2,
+    "generationMode": "react",
+    "generationConcurrency": 2,
+    "generationRetries": 1,
+    "runOrderSeed": 73010
+  },
+  "stateRoot": "state/framework/pytest-addini-type-expressions-matrixspec-dense-spec-v3",
+  "arms": [
+    {
+      "id": "L0",
+      "runIdPattern": "pav3-l0-r{replicate}",
+      "trajectoryPattern": "pav3-l0-r{replicate}",
+      "stage": "final",
+      "prompt": "matrixspec-light-no-baseline-spec-only",
+      "capability": "matrixSpec",
+      "treatment": "light-no-baseline-spec-only",
+      "factors": {
+        "matrixSpec": true,
+        "profile": "light",
+        "baselineMode": "none",
+        "specBaselineSource": "none",
+        "documentMode": "spec-only"
+      }
+    },
+    {
+      "id": "L1",
+      "runIdPattern": "pav3-l1-r{replicate}",
+      "trajectoryPattern": "pav3-l1-r{replicate}",
+      "stage": "final",
+      "prompt": "matrixspec-light-dense-spec-baseline",
+      "capability": "matrixSpec",
+      "treatment": "light-spec-baseline",
+      "factors": {
+        "matrixSpec": true,
+        "profile": "light",
+        "baselineMode": "spec-only",
+        "specBaselineSource": "task-asset",
+        "documentMode": "spec-only"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1, "id": "sqlmodel-field-constraints-matrixspec-lean-v1", "workspaceRoot": "../..",
+  "taskPack": "../../packs/tasks/sqlmodel-field-constraints/task.json",
+  "capabilities": {"matrixSpec": "../../packs/capabilities/matrixspec-lean-v1/capability.json"},
+  "model": "gpt-5.6-terra", "reasoningEffort": "high", "replicates": 3,
+  "driver": "../../engine/drivers/matrixspec-lean/driver.ps1",
+  "driverConfig": {"campaignRoot":"campaigns/sqlmodel-field-constraints-matrixspec-lean-v1","maxParallel":1,"maxTurns":12,"candidateTimeoutMinutes":180,"generationTimeoutMinutes":180,"judgeTimeoutMinutes":60,"judgeReplicates":2,"generationMode":"react","generationConcurrency":2,"generationRetries":1},
+  "stateRoot": "state/framework/sqlmodel-field-constraints-matrixspec-lean-v1",
+  "arms": [{"id":"LN","runIdPattern":"sln-r{replicate}","trajectoryPattern":"lean-r{replicate}","stage":"final","prompt":"matrixspec-lean-v1","capability":"matrixSpec","treatment":"lean","factors":{"matrixSpec":true,"profile":"lean","baselineMode":"none","documentMode":"delta-only","sessions":2}}]
+}

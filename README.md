@@ -38,13 +38,22 @@ Real runs copy `$env:USERPROFILE\.codex\auth.json` into ignored per-actor homes.
 
 ## Bootstrap a Clone
 
-Acquire task sources, isolated baselines, Ground Truth references, and capability checkouts at their public manifest pins:
+Acquire task sources, Ground Truth references, and capability checkouts at their public manifest pins. Each isolated baseline is then synchronized from its already-pinned local source checkout; baseline creation never fetches the repository from a public remote a second time:
 
 ```powershell
 .\scripts\bootstrap-inputs.ps1 -Scope All
 ```
 
-The command verifies commit and tree identities, creates isolated baselines, recreates legacy junctions, builds OpenSpec, installs task dependencies, and prefetches Cargo and Go dependencies.
+The command verifies commit and tree identities, creates isolated baselines, recreates legacy junctions, builds OpenSpec, installs task dependencies, and prefetches Cargo and Go dependencies. Use `-SkipRuntimeSetup -SkipTaskDependencyFetch -SkipOpenSpecBuild` when only Git inputs are needed. Source/reference acquisition and dependency setup may use the network; baseline creation and per-run preparation use local Git repositories only.
+
+Verify the local-only baseline boundary without downloading anything:
+
+```powershell
+.\scripts\bootstrap-inputs.ps1 -Scope LocalBaselines
+.\scripts\baseline-sync-selftest.ps1
+```
+
+The independent OpenCode lane provides the same no-acquisition path through `.\opencode\scripts\bootstrap.ps1 -LocalBaselinesOnly`.
 
 ## Validate Without Spending Tokens
 
@@ -65,6 +74,8 @@ $exp = '.\experiments\cli-fields-superpowers\experiment.json'
 ```
 
 Review arm count, repetitions, model, timeouts, and expected API cost first. A campaign invokes candidate, operator, reviewer, and judge actors and can consume substantial time and quota.
+
+The independent OpenCode/GLM agent lane lives under [`opencode/`](opencode/README.md). It has its own runner, experiments, state, campaigns, and reports; OpenCode results are not Codex arms and must not be merged into the Codex aggregate tables.
 
 ## Publishing Safely
 

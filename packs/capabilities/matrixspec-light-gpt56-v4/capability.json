@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "matrixspec-light-gpt56-v4",
+  "scope": "workflow-treatment",
+  "source": {
+    "repository": "local-frozen-snapshot",
+    "checkout": "tools/matrixspec-light-gpt56-v4",
+    "commit": "989821d601d69532ccda01f01c12bfbaed2f4afd",
+    "version": "0.4.1-beta.3-light-gpt56-v4"
+  },
+  "installer": "install.ps1",
+  "installRoot": ".agents/skills",
+  "runtime": {
+    "node": {
+      "lockfile": "package-lock.json",
+      "requiredPaths": ["node_modules/yaml/package.json"]
+    }
+  },
+  "treatments": {
+    "light-gpt56-no-baseline-spec-only": {
+      "profile": "light-gpt56",
+      "baselineMode": "none",
+      "documentMode": "spec-only",
+      "integration": "codex",
+      "entrySkill": "matspec"
+    }
+  },
+  "audit": {
+    "requireEntrySkillRead": true,
+    "requireProfileArtifacts": true,
+    "requirePreImplementationBaselineIsolation": true,
+    "requireDesignAbsent": true,
+    "forbidSpecReadsAfterDeltaConfirmation": true,
+    "requireRiskSurfaceCoverage": true,
+    "requireRiskToVerificationMap": true,
+    "requireRiskSurfaceAudit": true,
+    "requireContinuationAdoption": true,
+    "sourceOfTruth": "raw-session-jsonl-and-matspec-state"
+  }
+}

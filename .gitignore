@@ -44,3 +44,9 @@ auth.json
 node_modules/
 .venv/
 .pytest_cache/
+
+# Independent OpenCode agent lane runtime and generated evidence.
+/opencode/.runtime/
+/opencode/.cache/
+/opencode/campaigns/
+/opencode/.scratch/

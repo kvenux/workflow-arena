@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "eslint-preserve-caught-error",
+  "repository": "eslint/eslint",
+  "source": {"checkout": "candidates/eslint", "commit": "c30d80801ca561bdf65c6c3eba4ee57dced278cf"},
+  "baseline": {"checkout": "baselines/eslint-preserve-caught-error", "sourceCommit": "c30d80801ca561bdf65c6c3eba4ee57dced278cf", "commit": "c30d80801ca561bdf65c6c3eba4ee57dced278cf"},
+  "reference": {"commit": "cf2a9bf2d982642f760370c15f1196f4658f4e27", "tree": "def285760ba27c23d63e85966303445368c7c5ca"},
+  "assets": {
+    "task": "packs/tasks/eslint-preserve-caught-error/task.md",
+    "contract": "packs/tasks/eslint-preserve-caught-error/ground-truth/contract.md",
+    "rubric": "packs/tasks/eslint-preserve-caught-error/ground-truth/rubric.md",
+    "operatorGuide": "packs/tasks/eslint-preserve-caught-error/ground-truth/operator-guide.md",
+    "reference": "candidates/eslint-oracle",
+    "judgePrompt": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-prompt.md",
+    "judgeSchema": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-output.schema.json",
+    "specBaseline": "packs/tasks/eslint-preserve-caught-error/spec-baseline-dense-v1.md"
+  },
+  "specBaselineAudit": {
+    "maxBytes": 6000,
+    "requiredPatterns": ["REQ-ESLINT-BASE-012", "AggregateError", "requireCatchParameter", "caughtErrorShadowed"],
+    "forbiddenPatterns": ["errorClassNames", "customErrorNames", "mergeConfiguredErrors", "new Set\\(.*context.options"]
+  },
+  "validation": {
+    "focusedTests": ["node node_modules/mocha/bin/mocha.js tests/lib/rules/preserve-caught-error.js tests/tools/config-rule.js"],
+    "productDiffPaths": ["lib/rules/preserve-caught-error.js", "lib/types/rules.d.ts", "docs/src/rules/preserve-caught-error.md", "tests/lib/rules/preserve-caught-error.js", "tools/config-rule.js", "tests/tools/config-rule.js", "tests/fixtures/config-rule/schemas.js"],
+    "judgeContextPaths": ["lib/rules/preserve-caught-error.js", "lib/types/rules.d.ts", "docs/src/rules/preserve-caught-error.md"]
+  },
+  "runtime": {"node": {"version": "22.17.1", "npmVersion": "10.9.2", "lockfile": "packs/tasks/eslint-preserve-caught-error/runtime/package-lock.json"}},
+  "isolation": {"requireSingleCommit": true, "requireNoRemotes": true, "networkDuringRun": false, "hideSiblingRuns": true, "hideGroundTruthFromCandidate": true}
+}

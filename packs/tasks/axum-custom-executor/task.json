@@ -34,7 +34,7 @@
       "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"..\\..\\..\\..\\..\\packs\\tasks\\axum-custom-executor\\hooks\\verify.ps1\" -Repository ."
     ],
     "productDiffPaths": [
-      "axum/src/serve/mod.rs",
+      "axum/src/serve",
       "axum/tests",
       "axum/CHANGELOG.md"
     ],

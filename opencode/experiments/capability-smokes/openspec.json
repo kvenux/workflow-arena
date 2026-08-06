@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "glm52-eslint-preserve-caught-error-openspec-v1",
+  "design": "interaction-smoke",
+  "workspaceRoot": "../../..",
+  "taskPack": "../../../packs/tasks/eslint-preserve-caught-error/task.json",
+  "agent": {
+    "runtime": "opencode",
+    "version": "1.18.9",
+    "model": "zai-coding-plan/glm-5.2"
+  },
+  "operator": {
+    "runtime": "codex",
+    "model": "gpt-5.6-terra",
+    "reasoningEffort": "high"
+  },
+  "capability": {
+    "manifest": "../../../packs/capabilities/openspec/capability.json",
+    "treatment": "core-propose-apply"
+  },
+  "budget": {
+    "maxAgentMinutesPerTurn": 240,
+    "maxOperatorTurns": 40,
+    "maxParallel": 1
+  },
+  "campaignRoot": "../../.scratch/capability-smokes-v5/openspec",
+  "runs": [
+    {
+      "id": "c-r1",
+      "treatment": "openspec"
+    }
+  ],
+  "smoke": {
+    "stopAfterOperatorAnswers": 1
+  }
+}

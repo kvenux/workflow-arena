@@ -17,7 +17,15 @@
       "copy": [{"source": "skills/ponytail", "target": "ponytail"}],
       "bootstrap": "skills/ponytail/SKILL.md",
       "adoption": ["ponytail"],
-      "intensity": "full"
+      "intensity": "full",
+      "opencode": {
+        "install": "skills",
+        "adoption": {
+          "type": "skills",
+          "requiredSkills": ["ponytail"]
+        },
+        "productDiffExcludes": [".opencode/"]
+      }
     }
   },
   "audit": {

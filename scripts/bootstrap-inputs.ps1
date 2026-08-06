@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Public','All')][string]$Scope = 'Public',
+    [ValidateSet('Public','LocalBaselines','All')][string]$Scope = 'Public',
     [switch]$SkipOpenSpecBuild,
     [switch]$SkipRuntimeSetup,
     [switch]$SkipTaskDependencyFetch
@@ -11,6 +11,7 @@ $ErrorActionPreference = 'Stop'
 
 $workspace = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Git is required.' }
+. (Join-Path $PSScriptRoot 'baseline-sync.ps1')
 
 function Read-Manifests([string]$Root, [string]$Name) {
     Get-ChildItem -LiteralPath (Join-Path $workspace $Root) -Directory |
@@ -71,25 +72,13 @@ function Set-IsolatedBaseline($Task) {
         throw "Baseline for $($Task.id) must use its pinned public source commit."
     }
 
-    if (-not (Test-Path -LiteralPath $target)) {
-        [IO.Directory]::CreateDirectory($target) | Out-Null
-        Invoke-Git @('-C',$target,'init','--quiet')
-        Invoke-Git @('-C',$target,'fetch','--quiet','--depth','1',"https://github.com/$([string]$Task.repository).git",$commit)
-        Invoke-Git @('-C',$target,'checkout','--quiet','--detach','FETCH_HEAD')
+    $sync = Sync-IsolatedBaselineFromLocalSource -Source $source -Baseline $target -Commit $commit
+    [pscustomobject]@{
+        kind = 'baseline'
+        checkout = ([string]$Task.baseline.checkout).Replace('\','/')
+        commit = $sync.commit
+        transport = $sync.transport
     }
-    if (-not (Test-Path -LiteralPath (Join-Path $target '.git'))) { throw "Baseline is not a Git checkout: $target" }
-
-    $head = (& git -C $target rev-parse HEAD 2>$null | Out-String).Trim()
-    $sourceTree = (& git -C $source rev-parse 'HEAD^{tree}' 2>$null | Out-String).Trim()
-    $baselineTree = (& git -C $target rev-parse 'HEAD^{tree}' 2>$null | Out-String).Trim()
-    if ($head -ne $commit) { throw "Baseline commit mismatch at $target`: expected $commit, got $head" }
-    if ($baselineTree -ne $sourceTree) { throw "Baseline tree does not match the pinned public source: $target" }
-    if (@(& git -C $target status --porcelain 2>$null).Count) { throw "Baseline checkout is dirty: $target" }
-    if (@(& git -C $target remote 2>$null).Count) { throw "Baseline checkout has remotes: $target" }
-    if ([int]((& git -C $target rev-list --count HEAD 2>$null | Out-String).Trim()) -ne 1) {
-        throw "Baseline exposes more than one commit: $target"
-    }
-    [pscustomobject]@{ kind='baseline'; checkout=([string]$Task.baseline.checkout).Replace('\','/'); commit=$head }
 }
 
 function Set-PinnedReference($Task) {
@@ -236,16 +225,20 @@ $results = @()
 if ($Scope -in @('Public','All')) {
     foreach ($task in @(Read-Manifests 'packs\tasks' 'task.json' | Sort-Object id)) {
         $results += Set-PinnedCheckout ([string]$task.repository) ([string]$task.source.checkout) ([string]$task.source.commit)
-        $results += Set-IsolatedBaseline $task
         $results += Set-PinnedReference $task
     }
     foreach ($capability in @(Read-Manifests 'packs\capabilities' 'capability.json' | Sort-Object id)) {
         $results += Set-PinnedCheckout ([string]$capability.source.repository) ([string]$capability.source.checkout) ([string]$capability.source.commit)
     }
 }
+if ($Scope -in @('Public','LocalBaselines','All')) {
+    foreach ($task in @(Read-Manifests 'packs\tasks' 'task.json' | Sort-Object id)) {
+        $results += Set-IsolatedBaseline $task
+    }
+}
 
 $openSpec = Join-Path $workspace 'tools\openspec'
-if (-not $SkipOpenSpecBuild -and (Test-Path -LiteralPath $openSpec) -and -not (Test-Path -LiteralPath (Join-Path $openSpec 'dist'))) {
+if ($Scope -eq 'All' -and -not $SkipOpenSpecBuild -and (Test-Path -LiteralPath $openSpec) -and -not (Test-Path -LiteralPath (Join-Path $openSpec 'dist'))) {
     if (-not (Get-Command corepack -ErrorAction SilentlyContinue)) { throw 'Corepack is required to build the pinned OpenSpec checkout.' }
     $openSpecPackage = Get-Content -Raw -LiteralPath (Join-Path $openSpec 'package.json') | ConvertFrom-Json
     $packageManager = [string]$openSpecPackage.packageManager
