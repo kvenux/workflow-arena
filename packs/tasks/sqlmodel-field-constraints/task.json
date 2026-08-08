@@ -35,9 +35,7 @@
     ],
     "productDiffPaths": [
       "sqlmodel/main.py",
-      "tests/test_field_sa_args_kwargs.py",
-      "tests/test_field_sa_column.py",
-      "tests/test_field_sa_relationship.py"
+      "tests"
     ],
     "judgeContextPaths": [
       "sqlmodel/main.py",
