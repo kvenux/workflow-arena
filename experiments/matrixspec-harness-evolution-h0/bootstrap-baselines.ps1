@@ -206,10 +206,6 @@ function Invoke-BaselineModel([string]$Directory, [string]$Prompt, $Entry) {
     $info.RedirectStandardInput = $true
     $info.RedirectStandardOutput = $true
     $info.RedirectStandardError = $true
-    $info.Environment['HTTP_PROXY'] = 'http://127.0.0.1:9'
-    $info.Environment['HTTPS_PROXY'] = 'http://127.0.0.1:9'
-    $info.Environment['ALL_PROXY'] = 'http://127.0.0.1:9'
-    $info.Environment['NO_PROXY'] = ''
     foreach ($argument in $arguments) { $null = $info.ArgumentList.Add($argument) }
     $process = [Diagnostics.Process]::new()
     $process.StartInfo = $info

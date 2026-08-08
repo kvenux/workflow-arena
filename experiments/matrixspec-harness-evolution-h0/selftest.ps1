@@ -85,6 +85,55 @@ try {
     catch { $dirtyBaselineRejected = $_.Exception.Message -match 'code baseline is dirty' }
     Assert-True $dirtyBaselineRejected 'Generate did not reject a dirty code baseline.'
     [IO.File]::WriteAllText((Join-Path $baseline 'fixture.txt'), "fixture baseline`n", [Text.UTF8Encoding]::new($false))
+
+    $fakeCodexScript = Join-Path $testRoot 'fake-codex.ps1'
+    $fakeCodexSource = @'
+$null = [Console]::In.ReadToEnd()
+$capture = [ordered]@{
+    arguments = @($args)
+    environment = [ordered]@{
+        HTTP_PROXY = [Environment]::GetEnvironmentVariable('HTTP_PROXY')
+        HTTPS_PROXY = [Environment]::GetEnvironmentVariable('HTTPS_PROXY')
+        ALL_PROXY = [Environment]::GetEnvironmentVariable('ALL_PROXY')
+        NO_PROXY = [Environment]::GetEnvironmentVariable('NO_PROXY')
+    }
+}
+[IO.File]::WriteAllText((Join-Path (Get-Location) 'invocation.json'), ($capture | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText((Join-Path (Get-Location) 'spec.md'), "# Fake spec`n", [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText((Join-Path (Get-Location) 'design.md'), "# Fake design`n", [Text.UTF8Encoding]::new($false))
+'{"type":"turn.completed"}'
+'@
+    [IO.File]::WriteAllText($fakeCodexScript, $fakeCodexSource, [Text.UTF8Encoding]::new($false))
+    $fakeCodex = New-ArenaCommandWrapper -Directory (Join-Path $testRoot 'bin') -Name 'fake-codex' -Executable (Get-Command pwsh -ErrorAction Stop).Source -PrefixArguments @('-NoLogo','-NoProfile','-NonInteractive','-File',$fakeCodexScript)
+    $modelStaging = Join-Path $testRoot 'model-staging'
+    $expectedTransportEnvironment = [ordered]@{
+        HTTP_PROXY = 'http://host-proxy.example.invalid:8080'
+        HTTPS_PROXY = 'http://host-proxy.example.invalid:8443'
+        ALL_PROXY = 'socks5://host-proxy.example.invalid:1080'
+        NO_PROXY = 'chatgpt.com,localhost'
+    }
+    $previousTransportEnvironment = @{}
+    try {
+        foreach ($name in $expectedTransportEnvironment.Keys) {
+            $previousTransportEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+            [Environment]::SetEnvironmentVariable($name, [string]$expectedTransportEnvironment[$name], 'Process')
+        }
+        & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Generate -Registry $registryPath -TaskId fixture-task -StagingRoot $modelStaging -InvokeModel -CodexCommand $fakeCodex | Out-Null
+    }
+    finally {
+        foreach ($name in $expectedTransportEnvironment.Keys) {
+            [Environment]::SetEnvironmentVariable($name, $previousTransportEnvironment[$name], 'Process')
+        }
+    }
+    $invocation = Get-Content -Raw -LiteralPath (Join-Path $modelStaging 'fixture-task\invocation.json') | ConvertFrom-Json
+    foreach ($name in $expectedTransportEnvironment.Keys) {
+        Assert-True ([string]$invocation.environment.$name -eq [string]$expectedTransportEnvironment[$name]) "Baseline bootstrap changed the Codex control-plane $name environment."
+    }
+    $bootstrapArguments = @($invocation.arguments | ForEach-Object { [string]$_ })
+    Assert-True ($bootstrapArguments -contains 'web_search="disabled"') 'Baseline bootstrap no longer disables web search.'
+    Assert-True ($bootstrapArguments -contains 'sandbox_workspace_write.network_access=false') 'Baseline bootstrap no longer disables task sandbox network access.'
+    Assert-True ($bootstrapArguments -contains 'approval_policy="never"') 'Baseline bootstrap no longer fixes approval policy to never.'
+
     & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Generate -Registry $registryPath -TaskId fixture-task -StagingRoot $staging -FixtureSource $fixtureSource -FixtureMode | Out-Null
     & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Show -Registry $registryPath -TaskId fixture-task -StagingRoot $staging | Out-Null
     & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Confirm -Registry $registryPath -TaskId fixture-task -StagingRoot $staging -ApprovedBy 'fixture-human' -Confirmation 'APPROVE BASELINE fixture-task' | Out-Null
@@ -178,6 +227,7 @@ try {
         descriptorStages=7
         formalBaselines='pending-fail-closed'
         dirtyCodeBaseline='rejected'
+        bootstrapInvocation='transport-preserved-task-network-disabled'
         fixtureBootstrap='generate-show-confirm-freeze'
         generationCells=24
         engineDryRunCells=$fixtureDryRunCells
