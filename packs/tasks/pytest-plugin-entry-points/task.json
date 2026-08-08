@@ -26,7 +26,9 @@
     "operatorGuide": "packs/tasks/pytest-plugin-entry-points/ground-truth/operator-guide.md",
     "reference": "candidates/pytest-oracle",
     "judgePrompt": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-prompt.md",
-    "judgeSchema": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-output.schema.json"
+    "judgeSchema": "packs/tasks/pytest-plugin-entry-points/evaluation/judge-output.schema.json",
+    "runtimeVersion": "packs/tasks/pytest-plugin-entry-points/runtime-version.py",
+    "referenceRuntimeVersion": "packs/tasks/pytest-plugin-entry-points/reference-runtime-version.py"
   },
   "validation": {
     "focusedTests": [

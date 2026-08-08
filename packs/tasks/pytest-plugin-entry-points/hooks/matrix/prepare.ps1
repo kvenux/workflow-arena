@@ -34,10 +34,19 @@ $plan = Get-Content -Raw -LiteralPath $PlanPath | ConvertFrom-Json
 $baseline = Join-Path $workspace ([string]$task.baseline.checkout)
 $baselineCommit = [string]$task.baseline.commit
 $runtime = Join-Path $workspace '.scratch\pytest-runtime'
-$versionFile = Join-Path $baseline 'src\_pytest\_version.py'
+$runtimeVersionAsset = $task.assets.PSObject.Properties['runtimeVersion']
+$versionFile = if ($null -ne $runtimeVersionAsset -and [string]$runtimeVersionAsset.Value) {
+    Join-Path $workspace ([string]$runtimeVersionAsset.Value)
+}
+else {
+    @(
+        (Join-Path $baseline 'src\_pytest\_version.py'),
+        (Join-Path (Join-Path $workspace ([string]$task.source.checkout)) 'src\_pytest\_version.py')
+    ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+}
 $installer = Join-Path $workspace 'engine\install-capability.ps1'
 if (-not (Test-Path -LiteralPath $runtime -PathType Container)) { throw "Missing shared pytest runtime: $runtime" }
-if (-not (Test-Path -LiteralPath $versionFile -PathType Leaf)) { throw "Missing generated pytest version file: $versionFile" }
+if (-not $versionFile -or -not (Test-Path -LiteralPath $versionFile -PathType Leaf)) { throw 'Missing pinned or generated pytest runtime version file.' }
 Assert-SealedRepository $baseline $baselineCommit
 
 $rows = foreach ($row in @($plan.rows)) {
@@ -51,7 +60,7 @@ $rows = foreach ($row in @($plan.rows)) {
     }
     Assert-SealedRepository $worktree $baselineCommit
     $exclude = ([string](Invoke-Git $worktree rev-parse --path-format=absolute --git-path info/exclude)).Trim()
-    foreach ($entry in @('/.venv/','/.experiment-skills/','/.experiment-bin/','/.experiment-capability.json','/.codex/','/.agents/','/openspec/','/matspec/')) {
+    foreach ($entry in @('/.venv','/.experiment-skills/','/.experiment-bin/','/.experiment-capability.json','/.codex/','/.agents/','/openspec/','/matspec/')) {
         if ($entry -notin @(Get-Content -LiteralPath $exclude -ErrorAction SilentlyContinue)) {
             Add-Content -LiteralPath $exclude -Value $entry -Encoding utf8NoBOM
         }

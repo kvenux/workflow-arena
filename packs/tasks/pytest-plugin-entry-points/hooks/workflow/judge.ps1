@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string]$ExperimentPath,
     [Parameter(Mandatory)][string]$PlanPath,
     [string]$InternalCandidate,
-    [int]$JudgeReplicate
+    [int]$JudgeReplicate,
+    [switch]$PackageOnly
 )
 
 Set-StrictMode -Version Latest
@@ -77,6 +78,7 @@ function New-Packages($Context, $Map) {
     $assetMap = [ordered]@{task='task.md';contract='contract.md';rubric='rubric.md'}
     foreach ($entry in @($Map.candidates)) {
         $package = Join-Path $candidateRoot ([string]$entry.candidate)
+        if (Test-Path -LiteralPath $package) { Remove-Item -LiteralPath $package -Recurse -Force }
         [IO.Directory]::CreateDirectory($package) | Out-Null
         foreach ($asset in $assetMap.GetEnumerator()) {
             $source = Join-Path $Context.workspace ([string]$Context.task.assets.($asset.Key))
@@ -94,6 +96,36 @@ function New-Packages($Context, $Map) {
         }
         $files = Get-ChildItem -LiteralPath $package -File -Recurse | Where-Object Name -ne 'manifest.json' | Sort-Object FullName
         Write-Json (Join-Path $package 'manifest.json') ([ordered]@{schemaVersion=1;candidate=$entry.candidate;files=@($files|ForEach-Object{[ordered]@{name=$_.FullName.Substring($package.Length).TrimStart('\','/').Replace('\','/');bytes=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}})})
+    }
+}
+
+function Assert-JudgeInputs($Context) {
+    $schema = Join-Path $Context.workspace ([string]$Context.task.assets.judgeSchema)
+    if (-not (Test-Path -LiteralPath $schema -PathType Leaf)) { throw "Missing Judge output schema: $schema" }
+}
+
+function Assert-Packages($Map) {
+    foreach ($entry in @($Map.candidates)) {
+        $package = Join-Path $Root "evaluation\candidates\$($entry.candidate)"
+        $manifestPath = Join-Path $package 'manifest.json'
+        if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Missing Judge package manifest: $($entry.candidate)" }
+        $manifest = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json
+        if ([string]$manifest.candidate -ne [string]$entry.candidate) { throw "Judge package label mismatch: $($entry.candidate)" }
+        foreach ($required in @('task.md','contract.md','rubric.md','product.diff','tests.log','judge-prompt.md')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $package $required) -PathType Leaf)) { throw "Missing Judge package input '$required': $($entry.candidate)" }
+        }
+        $declaredNames = @($manifest.files | ForEach-Object { [string]$_.name } | Sort-Object)
+        if (@($declaredNames | Select-Object -Unique).Count -ne $declaredNames.Count) { throw "Duplicate Judge package manifest entry: $($entry.candidate)" }
+        $diskNames = @(Get-ChildItem -LiteralPath $package -File -Recurse | Where-Object Name -ne 'manifest.json' | ForEach-Object {
+            $_.FullName.Substring($package.Length).TrimStart('\','/').Replace('\','/')
+        } | Sort-Object)
+        if (($declaredNames -join "`n") -cne ($diskNames -join "`n")) { throw "Judge package file set does not match its manifest: $($entry.candidate)" }
+        foreach ($file in @($manifest.files)) {
+            $path = Join-Path $package ([string]$file.name)
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing declared Judge package file '$($file.name)': $($entry.candidate)" }
+            if ((Get-Item -LiteralPath $path).Length -ne [long]$file.bytes) { throw "Judge package byte count mismatch for '$($file.name)': $($entry.candidate)" }
+            if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() -ne [string]$file.sha256) { throw "Judge package hash mismatch for '$($file.name)': $($entry.candidate)" }
+        }
     }
 }
 
@@ -129,7 +161,10 @@ $Root = [IO.Path]::GetFullPath($Root)
 $context = Get-Context
 $map = New-BlindMap $context
 if ($InternalCandidate) { Invoke-Judge $context $InternalCandidate $JudgeReplicate; exit 0 }
+Assert-JudgeInputs $context
 New-Packages $context $map
+Assert-Packages $map
+if ($PackageOnly) { "Prepared and verified $(@($map.candidates).Count) anonymous Judge packages."; exit 0 }
 $script=$MyInvocation.MyCommand.Path; $rootValue=$Root; $experimentValue=$ExperimentPath; $planValue=$PlanPath
 foreach ($replicate in 1..([int]$context.experiment.driverConfig.blindJudgeReplicates)) {
     $results = @($map.candidates.candidate) | ForEach-Object -Parallel {
