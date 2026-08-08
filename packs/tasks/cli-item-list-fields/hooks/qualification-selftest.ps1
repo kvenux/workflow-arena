@@ -250,6 +250,7 @@ try {
         'baseline/pkg/cmd/project/shared/queries/resolve_fields.go'
         'contract.md'
         'judge-prompt.md'
+        'package-manifest.json'
         'product.diff'
         'rubric.md'
         'task.md'
