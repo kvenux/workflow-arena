@@ -88,9 +88,10 @@ try {
 
     $fakeCodexScript = Join-Path $testRoot 'fake-codex.ps1'
     $fakeCodexSource = @'
-$null = [Console]::In.ReadToEnd()
+$request = [Console]::In.ReadToEnd()
 $capture = [ordered]@{
     arguments = @($args)
+    request = $request
     environment = [ordered]@{
         HTTP_PROXY = [Environment]::GetEnvironmentVariable('HTTP_PROXY')
         HTTPS_PROXY = [Environment]::GetEnvironmentVariable('HTTPS_PROXY')
@@ -133,6 +134,31 @@ $capture = [ordered]@{
     Assert-True ($bootstrapArguments -contains 'web_search="disabled"') 'Baseline bootstrap no longer disables web search.'
     Assert-True ($bootstrapArguments -contains 'sandbox_workspace_write.network_access=false') 'Baseline bootstrap no longer disables task sandbox network access.'
     Assert-True ($bootstrapArguments -contains 'approval_policy="never"') 'Baseline bootstrap no longer fixes approval policy to never.'
+    $bootstrapRequest = [string]$invocation.request
+    $normalizedBootstrapRequest = $bootstrapRequest -replace '\s+', ' '
+    $modelStageDirectory = [IO.Path]::GetFullPath((Join-Path $modelStaging 'fixture-task'))
+    Assert-True ($normalizedBootstrapRequest.Contains("Allowed read-only source root: $baseline")) 'Baseline request does not identify the exact pinned source root.'
+    Assert-True ($normalizedBootstrapRequest.Contains("Allowed staging root: $modelStageDirectory")) 'Baseline request does not identify the exact staging root.'
+    foreach ($requiredBoundary in @(
+        'only permitted task-data roots',
+        'failed or denied attempt is still a boundary violation',
+        'parent traversal (`..`)',
+        'HOME or `~`',
+        'Cargo, npm, or pip caches',
+        'other `/tmp` or `/private/tmp` directories',
+        'canonical repository, sibling checkouts or runs',
+        'reference, ground-truth, or hidden-test inputs',
+        'filesystem root or system directories',
+        'dependency or package-manager discovery',
+        'install dependencies',
+        'run tests to find dependencies or caches',
+        'static inspection of the pinned source',
+        'record the missing fact as unknown',
+        'task-data path arguments must stay inside the two allowed roots',
+        'Write only these two files in the staging root: spec.md and design.md'
+    )) {
+        Assert-True ($normalizedBootstrapRequest.Contains($requiredBoundary)) "Baseline request is missing the boundary clause: $requiredBoundary"
+    }
 
     & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Generate -Registry $registryPath -TaskId fixture-task -StagingRoot $staging -FixtureSource $fixtureSource -FixtureMode | Out-Null
     & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Show -Registry $registryPath -TaskId fixture-task -StagingRoot $staging | Out-Null

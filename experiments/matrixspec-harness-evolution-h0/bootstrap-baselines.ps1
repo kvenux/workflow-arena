@@ -158,12 +158,13 @@ function Assert-StageDocuments([string]$Directory) {
     }
 }
 
-function New-BaselinePrompt($Entry) {
+function New-BaselinePrompt($Entry, [string]$Directory) {
     $taskPackPath = Resolve-BaselinePath $workspace ([string]$Entry.taskPack)
     $taskPack = Get-Content -Raw -LiteralPath $taskPackPath | ConvertFrom-Json
     $taskPath = Resolve-BaselinePath $workspace ([string]$taskPack.assets.task)
     $taskText = Get-Content -Raw -LiteralPath $taskPath
     $source = Resolve-BaselinePath $workspace ([string]$Entry.codeBaseline.checkout)
+    $staging = [IO.Path]::GetFullPath($Directory)
     @"
 Create a task-conditioned, full current-state MatrixSpec baseline for the pinned
 code checkout below. This is baseline bootstrap, not Candidate execution.
@@ -176,11 +177,28 @@ Frozen task:
 
 $taskText
 
-Inspect only the pinned local checkout. Do not use the network. Write exactly
-two files in the current directory: spec.md and design.md. They must describe
-the current system before the requested change, with enough behavioral and
-architectural context for the later delta workflow. Do not implement the task,
-do not claim human approval, and do not write anywhere else.
+Exclusive task-data boundary:
+- Allowed read-only source root: $source
+- Allowed staging root: $staging
+
+These are the only permitted task-data roots. Do not attempt to read, enumerate,
+search, or probe any path outside them; a failed or denied attempt is still a
+boundary violation. Prohibited paths include parent traversal (``..``), HOME or ``~``,
+user caches including Cargo, npm, or pip caches, other ``/tmp`` or ``/private/tmp``
+directories, the canonical repository, sibling checkouts or runs, reference,
+ground-truth, or hidden-test inputs, and the filesystem root or system directories.
+
+Do not perform dependency or package-manager discovery, install dependencies, or
+run tests to find dependencies or caches. Create the current-state documents only
+from static inspection of the pinned source. You may call a necessary system
+executable, but its cwd and all task-data path arguments must stay inside the two
+allowed roots. If the source does not contain enough information, record the
+missing fact as unknown instead of looking outside the allowed roots.
+
+Do not use the network or implement the task. Write only these two files in the
+staging root: spec.md and design.md. They must describe the current system before
+the requested change, with enough behavioral and architectural context for the
+later delta workflow. Do not claim human approval and do not write anywhere else.
 "@
 }
 
@@ -239,7 +257,7 @@ switch ($Action) {
     'Generate' {
         $null = Assert-CodeBaseline $entry
         [IO.Directory]::CreateDirectory($stageDirectory) | Out-Null
-        $prompt = New-BaselinePrompt $entry
+        $prompt = New-BaselinePrompt $entry $stageDirectory
         [IO.File]::WriteAllText((Join-Path $stageDirectory 'request.md'), $prompt, [Text.UTF8Encoding]::new($false))
         if ($FixtureSource) {
             if (-not $FixtureMode) { throw '-FixtureSource is restricted to explicit fixture mode.' }
