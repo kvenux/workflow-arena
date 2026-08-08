@@ -16,7 +16,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\campaigns\critical-skills-ablation-v1\scripts\harness-lib.ps1')))
+. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\engine\agent-harness.ps1')))
 
 function Resolve-Input([string]$Path) {
     (Resolve-Path -LiteralPath $Path).Path
@@ -97,7 +97,7 @@ foreach ($entry in @($mapping.candidates)) {
     Copy-Text ([string]$entry.source) (Join-Path $package 'candidate.md')
 }
 
-$sourceAuth = Join-Path $env:USERPROFILE '.codex\auth.json'
+$sourceAuth = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.codex/auth.json'
 if (-not (Test-Path -LiteralPath $sourceAuth)) { throw "Missing Codex auth: $sourceAuth" }
 $executable = Get-CodexExecutable
 $jobs = [Collections.Generic.List[object]]::new()

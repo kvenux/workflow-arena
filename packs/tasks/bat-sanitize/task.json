@@ -30,7 +30,7 @@
   },
   "validation": {
     "focusedTests": [
-      "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"..\\..\\..\\..\\..\\packs\\tasks\\bat-sanitize\\hooks\\verify-sanitize.ps1\" -Repository ."
+      "pwsh -NoLogo -NoProfile -NonInteractive -File \"../../../../../packs/tasks/bat-sanitize/hooks/verify-sanitize.ps1\" -Repository ."
     ],
     "productDiffPaths": [
       "src/bin/bat/app.rs",

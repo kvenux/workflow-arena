@@ -18,14 +18,18 @@ foreach($run in $selected){
     Assert-SealedGit $paths.worktree $commit
     $exclude=(& git -C $paths.worktree rev-parse --path-format=absolute --git-path info/exclude|Out-String).Trim()
     $runtime = Get-Value $context.task 'runtime' $null
-    foreach($entry in @('/.opencode/','/.arena-treatment.json')+@(Get-Value $runtime 'exclusions' @())){if($entry -notin @(Get-Content $exclude -ErrorAction SilentlyContinue)){Add-Content -LiteralPath $exclude -Value $entry -Encoding utf8NoBOM}}
-    foreach($link in @(Get-Value $runtime 'links' @())){$target=if([string]$context.task.id-eq 'sqlmodel-field-constraints'){Join-Path $context.workspace 'opencode\.cache\sqlmodel-runtime'}else{Resolve-From $context.workspace ([string]$link.target)};$path=Join-Path $paths.worktree ([string]$link.path);if(-not(Test-Path $path)){New-Item -ItemType Junction -Path $path -Target $target|Out-Null}}
+    $excludeEntries = @('/.opencode/','/.arena-treatment.json') + @(Get-Value $runtime 'exclusions' @())
+    $excludeEntries += @(Get-Value $runtime 'links' @() | ForEach-Object { '/' + ([string]$_.path).Trim('/') })
+    foreach($entry in @($excludeEntries | Select-Object -Unique)){
+        if($entry -notin @(Get-Content $exclude -ErrorAction SilentlyContinue)){Add-Content -LiteralPath $exclude -Value $entry -Encoding utf8NoBOM}
+    }
+    foreach($link in @(Get-Value $runtime 'links' @())){$target=if([string]$context.task.id-eq 'sqlmodel-field-constraints'){Join-Path $context.workspace 'opencode\.cache\sqlmodel-runtime'}else{Resolve-From $context.workspace ([string]$link.target)};$path=Join-Path $paths.worktree ([string]$link.path);if(-not(Test-Path $path)){New-ArenaDirectoryLink -Path $path -Target $target|Out-Null}}
     $pythonRuntime = Get-Value $runtime 'python' $null
     $venvPath = Join-Path $paths.worktree '.venv'
     if ($null -ne $pythonRuntime -and -not (Test-Path -LiteralPath $venvPath)) {
         $venvTarget = Resolve-From $context.workspace ([string](Get-Value $pythonRuntime 'target' ''))
-        if (-not (Test-Path -LiteralPath (Join-Path $venvTarget 'Scripts\python.exe') -PathType Leaf)) { throw "Prepared Python runtime is missing: $venvTarget" }
-        New-Item -ItemType Junction -Path $venvPath -Target $venvTarget | Out-Null
+        if (-not (Test-Path -LiteralPath (Get-ArenaVenvPython $venvTarget) -PathType Leaf)) { throw "Prepared Python runtime is missing: $venvTarget" }
+        New-ArenaDirectoryLink -Path $venvPath -Target $venvTarget | Out-Null
     }
     $sourceCheckout = Resolve-From $context.workspace ([string](Get-Value (Get-Value $context.task 'source' $null) 'checkout' ''))
     $sourceVersion = Join-Path $sourceCheckout 'src\_pytest\_version.py'
@@ -36,7 +40,7 @@ foreach($run in $selected){
     $sourceNodeModules = Join-Path $sourceCheckout 'node_modules'
     $worktreeNodeModules = Join-Path $paths.worktree 'node_modules'
     if ((Test-Path -LiteralPath $sourceNodeModules -PathType Container) -and -not (Test-Path -LiteralPath $worktreeNodeModules)) {
-        New-Item -ItemType Junction -Path $worktreeNodeModules -Target $sourceNodeModules | Out-Null
+        New-ArenaDirectoryLink -Path $worktreeNodeModules -Target $sourceNodeModules | Out-Null
     }
     $adapter = Get-OpenCodeAdapter $context
     if([string]$run.treatment -eq 'superpowers'){
@@ -78,17 +82,17 @@ foreach($run in $selected){
                     $cli=Join-Path $source 'bin\openspec.js'
                     & node $cli init $paths.worktree --tools opencode --profile ([string](Get-Value $adapter 'profile' 'core')) --force | Out-Null
                     if($LASTEXITCODE-ne 0){throw 'Pinned OpenSpec OpenCode installation failed.'}
-                    $bin=Join-Path $paths.worktree '.experiment-bin';[IO.Directory]::CreateDirectory($bin)|Out-Null
-                    Write-Utf8 (Join-Path $bin 'openspec.cmd') ("@echo off`r`nnode `"$cli`" %*`r`n")
+                    $bin=Join-Path $paths.worktree '.experiment-bin'
+                    New-ArenaCommandWrapper -Directory $bin -Name 'openspec' -Executable (Get-Command node -ErrorAction Stop).Source -PrefixArguments @($cli) | Out-Null
                 }
                 'matrixspec-init' {
                     $cli=Join-Path $source 'bin\matspec.js'
                     & node $cli init $paths.worktree --integration opencode --lang en --json | Out-Null
                     if($LASTEXITCODE-ne 0){throw 'Pinned MatrixSpec OpenCode installation failed.'}
-                    $bin=Join-Path $paths.worktree '.experiment-bin';[IO.Directory]::CreateDirectory($bin)|Out-Null
-                    Write-Utf8 (Join-Path $bin 'matspec.cmd') ("@echo off`r`nnode `"$cli`" %*`r`n")
+                    $bin=Join-Path $paths.worktree '.experiment-bin'
+                    New-ArenaCommandWrapper -Directory $bin -Name 'matspec' -Executable (Get-Command node -ErrorAction Stop).Source -PrefixArguments @($cli) | Out-Null
                     $pinnedOpenCode=Get-OpenCodeExecutable $context
-                    Write-Utf8 (Join-Path $bin 'opencode.cmd') ("@echo off`r`n`"$pinnedOpenCode`" %*`r`n")
+                    New-ArenaCommandWrapper -Directory $bin -Name 'opencode' -Executable $pinnedOpenCode | Out-Null
                 }
                 default { throw "Unsupported OpenCode capability install type: $installType" }
             }

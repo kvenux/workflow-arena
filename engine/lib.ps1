@@ -1,5 +1,6 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'platform.ps1')
 
 function Read-Json([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Missing JSON file: $Path" }
@@ -131,7 +132,7 @@ function Test-Experiment($Context) {
         $requirements = Resolve-PathFrom $Context.workspace ([string](Get-Property $pythonRuntime 'requirements'))
         $target = Resolve-PathFrom $Context.workspace ([string](Get-Property $pythonRuntime 'target'))
         if (-not (Test-Path -LiteralPath $requirements -PathType Leaf)) { $errors.Add("Missing Python runtime lock: $requirements") }
-        if (-not (Test-Path -LiteralPath (Join-Path $target 'Scripts\python.exe') -PathType Leaf)) { $errors.Add("Missing prepared Python runtime: $target") }
+        if (-not (Test-Path -LiteralPath (Get-ArenaVenvPython $target) -PathType Leaf)) { $errors.Add("Missing prepared Python runtime: $target") }
     }
     foreach ($archive in @(Get-Property $runtime 'archives' @())) {
         $archivePath = Resolve-PathFrom $Context.workspace ([string]$archive.path)

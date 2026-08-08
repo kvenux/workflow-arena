@@ -7,6 +7,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\..\engine\platform.ps1')))
 
 $genericDriver = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\cli-item-list-fields\hooks\ponytail-driver.ps1'))
 & $genericDriver -Action $Action -ExperimentPath $ExperimentPath -PlanPath $PlanPath
@@ -27,7 +28,7 @@ if ($Action -eq 'Prepare') {
     foreach ($row in @($plan.rows)) {
         $target = Join-Path $campaign "runs\worktrees\$($row.runId)\node_modules"
         if (-not (Test-Path -LiteralPath $target)) {
-            New-Item -ItemType Junction -Path $target -Target $sourceModules | Out-Null
+            New-ArenaDirectoryLink -Path $target -Target $sourceModules | Out-Null
         }
     }
 }

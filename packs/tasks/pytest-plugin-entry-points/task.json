@@ -30,7 +30,7 @@
   },
   "validation": {
     "focusedTests": [
-      "set \"PYTHONPATH=%CD%\\src\" && .venv\\Scripts\\python.exe -m pytest -q testing/test_config.py testing/test_pluginmanager.py"
+      "$env:PYTHONPATH=(Join-Path (Get-Location) 'src'); ./.venv/bin/python -m pytest -q testing/test_config.py testing/test_pluginmanager.py"
     ],
     "productDiffPaths": [
       "src/_pytest/config/__init__.py",

@@ -67,7 +67,7 @@ function Invoke-Judge($Context, [string]$Candidate, [string]$Package, [int]$Repl
     $jsonl = Join-Path $resultRoot 'judge.jsonl'
     $stderr = Join-Path $resultRoot 'judge.stderr.txt'
     $prompt = (Get-Content -Raw -LiteralPath (Join-Path $Package 'judge-prompt.md')) + "`n`nAnonymous candidate label: $Candidate"
-    $codex = (Get-Command codex.cmd -ErrorAction Stop).Source
+    $codex = (Get-Command $(if ($IsWindows) { 'codex.cmd' } else { 'codex' }) -ErrorAction Stop).Source
     $arguments = @(
         'exec', '--json', '--ignore-user-config', '-m', 'gpt-5.6-terra',
         '-c', 'model_reasoning_effort="high"', '-c', 'approval_policy="never"',

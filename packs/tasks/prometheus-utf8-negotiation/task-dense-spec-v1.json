@@ -22,7 +22,7 @@
     "forbiddenPatterns": ["allow-utf-8", "escaping=", "values escaping", "dots escaping", "underscores escaping"]
   },
   "validation": {
-    "focusedTests": ["powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"..\\..\\..\\..\\..\\packs\\tasks\\prometheus-utf8-negotiation\\hooks\\verify.ps1\" -Repository ."],
+    "focusedTests": ["pwsh -NoLogo -NoProfile -NonInteractive -File \"../../../../../packs/tasks/prometheus-utf8-negotiation/hooks/verify.ps1\" -Repository ."],
     "productDiffPaths": ["prometheus_client", "tests/test_exposition.py", "tests/openmetrics/test_exposition.py", "tests/test_wsgi.py", "tests/test_asgi.py", "tests/test_twisted.py", "tests/test_parser.py", "tools/simple_client.py"],
     "judgeContextPaths": ["prometheus_client/exposition.py", "prometheus_client/openmetrics/exposition.py", "prometheus_client/validation.py", "prometheus_client/registry.py"]
   },

@@ -105,13 +105,13 @@ function Invoke-Judge($Context, [string]$Candidate, [int]$Replicate) {
     [IO.Directory]::CreateDirectory($resultRoot) | Out-Null
     [IO.Directory]::CreateDirectory($judgeHome) | Out-Null
     if (Test-Path -LiteralPath $final) { Assert-Result $final $Candidate; return }
-    Copy-Item -LiteralPath (Join-Path $env:USERPROFILE '.codex\auth.json') -Destination (Join-Path $judgeHome 'auth.json') -Force
+        Copy-Item -LiteralPath (Join-Path ([Environment]::GetFolderPath('UserProfile')) '.codex/auth.json') -Destination (Join-Path $judgeHome 'auth.json') -Force
     Assert-PluginFree $judgeHome
     $prompt = (Get-Content -Raw -LiteralPath (Join-Path $package 'judge-prompt.md')) + "`n`nAnonymous candidate label: $Candidate"
     $prompt | Set-Content -LiteralPath (Join-Path $resultRoot 'prompt.txt') -Encoding utf8NoBOM
     $stdout = Join-Path $resultRoot 'judge.jsonl'; $stderr = Join-Path $resultRoot 'judge.stderr.txt'
     $schema = Join-Path $Context.workspace ([string]$Context.task.assets.judgeSchema)
-    $codex = (Get-Command codex.cmd -ErrorAction Stop).Source
+    $codex = (Get-Command $(if ($IsWindows) { 'codex.cmd' } else { 'codex' }) -ErrorAction Stop).Source
     $arguments = @('exec','--json','--ignore-user-config','-m','gpt-5.6-terra','-c','model_reasoning_effort="high"','-c','approval_policy="never"','-c','web_search="disabled"','-c','features.multi_agent=false','-c','sandbox_workspace_write.network_access=false','-s','read-only','-C',$package,'--output-schema',$schema,'-o',$final,'-')
     $info = [Diagnostics.ProcessStartInfo]::new(); $info.FileName=$codex; $info.WorkingDirectory=$package; $info.UseShellExecute=$false; $info.CreateNoWindow=$true; $info.RedirectStandardInput=$true; $info.RedirectStandardOutput=$true; $info.RedirectStandardError=$true; $info.Environment['CODEX_HOME']=$judgeHome
     foreach ($argument in $arguments) { $null = $info.ArgumentList.Add($argument) }

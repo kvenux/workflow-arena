@@ -29,7 +29,7 @@ while($pending.Count-or$running.Count){
         if($Resume){$arguments+='-Resume'}
         $log=$file.FullName+'.'+$Action.ToLowerInvariant()+'.log'
         $errorLog=$file.FullName+'.'+$Action.ToLowerInvariant()+'.stderr.log'
-        $process=Start-Process pwsh -ArgumentList $arguments -PassThru -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError $errorLog
+        $process=Start-Process pwsh -ArgumentList $arguments -PassThru -RedirectStandardOutput $log -RedirectStandardError $errorLog
         $running.Add([pscustomobject]@{process=$process;file=$file;log=$log;errorLog=$errorLog})
     }
     foreach($entry in @($running)){

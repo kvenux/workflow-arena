@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$ConditionMapPath,
-    [string]$AuthSourceHome = (Join-Path $env:USERPROFILE '.codex')
+    [string]$AuthSourceHome = (Join-Path ([Environment]::GetFolderPath('UserProfile')) '.codex')
 )
 
 Set-StrictMode -Version Latest
@@ -124,8 +124,9 @@ function Assert-RunBase {
 
 function Assert-RunWorktree {
     param([string]$RunBase, [string]$Worktree, [string]$ExpectedCommit)
-    $topLevel = [IO.Path]::GetFullPath([string](Invoke-Git $Worktree rev-parse --show-toplevel))
-    if ($topLevel.TrimEnd('\') -ne ([IO.Path]::GetFullPath($Worktree)).TrimEnd('\')) { throw "Unexpected Git root for '$Worktree'." }
+    $topLevel = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath([string](Invoke-Git $Worktree rev-parse --show-toplevel)))
+    $expectedTopLevel = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Worktree))
+    if ($topLevel -ne $expectedTopLevel) { throw "Unexpected Git root for '$Worktree'." }
     if ([int](Invoke-Git $Worktree rev-list --count HEAD) -ne 1) { throw "'$Worktree' must contain exactly one commit." }
     if (([string](Invoke-Git $Worktree rev-parse HEAD)).Trim() -ne $ExpectedCommit) { throw "'$Worktree' is not at the frozen baseline." }
     if (@(Invoke-Git $Worktree remote).Count -ne 0) { throw "'$Worktree' must not have remotes." }

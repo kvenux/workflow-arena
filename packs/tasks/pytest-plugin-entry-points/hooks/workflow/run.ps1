@@ -10,7 +10,7 @@ param(
     [string]$CodexCommand
 )
 
-. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\..\..\campaigns\critical-skills-ablation-v1\scripts\harness-lib.ps1')))
+. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\..\..\engine\agent-harness.ps1')))
 
 function Get-OperatorQuestion([string]$Text) {
     $match = [regex]::Match($Text, '(?s)OPERATOR_QUESTION:\s*(.+?)\s*$')
@@ -198,7 +198,7 @@ function Invoke-One([string]$RunId, [bool]$Continue, [bool]$Finalize = $false) {
     $homeRoot = Join-Path $Root "state\codex-homes\$RunId"
     $candidateHome = Join-Path $homeRoot 'candidate'
     $operatorHome = Join-Path $homeRoot 'operator'
-    $auth = Join-Path $env:USERPROFILE '.codex\auth.json'
+    $auth = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.codex/auth.json'
     if (-not (Test-Path -LiteralPath $auth -PathType Leaf)) { throw "Missing Codex auth: $auth" }
     Initialize-CodexHome $candidateHome $auth
     Initialize-CodexHome $operatorHome $auth

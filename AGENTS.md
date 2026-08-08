@@ -8,19 +8,20 @@ Treat `campaigns/`, `runs/`, `reports/`, `evaluation/`, and `state/` as experime
 
 ## Build, Test, and Development Commands
 
-Run commands from this directory in PowerShell:
+Run commands from this directory on macOS:
 
-```powershell
-$exp = '.\experiments\cli-fields-superpowers\experiment.json'
-.\engine\invoke-experiment.ps1 -Experiment $exp -Action Validate
-.\engine\invoke-experiment.ps1 -Experiment $exp -Action All -DryRun
-.\engine\selftest.ps1
-.\scripts\orchestrate.ps1 -SelfTest
-.\scripts\run-blind-judge.ps1 -SelfTest
-.\scripts\summarize-selftest.ps1
+```bash
+pwsh -NoProfile -File ./engine/platform-selftest.ps1
+pwsh -NoProfile -File ./opencode/engine/tmux-selftest.ps1
+pwsh -NoProfile -File ./engine/invoke-experiment.ps1 -Experiment ./experiments/cli-fields-superpowers/experiment.json -Action Validate
+pwsh -NoProfile -File ./engine/invoke-experiment.ps1 -Experiment ./experiments/cli-fields-superpowers/experiment.json -Action All -DryRun
+pwsh -NoProfile -File ./engine/selftest.ps1
+pwsh -NoProfile -File ./scripts/orchestrate.ps1 -SelfTest
+pwsh -NoProfile -File ./scripts/run-blind-judge.ps1 -SelfTest
+pwsh -NoProfile -File ./scripts/summarize-selftest.ps1
 ```
 
-Validate checks manifests and pinned inputs. Dry-run compiles the lifecycle plan without executing candidates. The self-tests exercise engine dispatch, orchestration, judging, and metric parsing. Run a real `-Action All` only when you intend to create experiment state and spend model tokens.
+Validate checks manifests and pinned inputs. Dry-run compiles the lifecycle plan without executing candidates. The self-tests exercise macOS path/link handling, tmux isolation, engine dispatch, orchestration, judging, and metric parsing. Run a real `-Action All` only when you intend to create experiment state and spend model tokens.
 
 ## Coding Style & Naming Conventions
 

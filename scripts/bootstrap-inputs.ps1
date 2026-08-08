@@ -12,6 +12,7 @@ $ErrorActionPreference = 'Stop'
 $workspace = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Git is required.' }
 . (Join-Path $PSScriptRoot 'baseline-sync.ps1')
+. (Join-Path $workspace 'engine/platform.ps1')
 
 function Read-Manifests([string]$Root, [string]$Name) {
     Get-ChildItem -LiteralPath (Join-Path $workspace $Root) -Directory |
@@ -62,6 +63,20 @@ function Set-PinnedCheckout([string]$Repository, [string]$Checkout, [string]$Com
     $head = (& git -C $target rev-parse HEAD 2>$null | Out-String).Trim()
     if ($head -ne $Commit) { throw "Pinned checkout mismatch at $target`: expected $Commit, got $head" }
     [pscustomobject]@{ kind='public'; checkout=$Checkout.Replace('\','/'); commit=$head }
+}
+
+function Get-LocalSnapshotRecord($Capability, [bool]$Required) {
+    $checkout = [string]$Capability.source.checkout
+    $commit = [string]$Capability.source.commit
+    $target = [IO.Path]::GetFullPath((Join-Path $workspace $checkout))
+    if (-not (Test-Path -LiteralPath (Join-Path $target '.git'))) {
+        if ($Required) { throw "Missing required local frozen snapshot: $checkout" }
+        return [pscustomobject]@{ kind='local-required'; checkout=$checkout.Replace('\','/'); commit=$commit; available=$false }
+    }
+    $head = (& git -C $target rev-parse HEAD 2>$null | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or $head -ne $commit) { throw "Local frozen snapshot HEAD mismatch at $target`: expected $commit, got $head" }
+    if (@(& git -C $target status --porcelain 2>$null).Count) { throw "Local frozen snapshot is dirty: $target" }
+    [pscustomobject]@{ kind='local'; checkout=$checkout.Replace('\','/'); commit=$head; available=$true }
 }
 
 function Set-IsolatedBaseline($Task) {
@@ -142,7 +157,7 @@ function Initialize-PythonRuntimes {
             continue
         }
         $configured[$target] = $requirements
-        $pythonExe = Join-Path $target 'Scripts\python.exe'
+        $pythonExe = Get-ArenaVenvPython $target
         if (Test-Path -LiteralPath $pythonExe -PathType Leaf) { continue }
         if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { throw 'uv is required to create pinned Python runtimes.' }
         & uv venv --python ([string]$python.version) $target | Out-Host
@@ -217,7 +232,7 @@ function Initialize-ReproductionLayout {
         if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw "Missing junction source: $source" }
         if (Test-Path -LiteralPath $target) { continue }
         [IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
-        New-Item -ItemType Junction -Path $target -Target $source | Out-Null
+        New-ArenaDirectoryLink -Path $target -Target $source | Out-Null
     }
 }
 
@@ -228,7 +243,12 @@ if ($Scope -in @('Public','All')) {
         $results += Set-PinnedReference $task
     }
     foreach ($capability in @(Read-Manifests 'packs\capabilities' 'capability.json' | Sort-Object id)) {
-        $results += Set-PinnedCheckout ([string]$capability.source.repository) ([string]$capability.source.checkout) ([string]$capability.source.commit)
+        if ([string]$capability.source.repository -eq 'local-frozen-snapshot') {
+            $results += Get-LocalSnapshotRecord $capability ($Scope -eq 'All')
+        }
+        else {
+            $results += Set-PinnedCheckout ([string]$capability.source.repository) ([string]$capability.source.checkout) ([string]$capability.source.commit)
+        }
     }
 }
 if ($Scope -in @('Public','LocalBaselines','All')) {

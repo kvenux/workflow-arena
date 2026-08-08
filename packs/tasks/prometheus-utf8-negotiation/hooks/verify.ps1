@@ -13,7 +13,8 @@ Copy-Item -LiteralPath $source -Destination $target
 $oldPythonPath = $env:PYTHONPATH
 try {
     $env:PYTHONPATH = $repositoryPath
-    & (Join-Path $repositoryPath '.venv\Scripts\python.exe') -m pytest -q $target
+    $python = Join-Path $repositoryPath $(if ($IsWindows) { '.venv/Scripts/python.exe' } else { '.venv/bin/python' })
+    & $python -m pytest -q $target
     if ($LASTEXITCODE -ne 0) { throw "Hidden Prometheus tests failed with exit code $LASTEXITCODE." }
 }
 finally {

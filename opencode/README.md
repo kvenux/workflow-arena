@@ -10,30 +10,27 @@ Superpowers is installed only inside the treatment run. The harness copies the p
 
 Prepare outside the provider window:
 
-```powershell
-.\opencode\scripts\bootstrap.ps1
-.\opencode\scripts\run-pilot.ps1 -Stage Prepare
+```bash
+pwsh -NoProfile -File ./opencode/scripts/bootstrap.ps1
+pwsh -NoProfile -File ./opencode/scripts/run-pilot.ps1 -Stage Prepare
 ```
 
 Run only one task pair at a time:
 
-```powershell
-.\opencode\scripts\run-pilot.ps1 -Stage Axum
-.\opencode\scripts\run-pilot.ps1 -Stage SqlModel
+```bash
+pwsh -NoProfile -File ./opencode/scripts/run-pilot.ps1 -Stage Axum
+pwsh -NoProfile -File ./opencode/scripts/run-pilot.ps1 -Stage SqlModel
 ```
 
 Before a formal run, verify the native interaction bridge with the Axum smoke:
 
-```powershell
-.\opencode\engine\invoke.ps1 `
-  -Experiment .\opencode\experiments\axum-superpowers-official-plugin-smoke-v2.json `
-  -Action Prepare
-.\opencode\engine\invoke.ps1 `
-  -Experiment .\opencode\experiments\axum-superpowers-official-plugin-smoke-v2.json `
-  -Action Run
+```bash
+pwsh -NoProfile -File ./opencode/engine/tmux-selftest.ps1
+pwsh -NoProfile -File ./opencode/engine/invoke.ps1 -Experiment ./opencode/experiments/axum-superpowers-official-plugin-smoke-v2.json -Action Prepare
+pwsh -NoProfile -File ./opencode/engine/invoke.ps1 -Experiment ./opencode/experiments/axum-superpowers-official-plugin-smoke-v2.json -Action Run
 ```
 
-The runner leaves OpenCode's native `question` tool enabled. Each invocation must contain exactly one question, matching the Codex lane's one-question-per-turn protocol. The pending question is passed to a plugin-free, read-only Codex Ground Truth operator, then its answer is entered through the OpenCode TUI running in an isolated `psmux` namespace. The bridge does not inject a second user message: OpenCode records the answer as tool output and continues the active turn. The smoke verifies that the question reaches `completed` and that later reasoning, text, or tool activity appears in the same candidate session. Operator time, tokens, tools, and answers are recorded separately and excluded from candidate usage.
+The runner leaves OpenCode's native `question` tool enabled. Each invocation must contain exactly one question, matching the Codex lane's one-question-per-turn protocol. The pending question is passed to a plugin-free, read-only Codex Ground Truth operator, then its answer is entered through the OpenCode TUI running in an isolated `tmux` namespace. The bridge does not inject a second user message: OpenCode records the answer as tool output and continues the active turn. The smoke verifies that the question reaches `completed` and that later reasoning, text, or tool activity appears in the same candidate session. Operator time, tokens, tools, and answers are recorded separately and excluded from candidate usage.
 
 Completed Superpowers runs are valid only when all adoption skills declared by the pinned capability manifest were observed and both a design spec and implementation plan were created. A final marker without these stages is recorded as invalid.
 
@@ -45,8 +42,8 @@ Stop after the four pilot runs. Continue to confirmation only if Superpowers imp
 
 The current eight-task result can be regenerated from preserved local evidence with:
 
-```powershell
-.\opencode\scripts\summarize-8task.ps1
+```bash
+pwsh -NoProfile -File ./opencode/scripts/summarize-8task.ps1
 ```
 
 It writes `opencode/reports/glm52-superpowers-8task.{json,md}`. USD values use the frozen rates in `opencode/pricing-2026-07-30.json` and are API-equivalent estimates, not attributed subscription charges.

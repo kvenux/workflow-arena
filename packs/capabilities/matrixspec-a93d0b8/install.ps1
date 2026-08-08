@@ -8,6 +8,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $WorkspaceRoot 'engine/platform.ps1')
 
 $manifestPath = Join-Path $PSScriptRoot 'capability.json'
 $manifest = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json
@@ -35,7 +36,7 @@ $result = [ordered]@{
 }
 if ($ValidateOnly) { return [pscustomobject]$result }
 
-$worktreeRoot = [IO.Path]::GetFullPath($Worktree).TrimEnd('\')
+$worktreeRoot = [IO.Path]::GetFullPath($Worktree)
 if (-not (Test-Path -LiteralPath $worktreeRoot -PathType Container)) { throw "Missing candidate worktree: $worktreeRoot" }
 $gitignorePath = Join-Path $worktreeRoot '.gitignore'
 $gitignoreBefore = if (Test-Path -LiteralPath $gitignorePath) { [IO.File]::ReadAllBytes($gitignorePath) } else { $null }
@@ -62,9 +63,7 @@ else {
 }
 
 $binRoot = Join-Path $worktreeRoot '.experiment-bin'
-[IO.Directory]::CreateDirectory($binRoot) | Out-Null
-$wrapper = "@echo off`r`nnode `"$((Join-Path $sourceRoot 'bin\matspec.js'))`" %*`r`n"
-[IO.File]::WriteAllText((Join-Path $binRoot 'matspec.cmd'), $wrapper, [Text.ASCIIEncoding]::new())
+New-ArenaCommandWrapper -Directory $binRoot -Name 'matspec' -Executable (Get-Command node -ErrorAction Stop).Source -PrefixArguments @((Join-Path $sourceRoot 'bin/matspec.js')) | Out-Null
 
 $entrySkill = Join-Path $worktreeRoot '.agents\skills\matspec\SKILL.md'
 if (-not (Test-Path -LiteralPath $entrySkill -PathType Leaf)) { throw 'MatrixSpec Codex entry skill was not installed.' }

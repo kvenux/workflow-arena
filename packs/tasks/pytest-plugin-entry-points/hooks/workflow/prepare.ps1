@@ -7,6 +7,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\..\..\engine\platform.ps1')))
 
 function Invoke-Git {
     param([string]$Repository, [Parameter(ValueFromRemainingArguments)][string[]]$Arguments)
@@ -56,7 +57,7 @@ $rows = foreach ($row in @($plan.rows)) {
         }
     }
     $venv = Join-Path $worktree '.venv'
-    if (-not (Test-Path -LiteralPath $venv)) { New-Item -ItemType Junction -Path $venv -Target $runtime | Out-Null }
+    if (-not (Test-Path -LiteralPath $venv)) { New-ArenaDirectoryLink -Path $venv -Target $runtime | Out-Null }
     $targetVersion = Join-Path $worktree 'src\_pytest\_version.py'
     if (-not (Test-Path -LiteralPath $targetVersion)) { Copy-Item -LiteralPath $versionFile -Destination $targetVersion }
     if ([string]$row.capability -and -not (Test-Path -LiteralPath (Join-Path $worktree '.experiment-capability.json'))) {

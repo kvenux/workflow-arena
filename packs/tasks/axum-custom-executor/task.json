@@ -31,7 +31,7 @@
   },
   "validation": {
     "focusedTests": [
-      "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"..\\..\\..\\..\\..\\packs\\tasks\\axum-custom-executor\\hooks\\verify.ps1\" -Repository ."
+      "pwsh -NoLogo -NoProfile -NonInteractive -File \"../../../../../packs/tasks/axum-custom-executor/hooks/verify.ps1\" -Repository ."
     ],
     "productDiffPaths": [
       "axum/src/serve",

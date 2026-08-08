@@ -1,5 +1,6 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\platform.ps1')))
 
 function Read-MatrixJson([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Missing JSON: $Path" }
@@ -291,7 +292,7 @@ function Invoke-MatrixCodexTurn {
     $capacityRetries = 3
     for ($attempt = 0; $attempt -le $capacityRetries; $attempt++) {
         $arguments = New-MatrixCodexArguments $Model $Effort $final $retryThread $Worktree
-        $result = Invoke-MatrixProcess -Executable (Get-Command codex.cmd -ErrorAction Stop).Source -Arguments $arguments -WorkingDirectory $Worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes $TimeoutMinutes -InputText $Prompt -Environment $environment
+        $result = Invoke-MatrixProcess -Executable (Get-Command $(if ($IsWindows) { 'codex.cmd' } else { 'codex' }) -ErrorAction Stop).Source -Arguments $arguments -WorkingDirectory $Worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes $TimeoutMinutes -InputText $Prompt -Environment $environment
         if ($result.exitCode -eq 0 -or -not (Test-MatrixCapacityFailure $result) -or $attempt -eq $capacityRetries) { break }
 
         $attemptNumber = $attempt + 1
@@ -458,7 +459,7 @@ function Invoke-MatrixSpecPrepare {
     $baselineCommit = [string]$context.task.baseline.commit
     Assert-MatrixFrozenGit $baseline $baselineCommit | Out-Null
     if (-not (Test-Path -LiteralPath $context.referenceRoot -PathType Container)) { throw "Missing Ground Truth reference checkout: $($context.referenceRoot)" }
-    $auth = Join-Path $env:USERPROFILE '.codex\auth.json'
+    $auth = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.codex/auth.json'
     $installCapability = Join-Path $context.workspace 'engine\install-capability.ps1'
     foreach ($row in @($context.plan.rows)) {
         $runId = [string]$row.runId
@@ -482,12 +483,12 @@ function Invoke-MatrixSpecPrepare {
         $baselineNodeModules = Join-Path $baseline 'node_modules'
         $worktreeNodeModules = Join-Path $paths.worktree 'node_modules'
         if ((Test-Path -LiteralPath $baselineNodeModules -PathType Container) -and -not (Test-Path -LiteralPath $worktreeNodeModules)) {
-            New-Item -ItemType Junction -Path $worktreeNodeModules -Target $baselineNodeModules | Out-Null
+            New-ArenaDirectoryLink -Path $worktreeNodeModules -Target $baselineNodeModules | Out-Null
         }
         $sourceCheckout = Resolve-MatrixPath $context.workspace ([string]$context.task.source.checkout)
         $sourceNodeModules = Join-Path $sourceCheckout 'node_modules'
         if ((Test-Path -LiteralPath $sourceNodeModules -PathType Container) -and -not (Test-Path -LiteralPath $worktreeNodeModules)) {
-            New-Item -ItemType Junction -Path $worktreeNodeModules -Target $sourceNodeModules | Out-Null
+            New-ArenaDirectoryLink -Path $worktreeNodeModules -Target $sourceNodeModules | Out-Null
         }
 
         # Python editable installs rewrite site-packages/*.pth to the active
@@ -500,7 +501,7 @@ function Invoke-MatrixSpecPrepare {
             if ($null -eq $venvItem) {
                 Copy-Item -LiteralPath $baselineVenv -Destination $worktreeVenv -Recurse
             }
-            elseif ($venvItem.LinkType -eq 'Junction') {
+            elseif ($venvItem.LinkType -in @('Junction','SymbolicLink')) {
                 Remove-Item -LiteralPath $worktreeVenv
                 Copy-Item -LiteralPath $baselineVenv -Destination $worktreeVenv -Recurse
             }
@@ -519,7 +520,7 @@ function Invoke-MatrixSpecPrepare {
             $targetPath = Resolve-MatrixPath $context.workspace ([string]$runtimeLink.target)
             if (-not (Test-Path -LiteralPath $targetPath -PathType Container)) { throw "Missing prepared runtime target: $targetPath" }
             if (-not (Test-Path -LiteralPath $linkPath)) {
-                New-Item -ItemType Junction -Path $linkPath -Target $targetPath | Out-Null
+                New-ArenaDirectoryLink -Path $linkPath -Target $targetPath | Out-Null
             }
         }
 
@@ -991,9 +992,9 @@ function Assert-MatrixNoDesignDocument($Paths,[string]$Phase) {
 
 function Remove-MatrixSpecOnlyGenerationRuntime($Paths) {
     $runtimeRoot = [IO.Path]::GetFullPath((Join-Path $Paths.worktree '.matspec-cli\runs'))
-    $worktreeRoot = [IO.Path]::GetFullPath($Paths.worktree).TrimEnd('\')
+    $worktreeRoot = [IO.Path]::GetFullPath($Paths.worktree)
     $expectedRoot = [IO.Path]::GetFullPath((Join-Path $worktreeRoot '.matspec-cli\runs'))
-    if ($runtimeRoot -ne $expectedRoot -or -not $runtimeRoot.StartsWith($worktreeRoot + '\',[StringComparison]::OrdinalIgnoreCase)) {
+    if ($runtimeRoot -ne $expectedRoot -or -not (Test-ArenaPathWithin $runtimeRoot $worktreeRoot)) {
         throw "Refusing to remove unexpected MatrixSpec runtime path: $runtimeRoot"
     }
     if (Test-Path -LiteralPath $runtimeRoot -PathType Container) {
@@ -1526,12 +1527,7 @@ function Invoke-MatrixFocusedTests($Context,$Paths) {
             $environment[$environmentPrefix.Groups[1].Value] = $environmentPrefix.Groups[2].Value.Replace('%CD%', $Paths.worktree)
             $executionCommand = $environmentPrefix.Groups[3].Value
         }
-        # ProcessStartInfo passes the cmd /c payload as one argument. Windows
-        # PowerShell can then receive quotes around a whitespace-free -File
-        # path as literal filename characters. They are unnecessary here and
-        # produce the native -196608 invalid-path exit code.
-        $executionCommand = $executionCommand -replace '(?i)(\s-File\s+)"([^"\s]+)"', '$1$2'
-        $result = Invoke-MatrixProcess -Executable (Get-Command cmd.exe -ErrorAction Stop).Source -Arguments @('/d','/c',$executionCommand) -WorkingDirectory $Paths.worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes 30 -Environment $environment
+        $result = Invoke-MatrixProcess -Executable (Get-Command pwsh -ErrorAction Stop).Source -Arguments @('-NoLogo','-NoProfile','-NonInteractive','-Command',$executionCommand) -WorkingDirectory $Paths.worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes 30 -Environment $environment
         $null = $combined.AppendLine("COMMAND: $command")
         $null = $combined.Append($result.stdout)
         if ($result.stderr) { $null = $combined.AppendLine(); $null = $combined.Append($result.stderr) }
@@ -1780,7 +1776,7 @@ function Invoke-MatrixOneJudge($Context,[string]$Candidate,[int]$Replicate) {
     $judgeHome = Join-Path $Context.campaign ("evaluation\.judge-homes\judge-{0:d2}\$Candidate" -f $Replicate)
     $final = Join-Path $resultRoot 'judge.final.json'
     if (Test-Path -LiteralPath $final) { Assert-MatrixJudgeResult $final $Candidate; return }
-    Initialize-MatrixCodexHome $judgeHome (Join-Path $env:USERPROFILE '.codex\auth.json') ([string]$Context.experiment.model) ([string]$Context.experiment.reasoningEffort)
+    Initialize-MatrixCodexHome $judgeHome (Join-Path ([Environment]::GetFolderPath('UserProfile')) '.codex/auth.json') ([string]$Context.experiment.model) ([string]$Context.experiment.reasoningEffort)
     $prompt = (Get-Content -Raw -LiteralPath (Join-Path $package 'judge-prompt.md')) + "`n`nAnonymous candidate label: $Candidate"
     $stdout = Join-Path $resultRoot 'judge.jsonl'
     $stderr = Join-Path $resultRoot 'judge.stderr.txt'
@@ -1791,7 +1787,7 @@ function Invoke-MatrixOneJudge($Context,[string]$Candidate,[int]$Replicate) {
         '-c','sandbox_workspace_write.network_access=false','-s','read-only','-C',$package,
         '--output-schema',(Join-Path $Context.campaign 'evaluation\judge-output.schema.json'),'-o',$final,'-'
     )
-    $process = Invoke-MatrixProcess -Executable (Get-Command codex.cmd -ErrorAction Stop).Source -Arguments $arguments -WorkingDirectory $package -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes ([int]$Context.experiment.driverConfig.judgeTimeoutMinutes) -InputText $prompt -Environment @{CODEX_HOME=$judgeHome}
+    $process = Invoke-MatrixProcess -Executable (Get-Command $(if ($IsWindows) { 'codex.cmd' } else { 'codex' }) -ErrorAction Stop).Source -Arguments $arguments -WorkingDirectory $package -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes ([int]$Context.experiment.driverConfig.judgeTimeoutMinutes) -InputText $prompt -Environment @{CODEX_HOME=$judgeHome}
     if ($process.timedOut -or $process.exitCode -ne 0) { throw "Judge failed: $Candidate/$Replicate" }
     Assert-MatrixJudgeResult $final $Candidate
     Write-MatrixJson (Join-Path $resultRoot 'metadata.json') ([ordered]@{candidate=$Candidate;replicate=$Replicate;model=[string]$Context.experiment.model;reasoningEffort=[string]$Context.experiment.reasoningEffort;durationSeconds=$process.durationSeconds})

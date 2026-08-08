@@ -140,7 +140,7 @@ function Invoke-Judge {
         return
     }
 
-    $sourceAuth = Join-Path $env:USERPROFILE '.codex\auth.json'
+    $sourceAuth = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.codex/auth.json'
     if (-not (Test-Path -LiteralPath $sourceAuth)) { throw "Codex auth is missing: $sourceAuth" }
     Copy-Item -LiteralPath $sourceAuth -Destination (Join-Path $judgeHome 'auth.json') -Force
     Assert-PluginFreeHome $judgeHome
@@ -151,7 +151,7 @@ function Invoke-Judge {
     $stdoutPath = Join-Path $resultRoot 'judge.jsonl'
     $stderrPath = Join-Path $resultRoot 'judge.stderr.txt'
     $schema = Join-Path $ExperimentRoot 'evaluation\judge-output.schema.json'
-    $codex = (Get-Command codex.cmd -ErrorAction Stop).Source
+    $codex = (Get-Command $(if ($IsWindows) { 'codex.cmd' } else { 'codex' }) -ErrorAction Stop).Source
     $arguments = @(
         'exec', '--json', '--ignore-user-config', '-m', 'gpt-5.6-terra',
         '-c', 'model_reasoning_effort="high"',

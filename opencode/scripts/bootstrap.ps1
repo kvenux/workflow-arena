@@ -10,6 +10,7 @@ $ErrorActionPreference = 'Stop'
 
 $workspace = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $workspace 'scripts\baseline-sync.ps1')
+. (Join-Path $workspace 'engine\platform.ps1')
 
 function Invoke-Git([string[]]$Arguments) {
     $output = @(& git @Arguments 2>&1)
@@ -99,7 +100,7 @@ Set-PinnedCheckout `
 
 $runtimePack = Join-Path $workspace 'opencode\runtime'
 $runtime = Join-Path $workspace 'opencode\.runtime'
-$executable = Join-Path $runtime 'node_modules\opencode-ai\bin\opencode.exe'
+$executable = Join-Path $runtime $(if ($IsWindows) { 'node_modules/.bin/opencode.cmd' } else { 'node_modules/.bin/opencode' })
 if (-not $SkipRuntimeSetup -and -not (Test-Path -LiteralPath $executable -PathType Leaf)) {
     [IO.Directory]::CreateDirectory($runtime) | Out-Null
     Copy-Item -Path (Join-Path $runtimePack 'package*.json') -Destination $runtime -Force
@@ -112,7 +113,7 @@ if (-not $SkipRuntimeSetup) {
     }
 
     $sqlRuntime = Join-Path $workspace 'opencode\.cache\sqlmodel-runtime'
-    $sqlPython = Join-Path $sqlRuntime 'Scripts\python.exe'
+    $sqlPython = Get-ArenaVenvPython $sqlRuntime
     if (-not (Test-Path -LiteralPath $sqlPython -PathType Leaf)) {
         & uv venv --python 3.11 $sqlRuntime
         if ($LASTEXITCODE -ne 0) { throw 'SQLModel Python runtime creation failed.' }

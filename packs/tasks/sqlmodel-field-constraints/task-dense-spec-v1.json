@@ -22,7 +22,7 @@
     "forbiddenPatterns": ["sa_type", "@overload", "NoColumnArgs", "invalid_combinations"]
   },
   "validation": {
-    "focusedTests": ["powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"..\\..\\..\\..\\..\\packs\\tasks\\sqlmodel-field-constraints\\hooks\\verify.ps1\" -Repository ."],
+    "focusedTests": ["pwsh -NoLogo -NoProfile -NonInteractive -File \"../../../../../packs/tasks/sqlmodel-field-constraints/hooks/verify.ps1\" -Repository ."],
     "productDiffPaths": ["sqlmodel/main.py", "tests/test_field_sa_args_kwargs.py", "tests/test_field_sa_column.py", "tests/test_field_sa_relationship.py"],
     "judgeContextPaths": ["sqlmodel/main.py", "tests/test_main.py", "tests/test_nullable.py", "tests/test_default.py"]
   },

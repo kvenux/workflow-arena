@@ -6,22 +6,23 @@ This layer keeps historical campaigns immutable and separates future work into:
 - `packs/capabilities/<capability>/capability.json`: pinned source, project-local installer, treatments, activation, and adoption evidence.
 - `experiments/<experiment>/experiment.json`: model, arms, factors, replicates, and lifecycle driver.
 
+`platform.ps1` owns macOS path, symlink, virtualenv, and command-wrapper behavior. `agent-harness.ps1` owns the active Codex actor and focused-test helpers; copies retained under completed campaigns are frozen evidence, not framework runtime dependencies.
+
 ## Commands
 
-```powershell
-$exp = '.\experiments\cli-fields-superpowers\experiment.json'
-.\engine\invoke-experiment.ps1 -Experiment $exp -Action Validate
-.\engine\invoke-experiment.ps1 -Experiment $exp -Action Plan
-.\engine\invoke-experiment.ps1 -Experiment $exp -Action All -DryRun
-.\engine\invoke-experiment.ps1 -Experiment $exp -Action All
+```bash
+pwsh -NoProfile -File ./engine/invoke-experiment.ps1 -Experiment ./experiments/cli-fields-superpowers/experiment.json -Action Validate
+pwsh -NoProfile -File ./engine/invoke-experiment.ps1 -Experiment ./experiments/cli-fields-superpowers/experiment.json -Action Plan
+pwsh -NoProfile -File ./engine/invoke-experiment.ps1 -Experiment ./experiments/cli-fields-superpowers/experiment.json -Action All -DryRun
+pwsh -NoProfile -File ./engine/invoke-experiment.ps1 -Experiment ./experiments/cli-fields-superpowers/experiment.json -Action All
 ```
 
 `All` runs `Prepare -> Run -> Freeze -> Audit -> Judge -> Summarize`. The driver is the only task/workflow-specific executable boundary and receives `-Action`, `-ExperimentPath`, and `-PlanPath`.
 
 Drivers install the arm's declared treatment through the generic dispatcher:
 
-```powershell
-.\engine\install-capability.ps1 -Experiment $exp -Arm superpowers-full -Worktree $worktree
+```bash
+pwsh -NoProfile -File ./engine/install-capability.ps1 -Experiment ./experiments/cli-fields-superpowers/experiment.json -Arm superpowers-full -Worktree /path/to/worktree
 ```
 
 Bare arms are skipped; treated arms resolve the pinned pack installer and

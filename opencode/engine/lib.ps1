@@ -1,5 +1,6 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\engine\platform.ps1')))
 
 function Write-Utf8([string]$Path, [string]$Text) {
     [IO.Directory]::CreateDirectory((Split-Path -Parent $Path)) | Out-Null
@@ -104,7 +105,11 @@ function Get-OpenCodeDiffExclusions($Context) {
 }
 
 function Get-OpenCodeExecutable($Context) {
-    $path = Join-Path $Context.workspace "opencode\.runtime\node_modules\opencode-ai\bin\opencode.exe"
+    $path = Join-Path $Context.workspace $(if ($IsWindows) {
+        'opencode/.runtime/node_modules/.bin/opencode.cmd'
+    } else {
+        'opencode/.runtime/node_modules/.bin/opencode'
+    })
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw 'Pinned OpenCode runtime is missing. Run opencode/scripts/bootstrap.ps1.' }
     $version = (& $path --version 2>$null|Out-String).Trim()
     if ($version -ne [string]$Context.experiment.agent.version) { throw "OpenCode version mismatch: expected $($Context.experiment.agent.version), got $version" }

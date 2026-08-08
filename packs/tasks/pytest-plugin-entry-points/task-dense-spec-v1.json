@@ -19,10 +19,10 @@
   "specBaselineAudit": {
     "maxBytes": 6000,
     "requiredPatterns": ["REQ-PYPLUGIN-BASE-012", "PYTEST_PLUGINS", "pytest11", "list_plugin_distinfo"],
-    "forbiddenPatterns": ["self.import_plugin\\(import_spec, consider_entry_points=True\\)", "consider_entry_points=True for all", "entry_point_name_or_module"]
+    "forbiddenPatterns": ["self.import_plugin/(import_spec, consider_entry_points=True/)", "consider_entry_points=True for all", "entry_point_name_or_module"]
   },
   "validation": {
-    "focusedTests": ["$env:PYTHONPATH=(Join-Path (Get-Location) 'src'); .\\.venv\\Scripts\\python.exe -m pytest -q testing/test_config.py testing/test_pluginmanager.py"],
+    "focusedTests": ["$env:PYTHONPATH=(Join-Path (Get-Location) 'src'); ./.venv/bin/python -m pytest -q testing/test_config.py testing/test_pluginmanager.py"],
     "productDiffPaths": ["src/_pytest/config/__init__.py", "testing/test_config.py", "testing/test_pluginmanager.py", "doc/en/how-to/plugins.rst", "doc/en/how-to/writing_plugins.rst", "doc/en/reference/reference.rst", "changelog", "AUTHORS"],
     "judgeContextPaths": ["src/_pytest/config/__init__.py", "testing/test_config.py", "testing/test_pluginmanager.py", "doc/en/how-to/plugins.rst", "doc/en/how-to/writing_plugins.rst", "doc/en/reference/reference.rst"]
   },

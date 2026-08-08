@@ -10,9 +10,9 @@ $context = Get-OpenCodeContext $Experiment
 Test-OpenCodeExperiment $context | Out-Null
 
 function Resolve-OpenCodeValidationCommand([string]$Command, [string]$Workspace) {
-    $pattern = '(?i)-File\s+"[^"]*?packs\\([^"]+)"'
+    $pattern = '(?i)-File\s+"?[^"]*?packs[\\/]([^"\s]+)"?'
     if ($Command -notmatch $pattern) { return $Command }
-    $hook = Join-Path $Workspace ('packs\' + $Matches[1])
+    $hook = Join-Path $Workspace ('packs/' + $Matches[1])
     if (-not (Test-Path -LiteralPath $hook -PathType Leaf)) { throw "Validation hook not found: $hook" }
     $Command -replace $pattern, ('-File "' + $hook.Replace('$', '$$') + '"')
 }
@@ -40,7 +40,7 @@ foreach ($run in $selected) {
         $log = Join-Path $paths.evidence ('test-{0:d2}.log' -f $index)
         Push-Location $paths.worktree
         try {
-            & $env:ComSpec /d /s /c $resolvedCommand 2>&1 |
+            & pwsh -NoLogo -NoProfile -NonInteractive -Command $resolvedCommand 2>&1 |
                 Set-Content -LiteralPath $log -Encoding utf8NoBOM
             $exitCode = $LASTEXITCODE
         } finally {

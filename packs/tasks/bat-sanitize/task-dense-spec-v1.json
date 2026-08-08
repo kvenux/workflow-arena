@@ -19,10 +19,10 @@
   "specBaselineAudit": {
     "maxBytes": 6000,
     "requiredPatterns": ["REQ-BAT-BASE-012", "StripAnsiMode", "plain-text carve-out", "loop-through"],
-    "forbiddenPatterns": ["--sanitize", "SanitizeMode", "U\\+FFFD", "Bidi_Control", "sanitize_content"]
+    "forbiddenPatterns": ["--sanitize", "SanitizeMode", "U/+FFFD", "Bidi_Control", "sanitize_content"]
   },
   "validation": {
-    "focusedTests": ["powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"..\\..\\..\\..\\..\\packs\\tasks\\bat-sanitize\\hooks\\verify-sanitize.ps1\" -Repository ."],
+    "focusedTests": ["pwsh -NoLogo -NoProfile -NonInteractive -File \"../../../../../packs/tasks/bat-sanitize/hooks/verify-sanitize.ps1\" -Repository ."],
     "productDiffPaths": ["src/bin/bat/app.rs", "src/bin/bat/clap_app.rs", "src/config.rs", "src/preprocessor.rs", "src/pretty_printer.rs", "src/printer.rs", "src/vscreen.rs", "tests/integration_tests.rs", "README.md", "CHANGELOG.md", "doc/long-help.txt", "assets/completions"],
     "judgeContextPaths": ["src/bin/bat/app.rs", "src/bin/bat/clap_app.rs", "src/config.rs", "src/preprocessor.rs", "src/pretty_printer.rs", "src/printer.rs", "src/vscreen.rs"]
   },

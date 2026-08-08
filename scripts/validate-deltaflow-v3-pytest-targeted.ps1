@@ -5,6 +5,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $Workspace 'engine/platform.ps1')
 
 function Write-Utf8([string]$Path, [string]$Content) {
     [IO.Directory]::CreateDirectory((Split-Path -Parent $Path)) | Out-Null
@@ -13,7 +14,7 @@ function Write-Utf8([string]$Path, [string]$Content) {
 
 $reportRoot = Join-Path $Workspace 'reports\deltaflow-v3-pytest-targeted'
 [IO.Directory]::CreateDirectory($reportRoot) | Out-Null
-$runtime = Join-Path $Workspace '.scratch\pytest-runtime\Scripts\python.exe'
+$runtime = Get-ArenaVenvPython (Join-Path $Workspace '.scratch\pytest-runtime')
 $cases = @(
     [pscustomobject]@{id='plugin-baseline';root='.scratch/deltaflow-v3-pytest-baseline-control/pytest-plugin-entry-points';tests=@('testing/test_config.py::test_disable_plugin_autoload','testing/test_config.py::test_config_blocked_default_plugins')}
     [pscustomobject]@{id='ppdf3-r2';root='.scratch/deltaflow-v3-runtime-revalidation/ppdf3-r2';tests=@('testing/test_config.py::test_disable_plugin_autoload','testing/test_config.py::test_config_blocked_default_plugins')}

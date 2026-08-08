@@ -18,6 +18,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'engine/platform.ps1')
 
 function Write-JsonAtomic {
     param([string]$Path, [object]$Value)
@@ -372,7 +373,7 @@ function Save-GitEvidence {
                 $testNumber++
                 $testPath = Join-Path $RunRoot ('focused-test-{0:d2}.log' -f $testNumber)
                 "COMMAND: $test" | Set-Content -LiteralPath $testPath -Encoding utf8NoBOM
-                & $env:ComSpec /d /s /c ([string]$test) 2>&1 | Add-Content -LiteralPath $testPath -Encoding utf8NoBOM
+                Invoke-ArenaCommandString ([string]$test) 2>&1 | Add-Content -LiteralPath $testPath -Encoding utf8NoBOM
                 "EXIT_CODE: $LASTEXITCODE" | Add-Content -LiteralPath $testPath -Encoding utf8NoBOM
                 $testResults += [ordered]@{ command = [string]$test; exitCode = $LASTEXITCODE; log = [IO.Path]::GetFileName($testPath) }
             }
@@ -661,10 +662,7 @@ $selectedCap = if ($null -ne $TokenSoftCap) { [long]$TokenSoftCap } else { [long
 if ($selectedParallel -lt 2) { throw 'MaxParallel must be at least 2 so matched runs can start together.' }
 if ($selectedTimeout -lt 1 -or $selectedCap -lt 1) { throw 'TimeoutMinutes and TokenSoftCap must be positive.' }
 if (-not $CodexCommand) {
-    $command = Get-Command codex.cmd -ErrorAction SilentlyContinue
-    if ($null -eq $command) { $command = Get-Command codex -ErrorAction Stop }
-    $native = Join-Path (Split-Path -Parent $command.Source) 'node_modules\@openai\codex\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin\codex.exe'
-    $CodexCommand = if (Test-Path -LiteralPath $native) { $native } else { $command.Source }
+    $CodexCommand = (Get-Command $(if ($IsWindows) { 'codex.cmd' } else { 'codex' }) -ErrorAction Stop).Source
 }
 
 if ($InternalWorker) {

@@ -13,7 +13,7 @@ $reportRoot = Join-Path $Workspace 'reports\deltaflow-v3-bat-disk-revalidation'
 $oldTarget = $env:CARGO_TARGET_DIR
 try {
     $env:CARGO_TARGET_DIR = Join-Path $Workspace '.scratch\deltaflow-v3-bat-r2-target'
-    $output = @(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hook -Repository $worktree 2>&1)
+    $output = @(& pwsh -NoLogo -NoProfile -NonInteractive -File $hook -Repository $worktree 2>&1)
     $exitCode = $LASTEXITCODE
 }
 finally {

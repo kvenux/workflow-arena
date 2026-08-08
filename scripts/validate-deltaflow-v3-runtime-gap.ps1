@@ -5,6 +5,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $Workspace 'engine/platform.ps1')
 
 function Invoke-Git([string]$Repository, [Parameter(ValueFromRemainingArguments)][string[]]$Arguments) {
     $output = @(& git -C $Repository @Arguments 2>&1)
@@ -56,7 +57,7 @@ $results = foreach ($case in $cases) {
     if ($case.runtime -eq 'node') {
         $nodeModules = Join-Path $Workspace 'candidates\eslint\node_modules'
         if (-not (Test-Path -LiteralPath (Join-Path $nodeModules 'mocha\bin\mocha.js') -PathType Leaf)) { throw 'Missing frozen ESLint node_modules.' }
-        New-Item -ItemType Junction -Path (Join-Path $worktree 'node_modules') -Target $nodeModules | Out-Null
+        New-ArenaDirectoryLink -Path (Join-Path $worktree 'node_modules') -Target $nodeModules | Out-Null
         Push-Location $worktree
         try {
             $output = @(& node node_modules/mocha/bin/mocha.js tests/lib/rules/preserve-caught-error.js tests/tools/config-rule.js 2>&1)
@@ -67,8 +68,9 @@ $results = foreach ($case in $cases) {
     }
     else {
         $runtime = Join-Path $Workspace '.scratch\pytest-runtime'
-        if (-not (Test-Path -LiteralPath (Join-Path $runtime 'Scripts\python.exe') -PathType Leaf)) { throw 'Missing rebuilt pytest runtime.' }
-        New-Item -ItemType Junction -Path (Join-Path $worktree '.venv') -Target $runtime | Out-Null
+        $runtimePython = Get-ArenaVenvPython $runtime
+        if (-not (Test-Path -LiteralPath $runtimePython -PathType Leaf)) { throw 'Missing rebuilt pytest runtime.' }
+        New-ArenaDirectoryLink -Path (Join-Path $worktree '.venv') -Target $runtime | Out-Null
         $sourceVersion = Join-Path $baseline 'src\_pytest\_version.py'
         if (-not (Test-Path -LiteralPath $sourceVersion -PathType Leaf)) {
             $sourceVersion = Join-Path (Join-Path $Workspace ([string]$task.source.checkout)) 'src\_pytest\_version.py'
@@ -101,7 +103,7 @@ $results = foreach ($case in $cases) {
             [IO.Directory]::CreateDirectory($localTemp) | Out-Null
             $env:TEMP = $localTemp
             $env:TMP = $localTemp
-            $output = @(& (Join-Path $runtime 'Scripts\python.exe') -m pytest -q @testFiles 2>&1)
+            $output = @(& $runtimePython -m pytest -q @testFiles 2>&1)
             $exitCode = $LASTEXITCODE
         }
         finally {
@@ -112,7 +114,7 @@ $results = foreach ($case in $cases) {
             $env:TMP = $oldTmp
             Pop-Location
         }
-        $command = ".venv\Scripts\python.exe -m pytest -q $($testFiles -join ' ')"
+        $command = "$(if ($IsWindows) { '.venv/Scripts/python.exe' } else { '.venv/bin/python' }) -m pytest -q $($testFiles -join ' ')"
     }
 
     $logPath = Join-Path $reportRoot "$($case.run).log"

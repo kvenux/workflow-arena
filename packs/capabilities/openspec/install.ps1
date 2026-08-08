@@ -8,6 +8,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $WorkspaceRoot 'engine/platform.ps1')
 $manifest = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'capability.json') | ConvertFrom-Json
 $treatmentConfig = $manifest.treatments.PSObject.Properties[$Treatment]
 if ($null -eq $treatmentConfig) { throw "Unknown OpenSpec treatment: $Treatment" }
@@ -21,7 +22,7 @@ if ($ValidateOnly) {
     return
 }
 
-$worktreeRoot = [IO.Path]::GetFullPath($Worktree).TrimEnd('\')
+$worktreeRoot = [IO.Path]::GetFullPath($Worktree)
 $runtimeHome = Join-Path $worktreeRoot '.openspec-runtime'
 $previous = @{APPDATA=$env:APPDATA;LOCALAPPDATA=$env:LOCALAPPDATA;OPENSPEC_TELEMETRY=$env:OPENSPEC_TELEMETRY}
 try {

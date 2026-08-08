@@ -7,6 +7,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\..\engine\platform.ps1')))
 
 function Invoke-Git {
     param([string]$Repository, [Parameter(ValueFromRemainingArguments)][string[]]$Arguments)
@@ -65,7 +66,7 @@ $rows = foreach ($row in @($plan.rows)) {
                 throw "Missing prepared runtime target: $targetPath"
             }
             if (-not (Test-Path -LiteralPath $linkPath)) {
-                New-Item -ItemType Junction -Path $linkPath -Target $targetPath | Out-Null
+                New-ArenaDirectoryLink -Path $linkPath -Target $targetPath | Out-Null
             }
         }
     }

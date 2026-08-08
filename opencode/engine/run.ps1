@@ -7,7 +7,7 @@ param(
 )
 
 . (Join-Path $PSScriptRoot 'lib.ps1')
-. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\campaigns\critical-skills-ablation-v1\scripts\harness-lib.ps1')))
+. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\engine\agent-harness.ps1')))
 
 function Add-JsonLine([string]$Path, $Value) {
     [IO.Directory]::CreateDirectory((Split-Path -Parent $Path)) | Out-Null
@@ -27,53 +27,61 @@ function Test-ProviderWindowLimit([string]$Text) {
     $Text -match '(?i)(\b429\b|too many requests|rate[ _-]?limit|quota|usage[ _-]?limit|resource[ _-]?exhausted|five[ _-]?hour|5[ _-]?hour|reset (after|at|in)|insufficient (quota|balance))'
 }
 
-function Invoke-Psmux {
+function New-TmuxNamespace([string]$ExperimentId,[string]$RunId) {
+    $identity = "$ExperimentId/$RunId/$([guid]::NewGuid().ToString('n'))"
+    $safePrefix = (($ExperimentId + '-' + $RunId) -replace '[^a-zA-Z0-9]','-').Trim('-').ToLowerInvariant()
+    if ($safePrefix.Length -gt 24) { $safePrefix = $safePrefix.Substring(0,24).TrimEnd('-') }
+    $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($identity))).Substring(0,16).ToLowerInvariant()
+    "arena-$safePrefix-$hash"
+}
+
+function Invoke-Tmux {
     param([string]$MuxKey)
     $nativeArguments=@($args)
-    $output = @(& psmux -L $MuxKey @nativeArguments 2>&1)
-    if ($LASTEXITCODE -ne 0) { throw "psmux -L $MuxKey $($nativeArguments -join ' ') failed: $($output -join [Environment]::NewLine)" }
+    $output = @(& tmux -L $MuxKey @nativeArguments 2>&1)
+    if ($LASTEXITCODE -ne 0) { throw "tmux -L $MuxKey $($nativeArguments -join ' ') failed: $($output -join [Environment]::NewLine)" }
     $output
 }
 
-function Test-PsmuxSession([string]$Namespace, [string]$Session) {
-    $null = & psmux -L $Namespace has-session -t $Session 2>$null
+function Test-TmuxSession([string]$Namespace, [string]$Session) {
+    $null = & tmux -L $Namespace has-session -t $Session 2>$null
     $LASTEXITCODE -eq 0
 }
 
-function Stop-PsmuxNamespace([string]$Namespace) {
-    $null = & psmux -L $Namespace kill-server 2>$null
+function Stop-TmuxNamespace([string]$Namespace) {
+    $null = & tmux -L $Namespace kill-server 2>$null
 }
 
-function Get-PsmuxPane([string]$Namespace, [string]$Session) {
-    (@(& psmux -L $Namespace capture-pane -p -t $Session 2>$null) -join "`n")
+function Get-TmuxPane([string]$Namespace, [string]$Session) {
+    (@(& tmux -L $Namespace capture-pane -p -t $Session 2>$null) -join "`n")
 }
 
-function Send-PsmuxText {
+function Send-TmuxText {
     param([string]$Namespace,[string]$Session,[string]$Text,[string]$BufferPath)
     Write-Utf8 $BufferPath $Text
-    Invoke-Psmux $Namespace load-buffer $BufferPath | Out-Null
-    Invoke-Psmux $Namespace paste-buffer -t $Session | Out-Null
+    Invoke-Tmux $Namespace load-buffer $BufferPath | Out-Null
+    Invoke-Tmux $Namespace paste-buffer -t $Session | Out-Null
     Start-Sleep -Milliseconds 500
-    Invoke-Psmux $Namespace send-keys -t $Session Enter | Out-Null
+    Invoke-Tmux $Namespace send-keys -t $Session Enter | Out-Null
 }
 
-function Wait-PsmuxMarker {
+function Wait-TmuxMarker {
     param([string]$Namespace,[string]$Session,[string]$Marker,[datetime]$DeadlineUtc)
     $pattern = [regex]::Escape($Marker) + ':(-?\d+)'
     do {
-        if (-not (Test-PsmuxSession $Namespace $Session)) { throw "psmux session ended before marker $Marker." }
-        $pane = Get-PsmuxPane $Namespace $Session
+        if (-not (Test-TmuxSession $Namespace $Session)) { throw "tmux session ended before marker $Marker." }
+        $pane = Get-TmuxPane $Namespace $Session
         if ($pane -match $pattern) { return [int]$Matches[1] }
         Start-Sleep -Milliseconds 200
     } while ([DateTime]::UtcNow -lt $DeadlineUtc)
     throw "Timed out waiting for $Marker.`n$pane"
 }
 
-function Wait-PsmuxPattern {
+function Wait-TmuxPattern {
     param([string]$Namespace,[string]$Session,[string]$Pattern,[datetime]$DeadlineUtc)
     do {
-        if (-not (Test-PsmuxSession $Namespace $Session)) { throw "psmux session ended before UI pattern $Pattern." }
-        $pane = Get-PsmuxPane $Namespace $Session
+        if (-not (Test-TmuxSession $Namespace $Session)) { throw "tmux session ended before UI pattern $Pattern." }
+        $pane = Get-TmuxPane $Namespace $Session
         if ($pane -match $Pattern) { return $pane }
         Start-Sleep -Milliseconds 200
     } while ([DateTime]::UtcNow -lt $DeadlineUtc)
@@ -249,7 +257,7 @@ function Complete-PersistedRunState($Context, $Run, $Paths) {
     Write-Json $Paths.state ([ordered]@{
         schemaVersion=2;runId=[string]$Run.id;treatment=[string]$Run.treatment;status='completed'
         startedAtUtc=$started.ToString('o');updatedAtUtc=[DateTime]::UtcNow.ToString('o')
-        agent=[ordered]@{runtime='opencode';version=[string]$Context.experiment.agent.version;model=[string]$Context.experiment.agent.model;variant=$variant;transport='psmux';namespace=''}
+        agent=[ordered]@{runtime='opencode';version=[string]$Context.experiment.agent.version;model=[string]$Context.experiment.agent.model;variant=$variant;transport='tmux';namespace=''}
         usage=[ordered]@{inputTokens=$summary.inputTokens;cachedInputTokens=$summary.cachedInputTokens;outputTokens=$summary.outputTokens;reasoningTokens=$summary.reasoningTokens;totalTokens=$summary.totalTokens;toolCalls=$summary.toolCalls;tools=$summary.tools;skills=$summary.skills;sessionIds=$summary.sessionIds}
         operator=[ordered]@{runtime='codex';model=[string]$Context.experiment.operator.model;reasoningEffort=[string]$Context.experiment.operator.reasoningEffort;turns=$decisionCount;attemptedTurns=$operatorSummary.turns;usage=$operatorSummary.usage;toolCalls=$operatorSummary.toolCalls}
         activeWallClockSeconds=[math]::Round([double]$activeSeconds,3)
@@ -323,7 +331,7 @@ function Recover-PersistedInterruptedState($Context, $Run, $Paths) {
     Write-Json $Paths.state ([ordered]@{
         schemaVersion=2;runId=[string]$Run.id;treatment=[string]$Run.treatment;status='interrupted'
         startedAtUtc=$started.ToString('o');updatedAtUtc=[DateTime]::UtcNow.ToString('o')
-        agent=[ordered]@{runtime='opencode';version=[string]$Context.experiment.agent.version;model=[string]$Context.experiment.agent.model;variant=$variant;transport='psmux';namespace=''}
+        agent=[ordered]@{runtime='opencode';version=[string]$Context.experiment.agent.version;model=[string]$Context.experiment.agent.model;variant=$variant;transport='tmux';namespace=''}
         usage=[ordered]@{inputTokens=$summary.inputTokens;cachedInputTokens=$summary.cachedInputTokens;outputTokens=$summary.outputTokens;reasoningTokens=$summary.reasoningTokens;totalTokens=$summary.totalTokens;toolCalls=$summary.toolCalls;tools=$summary.tools;skills=$summary.skills;sessionIds=$summary.sessionIds}
         operator=[ordered]@{runtime='codex';model=[string]$Context.experiment.operator.model;reasoningEffort=[string]$Context.experiment.operator.reasoningEffort;turns=$decisionCount;attemptedTurns=$operatorSummary.turns;usage=$operatorSummary.usage;toolCalls=$operatorSummary.toolCalls}
         activeWallClockSeconds=[math]::Round([double]$activeSeconds,3)
@@ -525,7 +533,7 @@ function Invoke-MatrixSpecBaselineCommand {
         PIP_NO_INDEX='1'
         UV_OFFLINE='1'
         npm_config_offline='true'
-        PATH=((Join-Path $Paths.worktree '.experiment-bin')+';'+$env:PATH)
+        PATH=((Join-Path $Paths.worktree '.experiment-bin')+[IO.Path]::PathSeparator+$env:PATH)
     }
     foreach($entry in $environment.GetEnumerator()){$info.Environment[$entry.Key]=[string]$entry.Value}
     $started=[DateTime]::UtcNow
@@ -622,7 +630,7 @@ function Initialize-OpenCodeProjectRuntime($Context,$Paths,[string]$Config) {
         dependencies=[ordered]@{'@opencode-ai/plugin'=[string]$Context.experiment.agent.version}
     }|ConvertTo-Json -Depth 5)+"`n")
     $info=[Diagnostics.ProcessStartInfo]::new()
-    $info.FileName=(Get-Command npm.cmd -ErrorAction Stop).Source
+    $info.FileName=(Get-Command $(if ($IsWindows) { 'npm.cmd' } else { 'npm' }) -ErrorAction Stop).Source
     $info.WorkingDirectory=$projectRoot
     $info.UseShellExecute=$false
     $info.CreateNoWindow=$true
@@ -826,7 +834,7 @@ function Send-QuestionAnswers {
     param([string]$Namespace,[string]$Session,[string]$SessionId,[string]$PartId,[string]$CallId,$Questions,[string[]]$Answers,[string]$EvidencePath,[int]$Sequence,[int]$Port,[string]$Directory)
     $Questions=@($Questions)
     if($Questions.Count-ne$Answers.Count-or$Questions.Count-eq0){throw "Question/answer batch size mismatch for $PartId."}
-    Write-Utf8 (Join-Path $EvidencePath ('pane-before-answer-{0:d2}.txt' -f $Sequence)) (Get-PsmuxPane $Namespace $Session)
+    Write-Utf8 (Join-Path $EvidencePath ('pane-before-answer-{0:d2}.txt' -f $Sequence)) (Get-TmuxPane $Namespace $Session)
     for($index=0;$index-lt$Questions.Count;$index++){
         $labels=@($Questions[$index].options|ForEach-Object{[string]$_.label})
         if($Answers[$index]-notin$labels-and-not[bool](Get-Value $Questions[$index] @('custom') $true)){
@@ -900,6 +908,11 @@ insert into message values('m2',3000,json('{"role":"assistant","time":{"created"
         if(Test-ImplementationComplete $testDatabase){throw 'An older completion marker masked an active assistant turn.'}
         if(-not(Test-ProviderWindowLimit 'HTTP 429: usage limit reached; reset in 2h')){throw 'Provider-window limit detection failed.'}
         if(Test-ProviderWindowLimit 'ordinary compilation error'){throw 'Ordinary failures must not be classified as provider-window limits.'}
+        $socketA=New-TmuxNamespace ('experiment-' + ('x' * 120)) ('run-' + ('y' * 120))
+        $socketB=New-TmuxNamespace ('experiment-' + ('x' * 120)) ('run-' + ('y' * 120))
+        if($socketA.Length-gt64-or$socketA-eq$socketB-or$socketA-notmatch'^arena-[a-z0-9-]+$'){
+            throw 'Tmux socket namespace generation is not short, safe, and unique.'
+        }
         $batchReply=New-QuestionReplyJson @('first','second')|ConvertFrom-Json
         if($batchReply.answers.Count-ne2-or$batchReply.answers[0].Count-ne1-or$batchReply.answers[0][0]-ne'first'-or$batchReply.answers[1][0]-ne'second'){
             throw 'Native batched question reply serialization failed.'
@@ -933,7 +946,7 @@ insert into part values('escape','m1','s1',2004,json('{"type":"text","text":"lit
     return
 }
 if ([string]::IsNullOrWhiteSpace($Experiment)) { throw 'Experiment is required.' }
-if (-not (Get-Command psmux -ErrorAction SilentlyContinue)) { throw 'psmux is required.' }
+if (-not (Get-Command tmux -ErrorAction SilentlyContinue)) { throw 'tmux is required.' }
 $context = Get-OpenCodeContext $Experiment
 Test-OpenCodeExperiment $context | Out-Null
 $openCode = Get-OpenCodeExecutable $context
@@ -964,7 +977,7 @@ foreach ($run in $selected) {
         if (-not $Resume) { throw "Run $($run.id) has nonterminal state '$($existing.status)'; pass -Resume or use a fresh campaign." }
         $priorTerminationReason=[string](Get-Value $existing 'terminationReason' '')
         $interruptedActiveTurn = $priorTerminationReason -eq '' -and (Get-AgentTurnState (Join-Path $paths.candidateHome 'data\opencode\opencode.db')).kind -eq 'active'
-        if ($priorTerminationReason -ne 'idle_without_protocol_marker' -and $priorTerminationReason -ne 'provider_window_limit' -and $priorTerminationReason -ne 'psmux_session_ended' -and $priorTerminationReason -ne 'operator_turn_limit' -and $priorTerminationReason -ne 'harness_interrupted' -and $priorTerminationReason -notlike 'incomplete_treatment_adoption:*' -and -not $interruptedActiveTurn) {
+        if ($priorTerminationReason -notin @('idle_without_protocol_marker','provider_window_limit','tmux_session_ended','psmux_session_ended','operator_turn_limit','harness_interrupted') -and $priorTerminationReason -notlike 'incomplete_treatment_adoption:*' -and -not $interruptedActiveTurn) {
             throw "Run $($run.id) is not eligible for audited resume: $([string](Get-Value $existing 'terminationReason' 'unknown'))."
         }
         $resumeMode = $true
@@ -1047,7 +1060,7 @@ foreach ($run in $selected) {
     $runtimeLaunchLines = @()
     $experimentBin=Join-Path $paths.worktree '.experiment-bin'
     if(Test-Path -LiteralPath $experimentBin -PathType Container){
-        $runtimeLaunchLines += "`$env:PATH = $(Quote-PowerShellLiteral ($experimentBin + ';')) + `$env:PATH"
+        $runtimeLaunchLines += "`$env:PATH = $(Quote-PowerShellLiteral ($experimentBin + [IO.Path]::PathSeparator)) + `$env:PATH"
     }
     $adapter=Get-OpenCodeAdapter $context
     if($null-ne$adapter-and[string](Get-Value (Get-Value $adapter 'adoption' $null) 'type' '')-eq'matrixspec'){
@@ -1057,10 +1070,10 @@ foreach ($run in $selected) {
     $taskRuntime = Get-Value $context.task 'runtime' $null
     if ($null -ne (Get-Value $taskRuntime 'python' $null)) {
         $venvRoot = Join-Path $paths.worktree '.venv'
-        $venvScripts = Join-Path $venvRoot 'Scripts'
-        if (-not (Test-Path -LiteralPath (Join-Path $venvScripts 'python.exe') -PathType Leaf)) { throw "Candidate Python runtime is missing: $venvScripts" }
+        $venvScripts = Get-ArenaVenvBinDirectory $venvRoot
+        if (-not (Test-Path -LiteralPath (Get-ArenaVenvPython $venvRoot) -PathType Leaf)) { throw "Candidate Python runtime is missing: $venvScripts" }
         $runtimeLaunchLines += "`$env:VIRTUAL_ENV = $(Quote-PowerShellLiteral $venvRoot)"
-        $runtimeLaunchLines += "`$env:PATH = $(Quote-PowerShellLiteral ($venvScripts + ';')) + `$env:PATH"
+        $runtimeLaunchLines += "`$env:PATH = $(Quote-PowerShellLiteral ($venvScripts + [IO.Path]::PathSeparator)) + `$env:PATH"
         $sourceRoot = Join-Path $paths.worktree 'src'
         if (Test-Path -LiteralPath $sourceRoot -PathType Container) {
             $runtimeLaunchLines += "`$env:PYTHONPATH = $(Quote-PowerShellLiteral $sourceRoot)"
@@ -1094,7 +1107,7 @@ foreach ($run in $selected) {
     )
     Write-Utf8 $launch (($launchLines -join "`r`n") + "`r`n")
 
-    $namespace = ('arena-' + ([string]$context.experiment.id -replace '[^a-zA-Z0-9]','-') + '-' + ([string]$run.id -replace '[^a-zA-Z0-9]','-') + '-' + [guid]::NewGuid().ToString('n').Substring(0,8)).ToLowerInvariant()
+    $namespace = New-TmuxNamespace ([string]$context.experiment.id) ([string]$run.id)
     $session = 'candidate'
     $invocationStarted = [DateTime]::UtcNow
     $started = if ($resumeMode) { [datetime]$existing.startedAtUtc } else { $preflightStarted }
@@ -1110,7 +1123,7 @@ foreach ($run in $selected) {
     $remainingSeconds = [math]::Max(0.0, ([int]$context.experiment.budget.maxAgentMinutesPerTurn * 60.0) - $priorActiveSeconds)
     $deadline = $invocationStarted.AddSeconds($remainingSeconds)
     $exitMarker = '__ARENA_OPENCODE_EXIT_' + [guid]::NewGuid().ToString('n') + '__'
-    $readyMarker = '__ARENA_PSMUX_READY_' + [guid]::NewGuid().ToString('n') + '__'
+    $readyMarker = '__ARENA_TMUX_READY_' + [guid]::NewGuid().ToString('n') + '__'
     $seenParts = [Collections.Generic.HashSet[string]]::new()
     $orphanedQuestionParts = [Collections.Generic.HashSet[string]]::new()
     $existingOperatorLogs = @(Get-ChildItem -LiteralPath $paths.evidence -Filter 'operator-turn-*.jsonl' -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -ExpandProperty FullName)
@@ -1129,26 +1142,26 @@ foreach ($run in $selected) {
     $timedOut = $false
     $exitCode = -1
     try {
-        Stop-PsmuxNamespace $namespace
-        Invoke-Psmux $namespace new-session -d -s $session -n opencode -- pwsh -NoLogo -NoProfile | Out-Null
-        Invoke-Psmux $namespace set-option -g history-limit 100000 | Out-Null
-        Invoke-Psmux $namespace resize-pane -t $session -x 180 -y 60 | Out-Null
+        Stop-TmuxNamespace $namespace
+        Invoke-Tmux $namespace new-session -d -s $session -n opencode -- pwsh -NoLogo -NoProfile | Out-Null
+        Invoke-Tmux $namespace set-option -g history-limit 100000 | Out-Null
+        Invoke-Tmux $namespace resize-window -t $session -x 180 -y 60 | Out-Null
         $readyCommand = "[Console]::OutputEncoding=[Text.UTF8Encoding]::new(); `$OutputEncoding=[Text.UTF8Encoding]::new(); Set-Location -LiteralPath $(Quote-PowerShellLiteral $paths.worktree); Write-Output $(Quote-PowerShellLiteral ($readyMarker + ':0'))"
-        Send-PsmuxText $namespace $session $readyCommand (Join-Path $paths.evidence ("buffer-ready$evidenceSuffix.txt"))
+        Send-TmuxText $namespace $session $readyCommand (Join-Path $paths.evidence ("buffer-ready$evidenceSuffix.txt"))
         try {
-            $null = Wait-PsmuxMarker $namespace $session $readyMarker ([DateTime]::UtcNow.AddSeconds(10))
+            $null = Wait-TmuxMarker $namespace $session $readyMarker ([DateTime]::UtcNow.AddSeconds(10))
         } catch {
-            if (-not (Test-PsmuxSession $namespace $session)) { throw }
-            Invoke-Psmux $namespace send-keys -t $session Enter | Out-Null
-            $null = Wait-PsmuxMarker $namespace $session $readyMarker ([DateTime]::UtcNow.AddSeconds(10))
+            if (-not (Test-TmuxSession $namespace $session)) { throw }
+            Invoke-Tmux $namespace send-keys -t $session Enter | Out-Null
+            $null = Wait-TmuxMarker $namespace $session $readyMarker ([DateTime]::UtcNow.AddSeconds(10))
         }
         $launchCommand = "& $(Quote-PowerShellLiteral $launch); `$arenaExit=`$LASTEXITCODE; Write-Output `"${exitMarker}:`$arenaExit`""
-        Send-PsmuxText $namespace $session $launchCommand (Join-Path $paths.evidence ("buffer-launch$evidenceSuffix.txt"))
+        Send-TmuxText $namespace $session $launchCommand (Join-Path $paths.evidence ("buffer-launch$evidenceSuffix.txt"))
         if ($resumeMode) {
-            $null = Wait-PsmuxPattern $namespace $session 'Arena auto|ctrl\+p\s+commands' ([DateTime]::UtcNow.AddSeconds(60))
+            $null = Wait-TmuxPattern $namespace $session 'Arena auto|ctrl\+p\s+commands' ([DateTime]::UtcNow.AddSeconds(60))
             $pendingAtResume=@(Get-PendingQuestions $database)
             if($pendingAtResume.Count-eq 0){
-                Send-PsmuxText $namespace $session $candidatePrompt (Join-Path $paths.evidence ("buffer-resume-prompt$evidenceSuffix.txt"))
+                Send-TmuxText $namespace $session $candidatePrompt (Join-Path $paths.evidence ("buffer-resume-prompt$evidenceSuffix.txt"))
                 Add-JsonLine (Join-Path $paths.evidence 'supervisor-decisions.jsonl') ([ordered]@{
                     timestampUtc=[DateTime]::UtcNow.ToString('o');sourceMessageId='interrupted-active-turn'
                     sourceFinish='';action='resume';prompt=$candidatePrompt;sessionId=$resumeSessionId
@@ -1202,7 +1215,7 @@ foreach ($run in $selected) {
                         "Question $($pendingIndex+1): $([string]$pendingQuestions[$pendingIndex].question)`nOPERATOR_ANSWER: $($recoveredAnswers[$pendingIndex])"
                     }
                     $recoveryPrompt="Answers to the interrupted native question batch:`n`n$($recoveryLines-join"`n`n")`n`nContinue the same workflow."
-                    Send-PsmuxText $namespace $session $recoveryPrompt (Join-Path $paths.evidence ("buffer-resume-answer-{0:d2}.txt" -f $answerSequence))
+                    Send-TmuxText $namespace $session $recoveryPrompt (Join-Path $paths.evidence ("buffer-resume-answer-{0:d2}.txt" -f $answerSequence))
                     Add-JsonLine $supervisorFile ([ordered]@{
                         timestampUtc=[DateTime]::UtcNow.ToString('o');sourceMessageId=$pendingPartId
                         sourceFinish='';action='recover-orphaned-question';prompt=$recoveryPrompt;sessionId=$resumeSessionId
@@ -1263,7 +1276,7 @@ foreach ($run in $selected) {
                 while ([DateTime]::UtcNow -lt $interactionDeadline -and -not (Test-QuestionCompleted $database $partId)) { Start-Sleep -Milliseconds 200 }
                 if (-not (Test-QuestionCompleted $database $partId)) { throw "OpenCode did not record completion for question part $partId." }
                 $completedInteractions++
-                Write-Utf8 (Join-Path $paths.evidence ('pane-after-answer-{0:d2}.txt' -f $operatorAnswers)) (Get-PsmuxPane $namespace $session)
+                Write-Utf8 (Join-Path $paths.evidence ('pane-after-answer-{0:d2}.txt' -f $operatorAnswers)) (Get-TmuxPane $namespace $session)
                 $continuationDeadline = [DateTime]::UtcNow.AddSeconds(120)
                 while ([DateTime]::UtcNow -lt $continuationDeadline -and -not (Test-QuestionContinuation $database $partId)) {
                     Start-Sleep -Milliseconds 250
@@ -1271,7 +1284,7 @@ foreach ($run in $selected) {
                 if (-not (Test-QuestionContinuation $database $partId)) {
                     throw "OpenCode accepted question part $partId but did not continue in the same session."
                 }
-                Write-Utf8 (Join-Path $paths.evidence ('pane-after-continuation-{0:d2}.txt' -f $operatorAnswers)) (Get-PsmuxPane $namespace $session)
+                Write-Utf8 (Join-Path $paths.evidence ('pane-after-continuation-{0:d2}.txt' -f $operatorAnswers)) (Get-TmuxPane $namespace $session)
                 if ($smokeTarget -gt 0 -and $completedInteractions -ge $smokeTarget) {
                     $smokePassed=$true
                     break
@@ -1280,7 +1293,7 @@ foreach ($run in $selected) {
             if ($interruptedRun) { break }
             if ($smokePassed) { break }
             $turnState = Get-AgentTurnState $database
-            $pane = Get-PsmuxPane $namespace $session
+            $pane = Get-TmuxPane $namespace $session
             if ((Test-ProviderWindowLimit ([string](Get-Value $turnState 'errorText' ''))) -or
                 (Test-ProviderWindowLimit $pane)) {
                 $terminationReason = 'provider_window_limit'
@@ -1300,7 +1313,7 @@ foreach ($run in $selected) {
                         timestampUtc=[DateTime]::UtcNow.ToString('o');sourceMessageId=$turnState.messageId
                         sourceFinish=$turnState.finish;action='reject-premature-completion';missingStages=$missingStages;prompt=$rejectionPrompt
                     })
-                    Send-PsmuxText $namespace $session $rejectionPrompt (Join-Path $paths.evidence ('supervisor-continue-{0:d2}.txt' -f $continuationCount))
+                    Send-TmuxText $namespace $session $rejectionPrompt (Join-Path $paths.evidence ('supervisor-continue-{0:d2}.txt' -f $continuationCount))
                     $rejectedCompletions[$turnState.messageId]=[DateTime]::UtcNow
                 }
                 continue
@@ -1313,7 +1326,7 @@ foreach ($run in $selected) {
                         timestampUtc=[DateTime]::UtcNow.ToString('o');sourceMessageId=$turnState.messageId
                         sourceFinish=$turnState.finish;action='continue';prompt=$continuationPrompt
                     })
-                    Send-PsmuxText $namespace $session $continuationPrompt (Join-Path $paths.evidence ('supervisor-continue-{0:d2}.txt' -f $continuationCount))
+                    Send-TmuxText $namespace $session $continuationPrompt (Join-Path $paths.evidence ('supervisor-continue-{0:d2}.txt' -f $continuationCount))
                     $supervisorContinuations[$turnState.messageId] = [DateTime]::UtcNow
                 }
                 elseif (([DateTime]::UtcNow - [datetime]$supervisorContinuations[$turnState.messageId]).TotalSeconds -ge 120) {
@@ -1321,8 +1334,8 @@ foreach ($run in $selected) {
                 }
             }
             if ($pane -match ([regex]::Escape($exitMarker) + ':(-?\d+)')) { $exitCode=[int]$Matches[1];break }
-            if (-not (Test-PsmuxSession $namespace $session)) {
-                $terminationReason = 'psmux_session_ended'
+            if (-not (Test-TmuxSession $namespace $session)) {
+                $terminationReason = 'tmux_session_ended'
                 $interruptedRun = $true
                 break
             }
@@ -1331,8 +1344,8 @@ foreach ($run in $selected) {
         if (-not $smokePassed -and $exitCode -eq -1) { $timedOut=$true }
     }
     finally {
-        if (Test-PsmuxSession $namespace $session) { Write-Utf8 (Join-Path $paths.evidence ("pane-final$evidenceSuffix.txt")) (Get-PsmuxPane $namespace $session) }
-        Stop-PsmuxNamespace $namespace
+        if (Test-TmuxSession $namespace $session) { Write-Utf8 (Join-Path $paths.evidence ("pane-final$evidenceSuffix.txt")) (Get-TmuxPane $namespace $session) }
+        Stop-TmuxNamespace $namespace
         $ended = [DateTime]::UtcNow
         Add-ProcessRecord (Join-Path $paths.evidence 'processes.jsonl') 'candidate' 'implement' ([pscustomobject]@{
             exitCode=$exitCode;startedAtUtc=$invocationStarted.ToString('o');endedAtUtc=$ended.ToString('o')
@@ -1363,7 +1376,7 @@ foreach ($run in $selected) {
     Write-Json $paths.state ([ordered]@{
         schemaVersion=2;runId=[string]$run.id;treatment=[string]$run.treatment;status=$status
         startedAtUtc=$started.ToString('o');updatedAtUtc=[DateTime]::UtcNow.ToString('o')
-        agent=[ordered]@{runtime='opencode';version=[string]$context.experiment.agent.version;model=[string]$context.experiment.agent.model;variant=$variant;transport='psmux';namespace=$namespace}
+        agent=[ordered]@{runtime='opencode';version=[string]$context.experiment.agent.version;model=[string]$context.experiment.agent.model;variant=$variant;transport='tmux';namespace=$namespace}
         usage=[ordered]@{inputTokens=$summary.inputTokens;cachedInputTokens=$summary.cachedInputTokens;outputTokens=$summary.outputTokens;reasoningTokens=$summary.reasoningTokens;totalTokens=$summary.totalTokens;toolCalls=$summary.toolCalls;tools=$summary.tools;skills=$summary.skills;sessionIds=$summary.sessionIds}
         operator=[ordered]@{runtime='codex';model=[string]$context.experiment.operator.model;reasoningEffort=[string]$context.experiment.operator.reasoningEffort;turns=$operatorDecisionCount;attemptedTurns=$operatorSummary.turns;usage=$operatorSummary.usage;toolCalls=$operatorSummary.toolCalls}
         activeWallClockSeconds=[math]::Round(($priorActiveSeconds+($ended-$invocationStarted).TotalSeconds),3)

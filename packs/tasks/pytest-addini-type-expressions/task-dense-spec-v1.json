@@ -32,11 +32,11 @@
   "specBaselineAudit": {
     "maxBytes": 6000,
     "requiredPatterns": ["REQ-PYTEST-BASE-012", "override-ini", "native TOML", "helpconfig.py"],
-    "forbiddenPatterns": ["typing\\.Literal", "typing\\.Union", "PEP 604", "get_origin", "get_args", "type-expression forms are accepted"]
+    "forbiddenPatterns": ["typing/.Literal", "typing/.Union", "PEP 604", "get_origin", "get_args", "type-expression forms are accepted"]
   },
   "validation": {
     "focusedTests": [
-      "$env:PYTHONPATH=(Join-Path (Get-Location) 'src'); .\\.venv\\Scripts\\python.exe -m pytest -q testing/test_config.py testing/test_helpconfig.py"
+      "$env:PYTHONPATH=(Join-Path (Get-Location) 'src'); ./.venv/bin/python -m pytest -q testing/test_config.py testing/test_helpconfig.py"
     ],
     "productDiffPaths": [
       "src/_pytest/config/__init__.py",

@@ -9,7 +9,7 @@ param(
     [string]$CodexCommand
 )
 
-. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\campaigns\critical-skills-ablation-v1\scripts\harness-lib.ps1')))
+. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\agent-harness.ps1')))
 
 function Get-Context {
     $resolvedExperiment = (Resolve-Path -LiteralPath $ExperimentPath).Path
@@ -425,7 +425,7 @@ function Invoke-One([string]$RunId, [bool]$Continue) {
     if (Test-Path -LiteralPath (Join-Path $worktree '.experiment-capability.json')) { throw "$RunId implementation checkout is not Bare." }
     if (-not (Test-Path -LiteralPath (Join-Path $specWorktree '.experiment-skills\delta-contract\SKILL.md') -PathType Leaf)) { throw "$RunId specification checkout lacks DeltaFlow." }
 
-    $auth = Join-Path $env:USERPROFILE '.codex\auth.json'
+    $auth = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.codex/auth.json'
     if (-not (Test-Path -LiteralPath $auth -PathType Leaf)) { throw "Missing Codex auth: $auth" }
     $homeRoot = Join-Path $Root "state\codex-homes\$RunId"
     $candidateHome = Join-Path $homeRoot 'candidate'

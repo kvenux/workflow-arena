@@ -7,6 +7,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\platform.ps1')))
 
 function Invoke-Git {
     param([string]$Repository, [Parameter(ValueFromRemainingArguments)][string[]]$Arguments)
@@ -71,10 +72,14 @@ function Initialize-RunCheckout(
         }
     }
     foreach ($link in $runtimeLinks) {
-            $linkPath = Join-Path $Target ([string]$link.path)
-            $targetPath = Join-Path $Workspace ([string]$link.target)
-            if (-not (Test-Path -LiteralPath $targetPath -PathType Container)) { throw "Missing runtime target: $targetPath" }
-            if (-not (Test-Path -LiteralPath $linkPath)) { New-Item -ItemType Junction -Path $linkPath -Target $targetPath | Out-Null }
+        $linkPath = Join-Path $Target ([string]$link.path)
+        $targetPath = Join-Path $Workspace ([string]$link.target)
+        if (-not (Test-Path -LiteralPath $targetPath -PathType Container)) { throw "Missing runtime target: $targetPath" }
+        $linkExclude = '/' + ([string]$link.path).Trim('/')
+        if ($linkExclude -notin @(Get-Content -LiteralPath $exclude -ErrorAction SilentlyContinue)) {
+            Add-Content -LiteralPath $exclude -Value $linkExclude -Encoding utf8NoBOM
+        }
+        if (-not (Test-Path -LiteralPath $linkPath)) { New-ArenaDirectoryLink -Path $linkPath -Target $targetPath | Out-Null }
     }
     Assert-SealedRepository $Target $Commit
 }

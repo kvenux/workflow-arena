@@ -5,6 +5,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $Workspace 'engine/platform.ps1')
 
 function Write-Utf8([string]$Path, [string]$Content) {
     [IO.Directory]::CreateDirectory((Split-Path -Parent $Path)) | Out-Null
@@ -22,7 +23,8 @@ $cases = @(
     [pscustomobject]@{task='pytest-addini-type-expressions';tempId='ab';tests=@('testing/test_config.py','testing/test_helpconfig.py')}
 )
 $runtime = Join-Path $Workspace '.scratch\pytest-runtime'
-if (-not (Test-Path -LiteralPath (Join-Path $runtime 'Scripts\python.exe') -PathType Leaf)) {
+$runtimePython = Get-ArenaVenvPython $runtime
+if (-not (Test-Path -LiteralPath $runtimePython -PathType Leaf)) {
     throw 'Missing rebuilt pytest runtime.'
 }
 
@@ -36,7 +38,7 @@ $results = foreach ($case in $cases) {
     if ($LASTEXITCODE -ne 0) { throw "Could not remove remote for $($case.task)." }
     & git -C $worktree config core.autocrlf false
     if ($LASTEXITCODE -ne 0) { throw "Could not configure checkout for $($case.task)." }
-    New-Item -ItemType Junction -Path (Join-Path $worktree '.venv') -Target $runtime | Out-Null
+    New-ArenaDirectoryLink -Path (Join-Path $worktree '.venv') -Target $runtime | Out-Null
 
     $sourceVersion = Join-Path (Join-Path $Workspace ([string]$task.source.checkout)) 'src\_pytest\_version.py'
     $targetVersion = Join-Path $worktree 'src\_pytest\_version.py'
@@ -58,7 +60,7 @@ $results = foreach ($case in $cases) {
         [IO.Directory]::CreateDirectory($shortTemp) | Out-Null
         $env:TEMP = $shortTemp
         $env:TMP = $shortTemp
-        $output = @(& (Join-Path $runtime 'Scripts\python.exe') -m pytest -q @($case.tests) 2>&1)
+        $output = @(& $runtimePython -m pytest -q @($case.tests) 2>&1)
         $exitCode = $LASTEXITCODE
     }
     finally {

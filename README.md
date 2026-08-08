@@ -1,19 +1,20 @@
 # Workflow Arena
 
-Workflow Arena is a reproducible Windows/PowerShell benchmark harness for controlled comparisons of coding-agent workflows. It evaluates a bare baseline alongside Superpowers, OpenSpec, Grill Me, Ponytail, and MatrixSpec on pinned Go, JavaScript, Python, and Rust tasks. Manifests define the inputs and experimental arms; lifecycle scripts prepare isolated candidates, run agents, freeze evidence, audit workflow adoption, judge blindly, and summarize score, time, tokens, and dollar cost.
+Workflow Arena is a reproducible macOS/PowerShell benchmark harness for controlled comparisons of coding-agent workflows. It evaluates a bare baseline alongside Superpowers, OpenSpec, Grill Me, Ponytail, and MatrixSpec on pinned Go, JavaScript, Python, and Rust tasks. Manifests define the inputs and experimental arms; lifecycle scripts prepare isolated candidates, run agents, freeze evidence, audit workflow adoption, judge blindly, and summarize score, time, tokens, and dollar cost.
 
 ## Reproducibility Status
 
-All active inputs have a reproducible acquisition path:
+Public inputs have a reproducible acquisition path, while local-only capability manifests fail closed unless their exact snapshot is present:
 
-- eight upstream task commits and six capability commits are publicly available on GitHub or GitCode;
+- eight upstream task commits and the capabilities with public repository pins are acquired from their recorded commits;
+- capabilities marked `local-frozen-snapshot` are verified locally and are never silently substituted;
 - task baselines are isolated depth-one checkouts of pinned public upstream commits;
 - Ground Truth references are fetched from pinned public commits and verified by Git tree hash;
 - Python environments are rebuilt from pack-local version locks;
 - ESLint dependencies are installed with the recorded Node.js and npm versions;
 - legacy campaign paths are reconstructed from `reproduction-layout.json`.
 
-A clone becomes runnable through `scripts/bootstrap-inputs.ps1`; no source repositories or Git trees are redistributed. MatrixSpec is fetched from its public GitCode repository. Historical results produced with the earlier local profiled snapshot remain under `archive/historical-matrixspec/` and are not attributed to the new public pin.
+A clone acquires its public inputs through `scripts/bootstrap-inputs.ps1`; no source repositories or Git trees are redistributed. Manifests marked `local-frozen-snapshot` are reported but never replaced with a guessed public source: experiments that reference them require the exact local checkout at the pinned commit. Historical results produced with earlier local snapshots remain under `archive/historical-matrixspec/` and are not attributed to a different public pin.
 
 Reproduction is protocol-level, not byte-for-byte model output. Hosted model sampling and service changes can produce different patches or scores even when inputs, model configuration, repetitions, tests, and rubric match.
 
@@ -32,45 +33,45 @@ See [`engine/README.md`](engine/README.md) for the lifecycle and [`protocol.md`]
 
 ## Requirements
 
-Use Windows with PowerShell 7. Install Git, an authenticated Codex CLI, Node.js with Corepack, and `uv`. Install Go and Rust when running their task packs.
+Use macOS with PowerShell 7 and `tmux`. Install Git, an authenticated Codex CLI, Node.js with Corepack, and `uv`. Install Go and Rust when running their task packs. The OpenCode lane additionally needs `sqlite3` and its own provider credentials.
 
-Real runs copy `$env:USERPROFILE\.codex\auth.json` into ignored per-actor homes. Acquisition may use the network. Candidate worktrees have one visible commit, no Git remotes, and no intended network access during execution.
+Real runs copy `$HOME/.codex/auth.json` into ignored per-actor homes. Acquisition may use the network. Candidate worktrees have one visible commit, no Git remotes, and no intended network access during execution.
 
 ## Bootstrap a Clone
 
-Acquire task sources, Ground Truth references, and capability checkouts at their public manifest pins. Each isolated baseline is then synchronized from its already-pinned local source checkout; baseline creation never fetches the repository from a public remote a second time:
+Acquire task sources, Ground Truth references, and public capability checkouts at their manifest pins. Each isolated baseline is then synchronized from its already-pinned local source checkout; baseline creation never fetches the repository from a public remote a second time:
 
-```powershell
-.\scripts\bootstrap-inputs.ps1 -Scope All
+```bash
+pwsh -NoProfile -File ./scripts/bootstrap-inputs.ps1 -Scope Public
 ```
 
-The command verifies commit and tree identities, creates isolated baselines, recreates legacy junctions, builds OpenSpec, installs task dependencies, and prefetches Cargo and Go dependencies. Use `-SkipRuntimeSetup -SkipTaskDependencyFetch -SkipOpenSpecBuild` when only Git inputs are needed. Source/reference acquisition and dependency setup may use the network; baseline creation and per-run preparation use local Git repositories only.
+The command verifies public commit and tree identities and creates isolated baselines. On a machine that also has every required `local-frozen-snapshot`, use `-Scope All` to recreate compatibility links, build OpenSpec, install task dependencies, and prefetch Cargo and Go dependencies. `-Scope All` fails closed when a local snapshot is missing. Use `-SkipRuntimeSetup -SkipTaskDependencyFetch -SkipOpenSpecBuild` when only Git inputs are needed. Source/reference acquisition and dependency setup may use the network; baseline creation and per-run preparation use local Git repositories only.
 
 Verify the local-only baseline boundary without downloading anything:
 
-```powershell
-.\scripts\bootstrap-inputs.ps1 -Scope LocalBaselines
-.\scripts\baseline-sync-selftest.ps1
+```bash
+pwsh -NoProfile -File ./scripts/bootstrap-inputs.ps1 -Scope LocalBaselines
+pwsh -NoProfile -File ./scripts/baseline-sync-selftest.ps1
 ```
 
-The independent OpenCode lane provides the same no-acquisition path through `.\opencode\scripts\bootstrap.ps1 -LocalBaselinesOnly`.
+The independent OpenCode lane provides the same no-acquisition path through `pwsh -NoProfile -File ./opencode/scripts/bootstrap.ps1 -LocalBaselinesOnly`.
 
 ## Validate Without Spending Tokens
 
-```powershell
-pwsh -NoProfile -File .\engine\selftest.ps1
-
-$exp = '.\experiments\cli-fields-superpowers\experiment.json'
-.\engine\invoke-experiment.ps1 -Experiment $exp -Action Validate
-.\engine\invoke-experiment.ps1 -Experiment $exp -Action All -DryRun
+```bash
+pwsh -NoProfile -File ./engine/platform-selftest.ps1
+pwsh -NoProfile -File ./engine/selftest.ps1
+pwsh -NoProfile -File ./opencode/engine/tmux-selftest.ps1
+pwsh -NoProfile -File ./engine/invoke-experiment.ps1 -Experiment ./experiments/cli-fields-superpowers/experiment.json -Action Validate
+pwsh -NoProfile -File ./engine/invoke-experiment.ps1 -Experiment ./experiments/cli-fields-superpowers/experiment.json -Action All -DryRun
 ```
 
 `Validate` now checks clean pinned sources, baseline isolation, Ground Truth tree identity, runtime presence, assets, installers, and drivers. `-DryRun` expands Prepare → Run → Freeze → Audit → Judge → Summarize without invoking a model or spending tokens.
 
 ## Run an Experiment
 
-```powershell
-.\engine\invoke-experiment.ps1 -Experiment $exp -Action All
+```bash
+pwsh -NoProfile -File ./engine/invoke-experiment.ps1 -Experiment ./experiments/cli-fields-superpowers/experiment.json -Action All
 ```
 
 Review arm count, repetitions, model, timeouts, and expected API cost first. A campaign invokes candidate, operator, reviewer, and judge actors and can consume substantial time and quota.

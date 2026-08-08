@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 
 $workspace = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $PSScriptRoot 'baseline-sync.ps1')
+. (Join-Path $workspace 'engine/platform.ps1')
 
 function Assert-True([bool]$Condition, [string]$Message) {
     if (-not $Condition) { throw $Message }
@@ -14,9 +15,8 @@ function Assert-True([bool]$Condition, [string]$Message) {
 $scratchRoot = Join-Path $workspace '.scratch'
 [IO.Directory]::CreateDirectory($scratchRoot) | Out-Null
 $testRoot = Join-Path $scratchRoot ("baseline-sync-selftest-{0}" -f [guid]::NewGuid().ToString('N'))
-$resolvedScratch = [IO.Path]::GetFullPath($scratchRoot).TrimEnd('\') + '\'
 $resolvedTest = [IO.Path]::GetFullPath($testRoot)
-if (-not $resolvedTest.StartsWith($resolvedScratch, [StringComparison]::OrdinalIgnoreCase)) {
+if (-not (Test-ArenaPathWithin $resolvedTest $scratchRoot)) {
     throw "Unsafe self-test path: $resolvedTest"
 }
 
