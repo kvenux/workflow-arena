@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "generationId": "H0",
+  "parentGenerationId": null,
+  "adapterProtocol": "matrixspec-start-go-accept-done-v1",
+  "source": {
+    "repository": "https://gitcode.com/OpenMatrix/MatrixSpec.git",
+    "checkout": "tools/matrixspec",
+    "commit": "a93d0b8d804db4b7864159f8b04234a457c18f1e",
+    "tree": "8c26cd2b18c05cec0fd52dc90d745e11d10b4490"
+  },
+  "evolutionSurface": {
+    "allowedPaths": [
+      "workflow-packs/matspec/workflow.yaml",
+      "workflow-packs/matspec/commands/**",
+      "workflow-packs/matspec/templates/**",
+      "templates/**",
+      "src/integrations.js"
+    ],
+    "deniedPaths": [
+      "src/cli.js",
+      "src/state.js",
+      "src/workflow.js",
+      "src/validation.js"
+    ]
+  },
+  "workflow": {
+    "stages": [
+      { "key": "proposal", "handler": "document", "requiredForDone": true },
+      { "key": "delta-spec", "handler": "document", "requiredForDone": true },
+      { "key": "delta-design", "handler": "document", "requiredForDone": true },
+      { "key": "tasks", "handler": "document", "requiredForDone": true },
+      { "key": "validation", "handler": "validation", "requiredForDone": true },
+      { "key": "implementation", "handler": "implementation", "requiredForDone": true },
+      { "key": "review", "handler": "review", "requiredForDone": true }
+    ],
+    "finalizationFiles": [
+      "matspec/specs/spec.md",
+      "matspec/specs/design.md"
+    ]
+  },
+  "billableActors": ["candidate", "validator", "reviewer"]
+}

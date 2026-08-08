@@ -1,0 +1,281 @@
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'harness.ps1')
+
+function Assert-True([bool]$Condition,[string]$Message) {
+    if (-not $Condition) { throw "SELFTEST: $Message" }
+}
+
+function Assert-Throws([scriptblock]$Action,[string]$Pattern,[string]$Message) {
+    try { & $Action; throw "SELFTEST: expected failure: $Message" }
+    catch {
+        if ($_.Exception.Message -like 'SELFTEST: expected failure:*') { throw }
+        if ($Pattern -and $_.Exception.Message -notmatch $Pattern) { throw "SELFTEST: wrong failure for $Message`: $($_.Exception.Message)" }
+    }
+}
+
+function New-TestDescriptor($Stages,[string[]]$Finalization=@('matspec/specs/spec.md','matspec/specs/design.md')) {
+    [pscustomobject][ordered]@{
+        schemaVersion=1;generationId='H0';adapterProtocol='matrixspec-start-go-accept-done-v1'
+        source=[pscustomobject][ordered]@{checkout='tools/matrixspec';commit=('a' * 40);tree=('b' * 40)}
+        workflow=[pscustomobject][ordered]@{stages=@($Stages);finalizationFiles=@($Finalization)}
+        billableActors=@('candidate','validator','reviewer')
+    }
+}
+
+$h0Stages = @(
+    [pscustomobject]@{key='proposal';handler='document';requiredForDone=$true},
+    [pscustomobject]@{key='delta-spec';handler='document';requiredForDone=$true},
+    [pscustomobject]@{key='delta-design';handler='document';requiredForDone=$true},
+    [pscustomobject]@{key='tasks';handler='document';requiredForDone=$true},
+    [pscustomobject]@{key='validation';handler='validation';requiredForDone=$true},
+    [pscustomobject]@{key='implementation';handler='implementation';requiredForDone=$true},
+    [pscustomobject]@{key='review';handler='review';requiredForDone=$true}
+)
+$contract = Compile-EvolutionWorkflowContract (New-TestDescriptor $h0Stages)
+Assert-True (@($contract.workflow.stages).Count -eq 7) 'H0 must compile all seven stages.'
+Assert-True ([string]$contract.source.checkout -eq 'tools/matrixspec') 'source.checkout must be in the frozen contract.'
+Assert-True ([string]$contract.workflow.stages[2].key -eq 'delta-design') 'H0 delta-design must not be erased.'
+
+$fourStages = @(
+    [pscustomobject]@{key='plan';handler='document';requiredForDone=$true},
+    [pscustomobject]@{key='validation';handler='validation';requiredForDone=$true},
+    [pscustomobject]@{key='implementation';handler='implementation';requiredForDone=$true},
+    [pscustomobject]@{key='review';handler='review';requiredForDone=$true}
+)
+$four = Compile-EvolutionWorkflowContract (New-TestDescriptor $fourStages @('matspec/specs/spec.md'))
+Assert-True (@($four.workflow.stages).Count -eq 4) 'A descendant four-stage workflow must compile without H0 stage names.'
+
+$badStages = @($fourStages | ForEach-Object { $_ | ConvertTo-Json | ConvertFrom-Json })
+$badStages[1].handler = 'shell-anything'
+Assert-Throws { Compile-EvolutionWorkflowContract (New-TestDescriptor $badStages) } 'Unknown evolution stage handler' 'unknown handlers must fail closed.'
+
+$runtime = [pscustomobject]@{
+    stages=@($h0Stages | ForEach-Object { [pscustomobject]@{key=$_.key;required_for_done=$_.requiredForDone} })
+    finalization=[pscustomobject]@{require_updated=@('matspec/specs/spec.md','matspec/specs/design.md')}
+}
+Assert-True ((Assert-EvolutionRuntimeWorkflow $runtime $contract) -eq [string]$contract.workflowSha256) 'matching runtime workflow must verify.'
+$drifted = $runtime | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+$drifted.stages[1].required_for_done = $false
+Assert-Throws { Assert-EvolutionRuntimeWorkflow $drifted $contract } 'required_for_done drifted' 'runtime required gate drift must fail.'
+
+$changeId = 'AR20260808-selftest'
+$flowId = 'flow1234'
+$events = for ($index=0;$index -lt $h0Stages.Count;$index++) {
+    [pscustomobject][ordered]@{
+        event='stage-accepted';stageIndex=$index;stageKey=[string]$h0Stages[$index].key
+        changeId=$changeId;flowId=$flowId;contractSha256=[string]$contract.canonicalSha256
+    }
+}
+Assert-True ((Test-EvolutionStageEvents $contract $events $changeId $flowId).ok) 'ordered accepted events must verify.'
+$outOfOrder = @($events[3],$events[0],$events[1],$events[2],$events[4],$events[5],$events[6])
+Assert-True (-not (Test-EvolutionStageEvents $contract $outOfOrder $changeId $flowId).ok) 'actual JSONL event order must be monotonic.'
+Assert-True (-not (Test-EvolutionStageEvents $contract @($events | Select-Object -First 6) $changeId $flowId).ok) 'missing required accepted event must fail.'
+
+$stageState = [ordered]@{}
+foreach ($stage in $h0Stages) { $stageState[[string]$stage.key] = [pscustomobject]@{confirmed=$true} }
+$archived = [pscustomobject]@{change=$changeId;flowId=$flowId;workflow=$runtime;stages=[pscustomobject]$stageState}
+$receipt = [pscustomobject]@{controller='arena';command="matspec done $changeId --json";force=$false;exitCode=0;payload=[pscustomobject]@{ok=$true}}
+$completion = New-EvolutionCompletionRecord -Contract $contract -Events $events -RunId 'run-1' -ChangeId $changeId -FlowId $flowId -ArchivePath "matspec/changes/archives/2026-08-08-$changeId" -ArchivedState $archived -BlockedTerminal $true -DoneReceipt $receipt
+Assert-True ($completion.workflowCompleted -and $completion.blockedTerminal) 'blocked implementation tasks may be terminal after controller non-force done.'
+$forceReceipt = $receipt | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+$forceReceipt.force = $true
+Assert-Throws { New-EvolutionCompletionRecord -Contract $contract -Events $events -RunId 'run-1' -ChangeId $changeId -FlowId $flowId -ArchivePath "matspec/changes/archives/2026-08-08-$changeId" -ArchivedState $archived -DoneReceipt $forceReceipt } 'non-force done receipt' 'force done must never prove completion.'
+
+$completed = Get-EvolutionOutcomeClassification 'completed' $true
+$failed = Get-EvolutionOutcomeClassification 'workflow_failed'
+$timedOut = Get-EvolutionOutcomeClassification 'workflow_timed_out'
+$invalid = Get-EvolutionOutcomeClassification 'infrastructure_invalid'
+Assert-True ($completed.occupiesCell -and $failed.occupiesCell -and $timedOut.occupiesCell) 'all behavior outcomes must occupy a cell.'
+Assert-True (-not $invalid.occupiesCell -and $null -eq $invalid.behaviorOutcome) 'infrastructure invalid must not occupy a cell or become behavior.'
+$attempt1 = [pscustomobject]@{attempt=1;physicalRunId='cell-attempt-01';validity='infrastructure_invalid';state=[pscustomobject]@{status='infrastructure_invalid';validity='infrastructure_invalid'}}
+$replacement = Get-EvolutionAttemptDecision @($attempt1) $true
+Assert-True ([string]$replacement.action -eq 'new' -and [int]$replacement.attempt -eq 2) 'Resume must replace an infrastructure-invalid attempt with an independent next attempt.'
+$attempt2 = [pscustomobject]@{attempt=2;physicalRunId='cell-attempt-02';validity='valid_behavior';state=[pscustomobject]@{status='failed';validity='valid_behavior'}}
+$locked = Get-EvolutionAttemptDecision @($attempt1,$attempt2) $true
+Assert-True ([string]$locked.action -eq 'return' -and [int]$locked.attempt -eq 2) 'the first valid behavior attempt must lock the cell against further replacement.'
+Assert-True (-not (Test-EvolutionTaskSummaryReady 3 3 2)) 'a task summary must remain blocked when either Judge result is missing for one cell.'
+Assert-True (Test-EvolutionTaskSummaryReady 3 3 3) 'a task summary may complete only when every valid cell has its full Judge set.'
+
+$implementationWorktree = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-implementation-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    $changeTasks = Join-Path $implementationWorktree 'matspec/changes/change/tasks.md'
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $changeTasks)) | Out-Null
+    [IO.File]::WriteAllText($changeTasks, "### Task 1: Implement`n`n- [✓]`n`n### Task 2: Verify`n`n- [⚠]`n", [Text.UTF8Encoding]::new($false))
+    $terminalTasks = Get-EvolutionImplementationTaskSummary ([pscustomobject]@{worktree=$implementationWorktree}) 'change'
+    Assert-True ($terminalTasks.terminal -and $terminalTasks.taskCount -eq 2 -and $terminalTasks.blocked -eq 1) 'H0 implementation done/blocked task markers must be terminal.'
+    [IO.File]::WriteAllText($changeTasks, "### Task 1: Implement`n`n- [✓]`n`n### Task 2: Verify`n`n- [ ]`n", [Text.UTF8Encoding]::new($false))
+    $pendingTasks = Get-EvolutionImplementationTaskSummary ([pscustomobject]@{worktree=$implementationWorktree}) 'change'
+    Assert-True (-not $pendingTasks.terminal -and $pendingTasks.pending -eq 1) 'an H0 pending task marker must prevent implementation acceptance.'
+    Remove-Item -LiteralPath $changeTasks
+    $mergedWorkflow = Get-EvolutionImplementationTaskSummary ([pscustomobject]@{worktree=$implementationWorktree}) 'renamed-build'
+    Assert-True ($mergedWorkflow.terminal -and -not $mergedWorkflow.taskPlanPresent) 'a renamed or merged H1 implementation handler must not require a hard-coded tasks stage.'
+}
+finally {
+    if (Test-Path -LiteralPath $implementationWorktree) { Remove-Item -LiteralPath $implementationWorktree -Recurse -Force }
+}
+
+$preflightEvidence = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-preflight-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    [IO.Directory]::CreateDirectory($preflightEvidence) | Out-Null
+    function Invoke-MatrixFocusedTests { @([pscustomobject]@{command='fixture';exitCode=0;timedOut=$false}) }
+    $preflightContext = [pscustomobject]@{task=[pscustomobject]@{validation=[pscustomobject]@{focusedTests=@('fixture')}}}
+    $preflightPaths = [pscustomobject]@{worktree=$preflightEvidence;evidence=$preflightEvidence}
+    $preflight = Invoke-EvolutionFocusedPreflight $preflightContext $preflightPaths
+    Assert-True ($preflight.passed -and (Test-Path -LiteralPath (Join-Path $preflightEvidence 'prepare-focused-preflight.json'))) 'Prepare must execute and receipt the focused command in the final worktree.'
+    function Invoke-MatrixFocusedTests { @([pscustomobject]@{command='fixture';exitCode=1;timedOut=$false}) }
+    Assert-Throws { Invoke-EvolutionFocusedPreflight $preflightContext $preflightPaths } 'focused command preflight failed' 'Prepare must fail closed when the final-worktree focused command fails.'
+}
+finally {
+    if (Test-Path -LiteralPath $preflightEvidence) { Remove-Item -LiteralPath $preflightEvidence -Recurse -Force }
+}
+
+$temporary = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    [IO.Directory]::CreateDirectory($temporary) | Out-Null
+    $registryRoot = Join-Path $temporary 'experiment'
+    [IO.Directory]::CreateDirectory($registryRoot) | Out-Null
+    $entries = @()
+    $tasks = @()
+    foreach ($index in 1..8) {
+        $taskId = "task-$index"
+        $packRelative = "packs/$taskId.json"
+        $packPath = Join-Path $temporary $packRelative
+        $baselineCheckout = "baselines/$taskId"
+        $baselineCommit = ('{0:x}' -f $index) * 40
+        $task = [pscustomobject]@{id=$taskId;baseline=[pscustomobject]@{checkout=$baselineCheckout;commit=$baselineCommit}}
+        Write-EvolutionJson $packPath $task
+        $documents = [ordered]@{}
+        foreach ($name in @('spec','design')) {
+            $relative = "baselines/$taskId/$name.md"
+            $path = Join-Path $registryRoot $relative
+            [IO.Directory]::CreateDirectory((Split-Path -Parent $path)) | Out-Null
+            [IO.File]::WriteAllText($path,"$taskId-$name",[Text.UTF8Encoding]::new($false))
+            $documents[$name] = [pscustomobject]@{path=$relative;sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()}
+        }
+        $entries += [pscustomobject]@{
+            taskId=$taskId;taskPack=$packRelative;codeBaseline=[pscustomobject]@{checkout=$baselineCheckout;commit=$baselineCommit}
+            documents=[pscustomobject]$documents;bootstrap=[pscustomobject]@{model='gpt-5.6-luna';reasoningEffort='xhigh'}
+            humanReview=[pscustomobject]@{status='approved';approvedBy='selftest';approvedAtUtc='2026-08-08T00:00:00Z'}
+        }
+        $tasks += $task
+    }
+    $registryPath = Join-Path $registryRoot 'full-baselines.json'
+    $registry = [pscustomobject]@{schemaVersion=1;expectedTaskCount=8;tasks=$entries}
+    Write-EvolutionJson $registryPath $registry
+    $context = [pscustomobject]@{workspace=$temporary;registryPath=$registryPath;registry=$registry;task=$tasks[0]}
+    Assert-True ((Assert-EvolutionBaselineRegistry $context).taskId -eq 'task-1') 'all-eight approved baseline registry must verify.'
+    $entries[7].documents.design.sha256 = ('0' * 64)
+    Assert-Throws { Assert-EvolutionBaselineRegistry $context } 'hash mismatch for task-8' 'a non-current task baseline hash must block formal validation.'
+
+    $campaign = Join-Path $temporary 'campaign'
+    foreach ($record in @($attempt1,$attempt2)) {
+        Write-EvolutionJson (Join-Path $campaign "runs/$($record.physicalRunId)/state.json") $record.state
+    }
+    $attemptContext = [pscustomobject]@{campaign=$campaign;plan=[pscustomobject]@{rows=@([pscustomobject]@{runId='cell'})}}
+    $found = @(Get-EvolutionAttemptRecords $attemptContext 'cell')
+    Assert-True ($found.Count -eq 2 -and $found[1].physicalRunId -eq 'cell-attempt-02') 'attempt discovery must preserve independent physical evidence roots.'
+    $frozenStatePath = Join-Path $campaign 'runs/cell-attempt-02/state.json'
+    $beforeAuditHash = (Get-FileHash -LiteralPath $frozenStatePath -Algorithm SHA256).Hash
+    Write-EvolutionJson (Join-Path $campaign 'audit/attempts/cell-attempt-02.json') ([ordered]@{validity='infrastructure_invalid';findings=@('manifest-hash-mismatch:x')})
+    $effective = Get-EvolutionEffectiveAttempt $attemptContext $found[1]
+    $afterAuditHash = (Get-FileHash -LiteralPath $frozenStatePath -Algorithm SHA256).Hash
+    Assert-True ([string]$effective.validity -eq 'infrastructure_invalid' -and $beforeAuditHash -eq $afterAuditHash) 'Audit must override effective validity outside frozen attempt evidence.'
+    $replacementAfterAudit = Get-EvolutionAttemptDecision @($found | ForEach-Object { Get-EvolutionEffectiveAttempt $attemptContext $_ }) $true
+    Assert-True ([string]$replacementAfterAudit.action -eq 'new' -and [int]$replacementAfterAudit.attempt -eq 3) 'Resume must replace an attempt invalidated by Audit without rewriting its frozen state.'
+
+    $manifestRoot = Join-Path $temporary 'manifest-fixture'
+    [IO.Directory]::CreateDirectory($manifestRoot) | Out-Null
+    [IO.File]::WriteAllText((Join-Path $manifestRoot 'evidence.txt'),'frozen',[Text.UTF8Encoding]::new($false))
+    Write-MatrixEvidenceManifest $manifestRoot
+    Assert-True ((Test-EvolutionEvidenceManifest $manifestRoot).ok) 'a newly frozen evidence manifest must verify.'
+    [IO.File]::WriteAllText((Join-Path $manifestRoot 'late.txt'),'late',[Text.UTF8Encoding]::new($false))
+    $lateEvidence = Test-EvolutionEvidenceManifest $manifestRoot
+    Assert-True (-not $lateEvidence.ok -and @($lateEvidence.findings | Where-Object { $_ -eq 'manifest-unlisted-file:late.txt' }).Count -eq 1) 'Audit must reject evidence files added after Freeze.'
+}
+finally {
+    if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Recurse -Force }
+}
+
+$gitTemporary = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-surface-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    [IO.Directory]::CreateDirectory((Join-Path $gitTemporary 'workflow-packs/matspec')) | Out-Null
+    [IO.Directory]::CreateDirectory((Join-Path $gitTemporary 'src')) | Out-Null
+    [IO.File]::WriteAllText((Join-Path $gitTemporary 'workflow-packs/matspec/workflow.yaml'),'version: 1',[Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $gitTemporary 'src/state.js'),'export const state = 1;',[Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $gitTemporary 'README.md'),'root',[Text.UTF8Encoding]::new($false))
+    & git -C $gitTemporary init -q
+    & git -C $gitTemporary config user.email selftest@example.invalid
+    & git -C $gitTemporary config user.name selftest
+    & git -C $gitTemporary add .
+    & git -C $gitTemporary commit -q -m parent
+    $parentCommit = ([string](& git -C $gitTemporary rev-parse HEAD)).Trim()
+    [IO.File]::AppendAllText((Join-Path $gitTemporary 'workflow-packs/matspec/workflow.yaml'),"`nstages: []",[Text.UTF8Encoding]::new($false))
+    & git -C $gitTemporary add .
+    & git -C $gitTemporary commit -q -m allowed
+    $allowedCommit = ([string](& git -C $gitTemporary rev-parse HEAD)).Trim()
+    $allowedTree = ([string](& git -C $gitTemporary rev-parse 'HEAD^{tree}')).Trim()
+    $h1Descriptor = New-TestDescriptor $fourStages @('matspec/specs/spec.md')
+    $h1Descriptor.generationId = 'H1'
+    $h1Descriptor.source.commit = $allowedCommit
+    $h1Descriptor.source.tree = $allowedTree
+    $h1Descriptor | Add-Member -NotePropertyName parent -NotePropertyValue ([pscustomobject]@{generationId='H0';commit=$parentCommit})
+    $h1Descriptor | Add-Member -NotePropertyName evolutionSurface -NotePropertyValue ([pscustomobject]@{
+        allowedPaths=@('workflow-packs/matspec/**');deniedPaths=@('src/cli.js','src/state.js')
+    })
+    $h1Contract = Compile-EvolutionWorkflowContract $h1Descriptor
+    Assert-EvolutionSurface ([pscustomobject]@{contract=$h1Contract;matrixRoot=$gitTemporary})
+
+    [IO.File]::AppendAllText((Join-Path $gitTemporary 'src/state.js'),"`nexport const changed = true;",[Text.UTF8Encoding]::new($false))
+    & git -C $gitTemporary add .
+    & git -C $gitTemporary commit -q -m denied
+    $deniedCommit = ([string](& git -C $gitTemporary rev-parse HEAD)).Trim()
+    $deniedDescriptor = $h1Descriptor | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+    $deniedDescriptor.source.commit = $deniedCommit
+    $deniedDescriptor.source.tree = ([string](& git -C $gitTemporary rev-parse 'HEAD^{tree}')).Trim()
+    $deniedDescriptor.evolutionSurface.allowedPaths = @('workflow-packs/matspec/**','src/*')
+    Assert-Throws { Assert-EvolutionSurface ([pscustomobject]@{contract=(Compile-EvolutionWorkflowContract $deniedDescriptor);matrixRoot=$gitTemporary}) } 'denied paths' 'fixed CLI/state-machine paths must remain outside the evolution surface.'
+
+    [IO.File]::AppendAllText((Join-Path $gitTemporary 'README.md'),"`noutside",[Text.UTF8Encoding]::new($false))
+    & git -C $gitTemporary add .
+    & git -C $gitTemporary commit -q -m outside
+    $outsideDescriptor = $h1Descriptor | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+    $outsideDescriptor.parent.commit = $deniedCommit
+    $outsideDescriptor.source.commit = ([string](& git -C $gitTemporary rev-parse HEAD)).Trim()
+    $outsideDescriptor.source.tree = ([string](& git -C $gitTemporary rev-parse 'HEAD^{tree}')).Trim()
+    Assert-Throws { Assert-EvolutionSurface ([pscustomobject]@{contract=(Compile-EvolutionWorkflowContract $outsideDescriptor);matrixRoot=$gitTemporary}) } 'outside the evolution surface' 'H1 changes outside allowed paths must fail closed.'
+}
+finally {
+    if (Test-Path -LiteralPath $gitTemporary) { Remove-Item -LiteralPath $gitTemporary -Recurse -Force }
+}
+
+$operatorEvidence = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-operator-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    [IO.Directory]::CreateDirectory($operatorEvidence) | Out-Null
+    $script:capturedOperatorPermissions = ''
+    function New-EvolutionStagePrompt { 'stage prompt' }
+    function Invoke-MatrixStageTurn {
+        [pscustomobject]@{summary=[pscustomobject]@{threadId='thread-1';finalMessage='OPERATOR_QUESTION: confirm'}}
+    }
+    function Get-EvolutionExactArtifact {
+        [pscustomobject]@{relativePath='matspec/changes/change/proposal.md';content='# Proposal'}
+    }
+    function Copy-EvolutionContextWithModel { param($Context) $Context }
+    function Invoke-MatrixOperatorAnswer {
+        param($Context,$Paths,[string]$CandidateTurn,[string]$Phase,[string]$Stage,$Artifact=$null,[string]$Permissions=':workspace')
+        $script:capturedOperatorPermissions = $Permissions
+        [pscustomobject]@{answer='OPERATOR_ANSWER: confirmed';decision='CONFIRM';raw='confirmed'}
+    }
+    $operatorContext = [pscustomobject]@{
+        experiment=[pscustomobject]@{driverConfig=[pscustomobject]@{maxStageTurns=1;candidateTimeoutMinutes=120;operatorTimeoutMinutes=60;operatorModel='operator-model';operatorReasoningEffort='high'}}
+    }
+    $operatorPaths = [pscustomobject]@{evidence=$operatorEvidence}
+    $stagePayload = [pscustomobject]@{key='proposal';allowedWritePath='matspec/changes/change/proposal.md'}
+    $null = Invoke-EvolutionOperatorGatedStage $operatorContext $operatorPaths $stagePayload 'document' 'task' 'change'
+    Assert-True ($script:capturedOperatorPermissions -eq ':read-only') 'evolution Operator must invoke Codex with read-only permissions.'
+}
+finally {
+    if (Test-Path -LiteralPath $operatorEvidence) { Remove-Item -LiteralPath $operatorEvidence -Recurse -Force }
+}
+
+[pscustomobject]@{status='passed';tests=34;modelCalls=0}

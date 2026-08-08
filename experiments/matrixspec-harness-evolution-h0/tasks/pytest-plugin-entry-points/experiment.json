@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "pytest-plugin-entry-points-matrixspec-harness-evolution-h0",
+  "workspaceRoot": "../../../..",
+  "taskPack": "../../../../packs/tasks/pytest-plugin-entry-points/task-dense-spec-v1.json",
+  "model": "gpt-5.6-luna",
+  "reasoningEffort": "xhigh",
+  "replicates": 3,
+  "driver": "../../../../engine/drivers/matrixspec-evolution/driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/pytest-plugin-entry-points-matrixspec-harness-evolution-h0",
+    "generationDescriptor": "../../generations/H0.json",
+    "baselineRegistry": "../../full-baselines.json",
+    "generationManifest": "../../generation.json",
+    "validateWithDriver": true,
+    "maxParallel": 3,
+    "maxStageTurns": 12,
+    "candidateTimeoutMinutes": 120,
+    "operatorTimeoutMinutes": 60,
+    "judgeTimeoutMinutes": 60,
+    "judgeReplicates": 2,
+    "operatorModel": "gpt-5.6-terra",
+    "operatorReasoningEffort": "xhigh",
+    "judgeModel": "gpt-5.6-terra",
+    "judgeReasoningEffort": "xhigh"
+  },
+  "stateRoot": "state/framework/pytest-plugin-entry-points-matrixspec-harness-evolution-h0",
+  "arms": [
+    { "id": "H0", "runIdPattern": "h0-pytest-plugin-entry-points-r{replicate}", "trajectoryPattern": "h0-pytest-plugin-entry-points-r{replicate}", "stage": "final", "prompt": "matrixspec-harness-evolution-h0", "factors": { "generation": "H0", "fullBaseline": true } }
+  ]
+}

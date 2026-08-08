@@ -1,0 +1,131 @@
+[CmdletBinding()]
+param()
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'harness.ps1')
+
+function Assert-Throws([scriptblock]$Action,[string]$Message) {
+    $threw = $false
+    try { & $Action } catch { $threw = $true }
+    if (-not $threw) { throw $Message }
+}
+
+$scratchRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\.scratch'))
+$testRoot = Join-Path $scratchRoot ("matrixspec-shared-engine-selftest-" + [guid]::NewGuid().ToString('N'))
+if (-not (Test-ArenaPathWithin $testRoot $scratchRoot)) { throw 'Unsafe shared-engine self-test path.' }
+
+try {
+    [IO.Directory]::CreateDirectory($testRoot) | Out-Null
+
+    $defaultArguments = New-MatrixCodexArguments 'model' 'high' 'final.txt' '' $testRoot
+    if ($defaultArguments -notcontains 'default_permissions=":workspace"') { throw 'Codex argument default no longer preserves workspace permissions.' }
+    $readOnlyArguments = New-MatrixCodexArguments 'model' 'high' 'final.txt' '' $testRoot ':read-only'
+    if ($readOnlyArguments -notcontains 'default_permissions=":read-only"') { throw 'Codex arguments did not honor explicit read-only permissions.' }
+
+    if ($IsMacOS) {
+        $baseline = Join-Path $testRoot 'baseline-runtime'
+        $prepared = Join-Path $testRoot 'prepared-runtime'
+        $paths = [pscustomobject]@{
+            worktree=Join-Path $testRoot 'runtime-worktree'
+            evidence=Join-Path $testRoot 'runtime-evidence'
+        }
+        [IO.Directory]::CreateDirectory((Join-Path $baseline '.venv')) | Out-Null
+        [IO.Directory]::CreateDirectory($paths.worktree) | Out-Null
+        [IO.Directory]::CreateDirectory($paths.evidence) | Out-Null
+        Write-MatrixText (Join-Path $baseline '.venv\copied-runtime-marker.txt') "must not be copied`n"
+        $null = New-ArenaCommandWrapper -Directory (Join-Path $prepared 'bin') -Name 'python' -Executable (Get-Command pwsh -ErrorAction Stop).Source
+        $context = [pscustomobject]@{workspace=$testRoot}
+        $runtime = [pscustomobject]@{
+            python=[pscustomobject]@{target='prepared-runtime'}
+            links=@()
+            preflightCommands=@('& ./.venv/bin/python --version')
+        }
+        $null = Initialize-MatrixPythonRuntime $context $paths $runtime $baseline
+        $venv = Get-Item -Force -LiteralPath (Join-Path $paths.worktree '.venv')
+        if ($venv.LinkType -ne 'SymbolicLink') { throw 'macOS prepared runtime was not mounted as a shared symbolic link.' }
+        if (Test-Path -LiteralPath (Join-Path $paths.worktree '.venv\copied-runtime-marker.txt')) { throw 'macOS baseline .venv was recursively copied.' }
+        $runtimeAudit = Read-MatrixJson (Join-Path $paths.evidence 'python-runtime-preflight.json')
+        if (-not $runtimeAudit.sharedLink -or $runtimeAudit.interpreter.exitCode -ne 0 -or $runtimeAudit.interpreter.timedOut) { throw 'Final-worktree Python executable preflight did not pass.' }
+        if (@($runtimeAudit.commands).Count -ne 1 -or $runtimeAudit.commands[0].exitCode -ne 0 -or $runtimeAudit.commands[0].timedOut) { throw 'Final-worktree focused-command preflight did not pass.' }
+        $null = Initialize-MatrixPythonRuntime $context $paths $runtime $baseline
+
+        $failureRuntime = [pscustomobject]@{preflightCommands=@('exit 17')}
+        Assert-Throws { $null = Initialize-MatrixPythonRuntime $context $paths $failureRuntime $baseline } 'A failed runtime command preflight was accepted.'
+        $failedRuntimeAudit = Read-MatrixJson (Join-Path $paths.evidence 'python-runtime-preflight.json')
+        if (@($failedRuntimeAudit.commands).Count -ne 1 -or $failedRuntimeAudit.commands[0].exitCode -ne 17) { throw 'A failed runtime command preflight did not leave an evidence receipt.' }
+    }
+
+    $campaign = Join-Path $testRoot 'judge-campaign'
+    $baselineRoot = Join-Path $testRoot 'judge-baseline'
+    foreach ($directory in @(
+        $campaign,
+        (Join-Path $campaign 'ground-truth'),
+        (Join-Path $campaign 'evaluation'),
+        (Join-Path $campaign 'runs\run-1'),
+        (Join-Path $baselineRoot 'src'),
+        (Join-Path $baselineRoot 'tests\nested'),
+        (Join-Path $baselineRoot 'empty')
+    )) { [IO.Directory]::CreateDirectory($directory) | Out-Null }
+    Write-MatrixText (Join-Path $campaign 'task.md') "# Task`n"
+    Write-MatrixText (Join-Path $campaign 'ground-truth\contract.md') "# Contract`n"
+    Write-MatrixText (Join-Path $campaign 'ground-truth\rubric.md') "# Rubric`n"
+    Write-MatrixText (Join-Path $campaign 'evaluation\judge-prompt.md') "# Judge`n"
+    Write-MatrixText (Join-Path $campaign 'runs\run-1\product-code.diff') "diff --git a/a b/a`n"
+    Write-MatrixText (Join-Path $campaign 'runs\run-1\tests.log') "EXIT_CODE: 0`n"
+    Write-MatrixText (Join-Path $baselineRoot 'src\entry.txt') "entry`n"
+    Write-MatrixText (Join-Path $baselineRoot 'tests\nested\case.txt') "case`n"
+
+    $context = [pscustomobject]@{
+        workspace=$testRoot
+        campaign=$campaign
+        task=[pscustomobject]@{
+            baseline=[pscustomobject]@{checkout='judge-baseline'}
+            validation=[pscustomobject]@{judgeContextPaths=@(
+                [pscustomobject]@{path='src/entry.txt';type='file'}
+                [pscustomobject]@{path='tests';type='directory'}
+            )}
+        }
+    }
+    $map = [pscustomobject]@{candidates=@([pscustomobject]@{candidate='Candidate-A';runId='run-1'})}
+    $package = Join-Path $campaign 'evaluation\candidates\Candidate-A'
+    [IO.Directory]::CreateDirectory($package) | Out-Null
+    Write-MatrixText (Join-Path $package 'stale.txt') "stale`n"
+    $manifest = @(New-MatrixJudgePackages $context $map)[0]
+    if (Test-Path -LiteralPath (Join-Path $package 'stale.txt')) { throw 'Judge package clean rebuild retained a stale file.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $package 'baseline\tests\nested\case.txt') -PathType Leaf)) { throw 'Judge context directory was not copied recursively.' }
+    if (-not $manifest.packageHash) { throw 'Judge package manifest omitted packageHash.' }
+    $verified = Assert-MatrixJudgePackage $package
+    if ([string]$verified.packageHash -ne [string]$manifest.packageHash) { throw 'Judge package preflight changed the package hash.' }
+
+    Write-MatrixText (Join-Path $package 'baseline\tests\nested\case.txt') "tampered`n"
+    Assert-Throws { $null = Assert-MatrixJudgePackage $package } 'Judge package preflight accepted tampered context.'
+    $rebuilt = @(New-MatrixJudgePackages $context $map)[0]
+    if ([string]$rebuilt.packageHash -ne [string]$manifest.packageHash) { throw 'Clean Judge package rebuild was not content deterministic.' }
+    Assert-Throws { $null = Resolve-MatrixJudgeContextSpec ([pscustomobject]@{path='empty';type='directory'}) $baselineRoot } 'Empty Judge context directory was accepted.'
+
+    $resultRoot = Join-Path $testRoot 'judge-result'
+    [IO.Directory]::CreateDirectory($resultRoot) | Out-Null
+    $final = Join-Path $resultRoot 'judge.final.json'
+    $metadata = Join-Path $resultRoot 'metadata.json'
+    $maxScores = @(20,20,20,15,15,10)
+    Write-MatrixJson $final ([ordered]@{
+        candidate='Candidate-A'
+        dimensions=@(0..5 | ForEach-Object { [ordered]@{name="d$_";maxScore=$maxScores[$_];score=0;validation='Static';justification='ok'} })
+        totalScore=0;summary='ok'
+    })
+    Write-MatrixJson $metadata ([ordered]@{candidate='Candidate-A';replicate=1;packageHash=[string]$rebuilt.packageHash})
+    if (-not (Test-MatrixJudgeCache $final $metadata 'Candidate-A' 1 ([string]$rebuilt.packageHash))) { throw 'Matching Judge cache was not reusable.' }
+    if (Test-MatrixJudgeCache $final $metadata 'Candidate-A' 1 'wrong-package-hash') { throw 'Judge cache ignored package hash drift.' }
+
+    $axes = Get-MatrixAuditAxes ([pscustomobject]@{status='failed'}) @() @([pscustomobject]@{exitCode=1;timedOut=$false})
+    if (-not $axes.evidenceIntegrityPassed -or -not $axes.passed) { throw 'Legacy Audit passed alias no longer represents evidence integrity.' }
+    if ($axes.workflowCompleted -or $axes.focusedTestsPassed -or $axes.validity -ne 'valid_behavior') { throw 'Audit axes are not independent.' }
+    $timeoutAxes = Get-MatrixAuditAxes ([pscustomobject]@{status='completed';validity='infrastructure_invalid'}) @('evidence-drift') @([pscustomobject]@{exitCode=0;timedOut=$true})
+    if ($timeoutAxes.evidenceIntegrityPassed -or -not $timeoutAxes.workflowCompleted -or $timeoutAxes.focusedTestsPassed -or $timeoutAxes.validity -ne 'infrastructure_invalid') { throw 'Audit axes lost timeout or validity state.' }
+
+    'matrixspec shared-engine self-test passed'
+}
+finally {
+    if (Test-Path -LiteralPath $testRoot) { Remove-Item -LiteralPath $testRoot -Recurse -Force }
+}

@@ -19,6 +19,12 @@ function Write-MatrixText([string]$Path, [string]$Value) {
     [IO.File]::WriteAllText($Path, $Value, [Text.UTF8Encoding]::new($false))
 }
 
+function Get-MatrixTextSha256([string]$Value) {
+    $bytes = [Text.Encoding]::UTF8.GetBytes($Value)
+    $hash = [Security.Cryptography.SHA256]::HashData($bytes)
+    ([Convert]::ToHexString($hash)).ToLowerInvariant()
+}
+
 function Get-MatrixValue($Object, [string]$Name, $Default = $null) {
     if ($null -eq $Object) { return $Default }
     $property = $Object.PSObject.Properties[$Name]
@@ -255,11 +261,11 @@ function Get-MatrixLogSummary([string[]]$Paths) {
     [pscustomobject]$summary
 }
 
-function New-MatrixCodexArguments([string]$Model, [string]$Effort, [string]$FinalPath, [string]$ThreadId = '', [string]$WorkingDirectory = '') {
+function New-MatrixCodexArguments([string]$Model, [string]$Effort, [string]$FinalPath, [string]$ThreadId = '', [string]$WorkingDirectory = '', [string]$Permissions = ':workspace') {
     $common = @(
         '--json', '--ignore-user-config', '-m', $Model,
         '-c', "model_reasoning_effort=`"$Effort`"",
-        '-c', 'default_permissions=":workspace"',
+        '-c', "default_permissions=`"$Permissions`"",
         '-c', 'approval_policy="on-request"',
         '-c', 'approvals_reviewer="auto_review"',
         '-c', 'web_search="disabled"',
@@ -279,7 +285,7 @@ function Invoke-MatrixCodexTurn {
     param(
         [string]$Worktree, [string]$CodexHome, [string]$Prompt, [string]$LogRoot,
         [string]$Actor, [int]$Turn, [string]$Model, [string]$Effort,
-        [int]$TimeoutMinutes, [string]$ThreadId = ''
+        [int]$TimeoutMinutes, [string]$ThreadId = '', [string]$Permissions = ':workspace'
     )
     $prefix = '{0}-turn-{1:d2}' -f $Actor,$Turn
     $stdout = Join-Path $LogRoot "$prefix.jsonl"
@@ -291,7 +297,7 @@ function Invoke-MatrixCodexTurn {
     $result = $null
     $capacityRetries = 3
     for ($attempt = 0; $attempt -le $capacityRetries; $attempt++) {
-        $arguments = New-MatrixCodexArguments $Model $Effort $final $retryThread $Worktree
+        $arguments = New-MatrixCodexArguments -Model $Model -Effort $Effort -FinalPath $final -ThreadId $retryThread -WorkingDirectory $Worktree -Permissions $Permissions
         $result = Invoke-MatrixProcess -Executable (Get-Command $(if ($IsWindows) { 'codex.cmd' } else { 'codex' }) -ErrorAction Stop).Source -Arguments $arguments -WorkingDirectory $Worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes $TimeoutMinutes -InputText $Prompt -Environment $environment
         if ($result.exitCode -eq 0 -or -not (Test-MatrixCapacityFailure $result) -or $attempt -eq $capacityRetries) { break }
 
@@ -419,6 +425,118 @@ function Get-MatrixRunPaths($Context, [string]$RunId) {
     }
 }
 
+function Initialize-MatrixPythonRuntime($Context,$Paths,$Runtime,[string]$Baseline) {
+    $pythonRuntime = Get-MatrixValue $Runtime 'python' $null
+    $preflightCommands = @(Get-MatrixValue $Runtime 'preflightCommands' @())
+    $venvLinks = @(Get-MatrixValue $Runtime 'links' @() | Where-Object {
+        ([string]$_.path).Replace('\','/') -in @('.venv','./.venv','venv')
+    })
+    if ($venvLinks.Count -gt 1) { throw 'Runtime manifest declares more than one .venv link.' }
+
+    $baselineVenv = Join-Path $Baseline '.venv'
+    $worktreeVenv = Join-Path $Paths.worktree '.venv'
+    $declaredTarget = ''
+    if ($venvLinks.Count -eq 1) {
+        $declaredTarget = Resolve-MatrixPath $Context.workspace ([string]$venvLinks[0].target)
+    }
+    elseif ($null -ne $pythonRuntime) {
+        $declaredTarget = Resolve-MatrixPath $Context.workspace ([string]$pythonRuntime.target)
+    }
+
+    if ($IsMacOS) {
+        # A copied virtualenv retains absolute/interpreter-relative loader state
+        # and is not relocatable on macOS. Only mount a runtime that the task
+        # manifest explicitly declared.
+        if ($declaredTarget) {
+            if (-not (Test-Path -LiteralPath $declaredTarget -PathType Container)) { throw "Missing prepared Python runtime: $declaredTarget" }
+            if (Test-Path -LiteralPath $worktreeVenv) {
+                $venvItem = Get-Item -Force -LiteralPath $worktreeVenv
+                if ($venvItem.LinkType -notin @('Junction','SymbolicLink')) {
+                    throw "macOS run worktree contains a copied .venv; expected a manifest-declared shared runtime link: $worktreeVenv"
+                }
+                $linkTarget = [string]@($venvItem.Target)[0]
+                $resolvedTarget = if ([IO.Path]::IsPathRooted($linkTarget)) {
+                    [IO.Path]::GetFullPath($linkTarget)
+                }
+                else {
+                    [IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $worktreeVenv) $linkTarget))
+                }
+                if ($resolvedTarget -ne [IO.Path]::GetFullPath($declaredTarget)) {
+                    throw "Run worktree .venv points to an unexpected runtime: $resolvedTarget"
+                }
+            }
+            else {
+                New-ArenaDirectoryLink -Path $worktreeVenv -Target $declaredTarget | Out-Null
+            }
+        }
+    }
+    else {
+        # Preserve the historical Windows/Linux behavior. Their prepared
+        # runtimes were already exercised with private copies by this driver.
+        if (Test-Path -LiteralPath $baselineVenv -PathType Container) {
+            $venvItem = Get-Item -Force -LiteralPath $worktreeVenv -ErrorAction SilentlyContinue
+            if ($null -eq $venvItem) {
+                Copy-Item -LiteralPath $baselineVenv -Destination $worktreeVenv -Recurse
+            }
+            elseif ($venvItem.LinkType -in @('Junction','SymbolicLink')) {
+                Remove-Item -LiteralPath $worktreeVenv
+                Copy-Item -LiteralPath $baselineVenv -Destination $worktreeVenv -Recurse
+            }
+        }
+        if ($null -ne $pythonRuntime -and -not (Test-Path -LiteralPath $worktreeVenv)) {
+            if (-not (Test-Path -LiteralPath $declaredTarget -PathType Container)) { throw "Missing prepared Python runtime: $declaredTarget" }
+            Copy-Item -LiteralPath $declaredTarget -Destination $worktreeVenv -Recurse
+        }
+    }
+
+    if ($null -eq $pythonRuntime -and $venvLinks.Count -eq 0 -and $preflightCommands.Count -eq 0) { return $null }
+    $interpreter = $null
+    if ($null -ne $pythonRuntime -or $venvLinks.Count -gt 0) {
+        $python = Get-ArenaVenvPython $worktreeVenv
+        if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw "Prepared Python runtime has no interpreter in the final worktree: $python" }
+        $stdout = Join-Path $Paths.evidence 'python-runtime-preflight.stdout.txt'
+        $stderr = Join-Path $Paths.evidence 'python-runtime-preflight.stderr.txt'
+        $result = Invoke-MatrixProcess -Executable $python -Arguments @('--version') -WorkingDirectory $Paths.worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes 2
+        $interpreter = [ordered]@{executable=$python;exitCode=$result.exitCode;timedOut=$result.timedOut}
+        if ($result.timedOut -or $result.exitCode -ne 0) {
+            $failureReceipt = [ordered]@{
+                schemaVersion=1;sharedLink=([bool]($IsMacOS -and $declaredTarget));target=$declaredTarget
+                interpreter=$interpreter;commands=@();recordedAtUtc=[DateTime]::UtcNow.ToString('o')
+            }
+            Write-MatrixJson (Join-Path $Paths.evidence 'python-runtime-preflight.json') $failureReceipt
+            throw "Prepared Python runtime failed executable preflight: $python"
+        }
+    }
+
+    $commandResults = @()
+    $commandIndex = 0
+    foreach ($command in $preflightCommands) {
+        $commandIndex++
+        $stdout = Join-Path $Paths.evidence ('runtime-command-preflight-{0:d2}.stdout.txt' -f $commandIndex)
+        $stderr = Join-Path $Paths.evidence ('runtime-command-preflight-{0:d2}.stderr.txt' -f $commandIndex)
+        $environment = @{
+            GOPROXY='off';HTTP_PROXY='http://127.0.0.1:9';HTTPS_PROXY='http://127.0.0.1:9'
+            ALL_PROXY='http://127.0.0.1:9';NO_PROXY=''
+        }
+        $result = Invoke-MatrixProcess -Executable (Get-Command pwsh -ErrorAction Stop).Source -Arguments @('-NoLogo','-NoProfile','-NonInteractive','-Command',[string]$command) -WorkingDirectory $Paths.worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes ([int](Get-MatrixValue $Runtime 'preflightTimeoutMinutes' 10)) -Environment $environment
+        $commandResults += [ordered]@{command=[string]$command;exitCode=$result.exitCode;timedOut=$result.timedOut}
+        if ($result.timedOut -or $result.exitCode -ne 0) {
+            $failureReceipt = [ordered]@{
+                schemaVersion=1;sharedLink=([bool]($IsMacOS -and $declaredTarget));target=$declaredTarget
+                interpreter=$interpreter;commands=$commandResults;recordedAtUtc=[DateTime]::UtcNow.ToString('o')
+            }
+            Write-MatrixJson (Join-Path $Paths.evidence 'python-runtime-preflight.json') $failureReceipt
+            throw "Prepared runtime command preflight failed: $command"
+        }
+    }
+    $receipt = [ordered]@{
+        schemaVersion=1;sharedLink=([bool]($IsMacOS -and $declaredTarget));target=$declaredTarget
+        interpreter=$interpreter;commands=$commandResults;recordedAtUtc=[DateTime]::UtcNow.ToString('o')
+    }
+    Write-MatrixJson (Join-Path $Paths.evidence 'python-runtime-preflight.json') $receipt
+    [pscustomobject]$receipt
+}
+
 function Copy-MatrixTaskAssets($Context) {
     [IO.Directory]::CreateDirectory($Context.campaign) | Out-Null
     $copies = [ordered]@{
@@ -491,31 +609,10 @@ function Invoke-MatrixSpecPrepare {
             New-ArenaDirectoryLink -Path $worktreeNodeModules -Target $sourceNodeModules | Out-Null
         }
 
-        # Python editable installs rewrite site-packages/*.pth to the active
-        # worktree. A shared .venv therefore lets concurrent pytest runs select
-        # one another's source trees. Give every run a private runtime copy.
-        $baselineVenv = Join-Path $baseline '.venv'
-        $worktreeVenv = Join-Path $paths.worktree '.venv'
-        if (Test-Path -LiteralPath $baselineVenv -PathType Container) {
-            $venvItem = Get-Item -LiteralPath $worktreeVenv -ErrorAction SilentlyContinue
-            if ($null -eq $venvItem) {
-                Copy-Item -LiteralPath $baselineVenv -Destination $worktreeVenv -Recurse
-            }
-            elseif ($venvItem.LinkType -in @('Junction','SymbolicLink')) {
-                Remove-Item -LiteralPath $worktreeVenv
-                Copy-Item -LiteralPath $baselineVenv -Destination $worktreeVenv -Recurse
-            }
-        }
-
         $runtime = Get-MatrixValue $context.task 'runtime' $null
-        $pythonRuntime = Get-MatrixValue $runtime 'python' $null
-        if ($null -ne $pythonRuntime -and -not (Test-Path -LiteralPath $worktreeVenv)) {
-            $preparedVenv = Resolve-MatrixPath $context.workspace ([string]$pythonRuntime.target)
-            if (-not (Test-Path -LiteralPath $preparedVenv -PathType Container)) { throw "Missing prepared Python runtime: $preparedVenv" }
-            Copy-Item -LiteralPath $preparedVenv -Destination $worktreeVenv -Recurse
-        }
 
         foreach ($runtimeLink in @(Get-MatrixValue $runtime 'links' @())) {
+            if (([string]$runtimeLink.path).Replace('\','/') -in @('.venv','./.venv','venv')) { continue }
             $linkPath = Join-Path $paths.worktree ([string]$runtimeLink.path)
             $targetPath = Resolve-MatrixPath $context.workspace ([string]$runtimeLink.target)
             if (-not (Test-Path -LiteralPath $targetPath -PathType Container)) { throw "Missing prepared runtime target: $targetPath" }
@@ -531,6 +628,10 @@ function Invoke-MatrixSpecPrepare {
         if ((Test-Path -LiteralPath $baselineVersion -PathType Leaf) -and -not (Test-Path -LiteralPath $worktreeVersion)) {
             Copy-Item -LiteralPath $baselineVersion -Destination $worktreeVersion
         }
+        # Run the final-worktree interpreter and optional focused command
+        # preflight only after every declared runtime link and task-specific
+        # untracked input has been materialized.
+        $null = Initialize-MatrixPythonRuntime $context $paths $runtime $baseline
         foreach ($actor in @('candidate','generation','validator','reviewer','operator')) {
             Initialize-MatrixCodexHome (Join-Path $paths.homeRoot $actor) $auth ([string]$context.experiment.model) ([string]$context.experiment.reasoningEffort)
         }
@@ -714,7 +815,7 @@ function Get-MatrixStageArtifact {
 }
 
 function Invoke-MatrixOperatorAnswer {
-    param($Context,$Paths,[string]$CandidateTurn,[string]$Phase,[string]$Stage,$Artifact=$null)
+    param($Context,$Paths,[string]$CandidateTurn,[string]$Phase,[string]$Stage,$Artifact=$null,[string]$Permissions=':workspace')
     $materials = @('operator-guide.md','contract.md','rubric.md') | ForEach-Object {
         $path = Join-Path $Context.campaign "ground-truth\$_"
         "# $_`n`n$(Get-Content -Raw -LiteralPath $path)"
@@ -765,7 +866,7 @@ treatment identity. Return exactly two single-line markers:
     $logs = @(Get-ChildItem -LiteralPath $Paths.evidence -Filter 'operator-turn-*.jsonl' -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -ExpandProperty FullName)
     $turn = $logs.Count + 1
     $operatorSummary = Get-MatrixLogSummary $logs
-    $result = Invoke-MatrixCodexTurn -Worktree $Context.referenceRoot -CodexHome (Join-Path $Paths.homeRoot 'operator') -Prompt $prompt -LogRoot $Paths.evidence -Actor 'operator' -Turn $turn -Model ([string]$Context.experiment.model) -Effort ([string]$Context.experiment.reasoningEffort) -TimeoutMinutes ([int]$Context.experiment.driverConfig.candidateTimeoutMinutes) -ThreadId ([string]$operatorSummary.threadId)
+    $result = Invoke-MatrixCodexTurn -Worktree $Context.referenceRoot -CodexHome (Join-Path $Paths.homeRoot 'operator') -Prompt $prompt -LogRoot $Paths.evidence -Actor 'operator' -Turn $turn -Model ([string]$Context.experiment.model) -Effort ([string]$Context.experiment.reasoningEffort) -TimeoutMinutes ([int]$Context.experiment.driverConfig.candidateTimeoutMinutes) -ThreadId ([string]$operatorSummary.threadId) -Permissions $Permissions
     Add-MatrixProcessRecord (Join-Path $Paths.evidence 'processes.jsonl') 'operator' $Phase $result
     $summary = Get-MatrixLogSummary @($result.stdoutPath)
     ConvertFrom-MatrixOperatorResponse ([string]$summary.finalMessage)
@@ -1634,6 +1735,21 @@ function Test-MatrixSkillRead([string]$EvidenceRoot) {
     $false
 }
 
+function Test-MatrixFocusedTestsPassed($Tests) {
+    @($Tests | Where-Object { [int]$_.exitCode -ne 0 -or [bool](Get-MatrixValue $_ 'timedOut' $false) }).Count -eq 0
+}
+
+function Get-MatrixAuditAxes($State,$Findings,$Tests) {
+    $integrity = @($Findings).Count -eq 0
+    [pscustomobject]@{
+        evidenceIntegrityPassed=$integrity
+        workflowCompleted=([string]$State.status -eq 'completed')
+        focusedTestsPassed=(Test-MatrixFocusedTestsPassed $Tests)
+        validity=[string](Get-MatrixValue $State 'validity' 'valid_behavior')
+        passed=$integrity
+    }
+}
+
 function Invoke-MatrixSpecAudit {
     param($ExperimentPath,$PlanPath,$InternalRunId,$InternalCandidate,$JudgeReplicate,$Resume,$DriverPath)
     $context = Get-MatrixContext $ExperimentPath $PlanPath
@@ -1661,7 +1777,7 @@ function Invoke-MatrixSpecAudit {
         if ($state.status -ne 'completed') { $workflowFindings += 'run-terminal-failed' }
         if (-not (Test-MatrixSkillRead $paths.evidence)) { $workflowFindings += 'entry-skill-read-not-observed' }
         if ($missingStages.Count) { $workflowFindings += "missing-stages:$($missingStages -join ',')" }
-        if (@($tests | Where-Object { $_.exitCode -ne 0 }).Count) { $workflowFindings += 'focused-tests-failed' }
+        if (-not (Test-MatrixFocusedTestsPassed $tests)) { $workflowFindings += 'focused-tests-failed' }
         if ([string]$state.profile -ne $profile) { $findings += "profile-mismatch:$($state.profile)" }
         if ($baselineConfig.specOnlyWorkflow) {
             if (-not (Test-Path -LiteralPath (Join-Path $paths.evidence 'spec-only-workflow.json') -PathType Leaf)) { $findings += 'spec-only-workflow-evidence-missing' }
@@ -1693,10 +1809,12 @@ function Invoke-MatrixSpecAudit {
             if ($state.status -eq 'completed' -and $specFiles.Count -lt $minimumFinalDocs) { $workflowFindings += 'post-review-full-doc-finalization-missing' }
         }
         if ($productDiff -match '(?i)matspec|matrixspec|\.agents|\.matspec-cli|(?<![A-Za-z0-9])M[01](?![A-Za-z0-9])|(?<![A-Za-z0-9])m[01]-r') { $findings += 'condition-leak-in-product-diff' }
+        $axes = Get-MatrixAuditAxes $state $findings $tests
         $audit = [ordered]@{
-            runId=$runId;arm=[string]$row.arm;profile=$profile;baselineMode=$baselineConfig.mode;baselineProtocol=$baselineConfig.protocol;fullBaseline=$full;passed=($findings.Count -eq 0);findings=$findings
-            workflowCompleted=($state.status -eq 'completed');workflowFindings=$workflowFindings
-            stageFiles=$stageFiles;focusedTestsPassed=(@($tests | Where-Object { $_.exitCode -ne 0 }).Count -eq 0)
+            runId=$runId;arm=[string]$row.arm;profile=$profile;baselineMode=$baselineConfig.mode;baselineProtocol=$baselineConfig.protocol;fullBaseline=$full
+            evidenceIntegrityPassed=$axes.evidenceIntegrityPassed;workflowCompleted=$axes.workflowCompleted;focusedTestsPassed=$axes.focusedTestsPassed;validity=$axes.validity
+            passed=$axes.passed;findings=$findings;workflowFindings=$workflowFindings
+            stageFiles=$stageFiles
             productDiffSha256=(Get-FileHash -LiteralPath (Join-Path $paths.evidence 'product-code.diff') -Algorithm SHA256).Hash.ToLowerInvariant()
         }
         Write-MatrixJson (Join-Path $paths.evidence 'treatment-audit.json') $audit
@@ -1734,12 +1852,108 @@ function Get-MatrixBlindMap($Context) {
     Read-MatrixJson $path
 }
 
+function Resolve-MatrixJudgeContextSpec($Entry,[string]$Baseline) {
+    $relative = if ($Entry -is [string]) { [string]$Entry } else { [string](Get-MatrixValue $Entry 'path' '') }
+    $relative = $relative.Replace('\','/').TrimStart('/')
+    if (-not $relative -or [IO.Path]::IsPathRooted($relative) -or @($relative -split '/' | Where-Object { $_ -eq '..' }).Count) {
+        throw "Unsafe Judge context path: $relative"
+    }
+    $source = [IO.Path]::GetFullPath((Join-Path $Baseline $relative))
+    if (-not (Test-ArenaPathWithin $source $Baseline)) { throw "Judge context escapes the baseline: $relative" }
+    $actualType = if (Test-Path -LiteralPath $source -PathType Leaf) { 'file' } elseif (Test-Path -LiteralPath $source -PathType Container) { 'directory' } else { '' }
+    if (-not $actualType) { throw "Missing Judge context path: $relative" }
+    $declaredType = if ($Entry -is [string]) { $actualType } else { [string](Get-MatrixValue $Entry 'type' $actualType) }
+    if ($declaredType -notin @('file','directory')) { throw "Unsupported Judge context type '$declaredType' for $relative" }
+    if ($declaredType -ne $actualType) { throw "Judge context type mismatch for ${relative}: declared $declaredType, found $actualType" }
+    $fileCount = if ($actualType -eq 'directory') { @(Get-ChildItem -LiteralPath $source -File -Recurse).Count } else { 1 }
+    if ($actualType -eq 'directory' -and $fileCount -eq 0) { throw "Judge context directory is empty: $relative" }
+    [pscustomobject]@{path=$relative;type=$actualType;source=$source;fileCount=$fileCount}
+}
+
+function Get-MatrixJudgePackageFiles([string]$Package) {
+    $manifestPath = Join-Path $Package 'package-manifest.json'
+    @(
+        Get-ChildItem -LiteralPath $Package -File -Recurse |
+            Where-Object FullName -ne $manifestPath |
+            Sort-Object FullName |
+            ForEach-Object {
+                [ordered]@{
+                    path=$_.FullName.Substring($Package.Length).TrimStart('\','/').Replace('\','/')
+                    bytes=$_.Length
+                    sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+                }
+            }
+    )
+}
+
+function Get-MatrixJudgePackageHash($Files) {
+    $canonical = @($Files | Sort-Object path | ForEach-Object { "$($_.path)`t$($_.bytes)`t$($_.sha256)" }) -join "`n"
+    Get-MatrixTextSha256 $canonical
+}
+
+function Write-MatrixJudgePackageManifest([string]$Package,[string]$Candidate,[string]$RunId,$ContextSpecs) {
+    $files = @(Get-MatrixJudgePackageFiles $Package)
+    $manifest = [ordered]@{
+        schemaVersion=1;candidate=$Candidate;runId=$RunId
+        context=@($ContextSpecs | ForEach-Object { [ordered]@{path=$_.path;type=$_.type;fileCount=$_.fileCount} })
+        files=$files;packageHash=(Get-MatrixJudgePackageHash $files)
+        generatedAtUtc=[DateTime]::UtcNow.ToString('o')
+    }
+    Write-MatrixJson (Join-Path $Package 'package-manifest.json') $manifest
+    Read-MatrixJson (Join-Path $Package 'package-manifest.json')
+}
+
+function Assert-MatrixJudgePackage([string]$Package) {
+    $manifestPath = Join-Path $Package 'package-manifest.json'
+    $manifest = Read-MatrixJson $manifestPath
+    foreach ($required in @('task.md','contract.md','rubric.md','judge-prompt.md','product.diff','tests.log')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $Package $required) -PathType Leaf)) { throw "Judge package omitted required file: $required" }
+    }
+    $actual = @(Get-MatrixJudgePackageFiles $Package)
+    $expected = @($manifest.files)
+    if ($actual.Count -ne $expected.Count) { throw "Judge package file count drift: expected $($expected.Count), found $($actual.Count)" }
+    for ($index = 0; $index -lt $expected.Count; $index++) {
+        foreach ($field in @('path','bytes','sha256')) {
+            if ([string]$actual[$index].$field -ne [string]$expected[$index].$field) { throw "Judge package manifest mismatch: $($expected[$index].path) $field" }
+        }
+    }
+    $packageHash = Get-MatrixJudgePackageHash $actual
+    if ($packageHash -ne [string]$manifest.packageHash) { throw 'Judge package hash mismatch.' }
+    foreach ($spec in @($manifest.context)) {
+        $target = Join-Path $Package ("baseline/" + [string]$spec.path)
+        if ([string]$spec.type -eq 'file') {
+            if (-not (Test-Path -LiteralPath $target -PathType Leaf)) { throw "Judge package context file is missing: $($spec.path)" }
+        }
+        elseif ([string]$spec.type -eq 'directory') {
+            if (-not (Test-Path -LiteralPath $target -PathType Container)) { throw "Judge package context directory is missing: $($spec.path)" }
+            $count = @(Get-ChildItem -LiteralPath $target -File -Recurse).Count
+            if ($count -ne [int]$spec.fileCount -or $count -eq 0) { throw "Judge package context directory is incomplete: $($spec.path)" }
+        }
+        else { throw "Judge package manifest has an unsupported context type: $($spec.type)" }
+    }
+    $names = @($actual.path) -join "`n"
+    if ($names -match '(?i)matspec|matrixspec|m0-r|m1-r') { throw "Judge package identity leak: $($manifest.candidate)" }
+    $manifest
+}
+
+function Test-MatrixJudgeCache([string]$Final,[string]$Metadata,[string]$Candidate,[int]$Replicate,[string]$PackageHash) {
+    if (-not (Test-Path -LiteralPath $Final -PathType Leaf) -or -not (Test-Path -LiteralPath $Metadata -PathType Leaf)) { return $false }
+    try { Assert-MatrixJudgeResult $Final $Candidate } catch { return $false }
+    $cached = Read-MatrixJson $Metadata
+    [string]$cached.candidate -eq $Candidate -and [int]$cached.replicate -eq $Replicate -and [string]$cached.packageHash -eq $PackageHash
+}
+
 function New-MatrixJudgePackages($Context,$Map) {
     $baseline = Resolve-MatrixPath $Context.workspace ([string]$Context.task.baseline.checkout)
+    $candidatesRoot = [IO.Path]::GetFullPath((Join-Path $Context.campaign 'evaluation\candidates'))
+    $manifests = @()
     foreach ($entry in @($Map.candidates)) {
         $label = [string]$entry.candidate
         $runId = [string]$entry.runId
-        $package = Join-Path $Context.campaign "evaluation\candidates\$label"
+        if ($label -notmatch '^Candidate-[A-Z]$') { throw "Unsafe Judge candidate label: $label" }
+        $package = [IO.Path]::GetFullPath((Join-Path $candidatesRoot $label))
+        if (-not (Test-ArenaPathWithin $package $candidatesRoot)) { throw "Judge package escapes candidates root: $label" }
+        if (Test-Path -LiteralPath $package) { Remove-Item -LiteralPath $package -Recurse -Force }
         [IO.Directory]::CreateDirectory($package) | Out-Null
         $copies = [ordered]@{
             'task.md'=Join-Path $Context.campaign 'task.md'
@@ -1749,16 +1963,23 @@ function New-MatrixJudgePackages($Context,$Map) {
             'product.diff'=Join-Path $Context.campaign "runs\$runId\product-code.diff"
             'tests.log'=Join-Path $Context.campaign "runs\$runId\tests.log"
         }
-        foreach ($copy in $copies.GetEnumerator()) { Copy-Item -LiteralPath $copy.Value -Destination (Join-Path $package $copy.Key) -Force }
-        foreach ($relative in @($Context.task.validation.judgeContextPaths)) {
-            $source = Join-Path $baseline ([string]$relative)
-            $target = Join-Path $package "baseline\$relative"
-            [IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
-            Copy-Item -LiteralPath $source -Destination $target -Force
+        foreach ($copy in $copies.GetEnumerator()) {
+            if (-not (Test-Path -LiteralPath $copy.Value -PathType Leaf)) { throw "Missing Judge package input: $($copy.Value)" }
+            Copy-Item -LiteralPath $copy.Value -Destination (Join-Path $package $copy.Key) -Force
         }
-        $names = @(Get-ChildItem -LiteralPath $package -File -Recurse | ForEach-Object { $_.FullName.Substring($package.Length) }) -join "`n"
-        if ($names -match '(?i)matspec|matrixspec|m0-r|m1-r') { throw "Judge package identity leak: $label" }
+        $contextSpecs = @()
+        foreach ($contextEntry in @($Context.task.validation.judgeContextPaths)) {
+            $spec = Resolve-MatrixJudgeContextSpec $contextEntry $baseline
+            $target = Join-Path $package ("baseline/" + $spec.path)
+            [IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
+            if ($spec.type -eq 'directory') { Copy-Item -LiteralPath $spec.source -Destination $target -Recurse -Force }
+            else { Copy-Item -LiteralPath $spec.source -Destination $target -Force }
+            $contextSpecs += $spec
+        }
+        $null = Write-MatrixJudgePackageManifest $package $label $runId $contextSpecs
+        $manifests += Assert-MatrixJudgePackage $package
     }
+    $manifests
 }
 
 function Assert-MatrixJudgeResult([string]$Path,[string]$Candidate) {
@@ -1772,10 +1993,15 @@ function Assert-MatrixJudgeResult([string]$Path,[string]$Candidate) {
 
 function Invoke-MatrixOneJudge($Context,[string]$Candidate,[int]$Replicate) {
     $package = Join-Path $Context.campaign "evaluation\candidates\$Candidate"
+    $packageManifest = Assert-MatrixJudgePackage $package
     $resultRoot = Join-Path $Context.campaign ("evaluation\results\judge-{0:d2}\$Candidate" -f $Replicate)
     $judgeHome = Join-Path $Context.campaign ("evaluation\.judge-homes\judge-{0:d2}\$Candidate" -f $Replicate)
     $final = Join-Path $resultRoot 'judge.final.json'
-    if (Test-Path -LiteralPath $final) { Assert-MatrixJudgeResult $final $Candidate; return }
+    $metadata = Join-Path $resultRoot 'metadata.json'
+    if (Test-MatrixJudgeCache $final $metadata $Candidate $Replicate ([string]$packageManifest.packageHash)) { return }
+    foreach ($stale in @($final,$metadata)) {
+        if (Test-Path -LiteralPath $stale -PathType Leaf) { Remove-Item -LiteralPath $stale -Force }
+    }
     Initialize-MatrixCodexHome $judgeHome (Join-Path ([Environment]::GetFolderPath('UserProfile')) '.codex/auth.json') ([string]$Context.experiment.model) ([string]$Context.experiment.reasoningEffort)
     $prompt = (Get-Content -Raw -LiteralPath (Join-Path $package 'judge-prompt.md')) + "`n`nAnonymous candidate label: $Candidate"
     $stdout = Join-Path $resultRoot 'judge.jsonl'
@@ -1789,8 +2015,10 @@ function Invoke-MatrixOneJudge($Context,[string]$Candidate,[int]$Replicate) {
     )
     $process = Invoke-MatrixProcess -Executable (Get-Command $(if ($IsWindows) { 'codex.cmd' } else { 'codex' }) -ErrorAction Stop).Source -Arguments $arguments -WorkingDirectory $package -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes ([int]$Context.experiment.driverConfig.judgeTimeoutMinutes) -InputText $prompt -Environment @{CODEX_HOME=$judgeHome}
     if ($process.timedOut -or $process.exitCode -ne 0) { throw "Judge failed: $Candidate/$Replicate" }
+    $postJudgeManifest = Assert-MatrixJudgePackage $package
+    if ([string]$postJudgeManifest.packageHash -ne [string]$packageManifest.packageHash) { throw "Judge package changed during evaluation: $Candidate/$Replicate" }
     Assert-MatrixJudgeResult $final $Candidate
-    Write-MatrixJson (Join-Path $resultRoot 'metadata.json') ([ordered]@{candidate=$Candidate;replicate=$Replicate;model=[string]$Context.experiment.model;reasoningEffort=[string]$Context.experiment.reasoningEffort;durationSeconds=$process.durationSeconds})
+    Write-MatrixJson $metadata ([ordered]@{candidate=$Candidate;replicate=$Replicate;packageHash=[string]$packageManifest.packageHash;model=[string]$Context.experiment.model;reasoningEffort=[string]$Context.experiment.reasoningEffort;durationSeconds=$process.durationSeconds})
 }
 
 function Invoke-MatrixSpecJudge {
@@ -1802,7 +2030,7 @@ function Invoke-MatrixSpecJudge {
         Invoke-MatrixOneJudge $context $InternalCandidate $JudgeReplicate
         return
     }
-    New-MatrixJudgePackages $context $map
+    $null = New-MatrixJudgePackages $context $map
     $jobs = foreach ($replicate in 1..([int]$context.experiment.driverConfig.judgeReplicates)) { foreach ($entry in @($map.candidates)) { [pscustomobject]@{candidate=[string]$entry.candidate;replicate=$replicate} } }
     $driverValue=$DriverPath;$experimentValue=$context.experimentPath;$planValue=$PlanPath
     $outcomes=@($jobs|ForEach-Object -Parallel{

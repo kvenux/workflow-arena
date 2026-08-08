@@ -12,7 +12,17 @@ $context = Get-ExperimentContext $Experiment
 $validation = Test-Experiment $context
 $plan = New-RunPlan $context
 
-if ($Action -eq 'Validate') { $result = $validation }
+if ($Action -eq 'Validate') {
+    if ([bool](Get-Property $context.experiment.driverConfig 'validateWithDriver' $false)) {
+        $driver = Resolve-PathFrom $context.experimentDirectory ([string]$context.experiment.driver)
+        $driverValidation = & $driver -Action Validate -ExperimentPath $context.experimentPath
+        if ($null -eq $driverValidation -or -not [bool](Get-Property $driverValidation 'valid' $false)) {
+            throw "Driver validation did not return a valid result: $driver"
+        }
+        $validation | Add-Member -NotePropertyName driverValidation -NotePropertyValue $driverValidation
+    }
+    $result = $validation
+}
 elseif ($Action -eq 'Plan') { $result = $plan }
 else {
     $actions = if ($Action -eq 'All') { @('Prepare','Run','Freeze','Audit','Judge','Summarize') } else { @($Action) }

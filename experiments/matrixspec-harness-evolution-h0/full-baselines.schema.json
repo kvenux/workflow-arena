@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://workflow-arena.local/schemas/matrixspec-full-baselines-v1.json",
+  "title": "MatrixSpec harness evolution frozen full baseline registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "registryId", "expectedTaskCount", "tasks"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "registryId": { "type": "string", "minLength": 1 },
+    "expectedTaskCount": { "type": "integer", "minimum": 1 },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/task" }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "oneOf": [
+        { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        { "type": "null" }
+      ]
+    },
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["taskId", "taskPack", "codeBaseline", "documents", "bootstrap", "humanReview"],
+      "properties": {
+        "taskId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "taskPack": { "type": "string", "minLength": 1 },
+        "codeBaseline": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["checkout", "commit"],
+          "properties": {
+            "checkout": { "type": "string", "minLength": 1 },
+            "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+          }
+        },
+        "documents": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["spec", "design"],
+          "properties": {
+            "spec": { "$ref": "#/$defs/document" },
+            "design": { "$ref": "#/$defs/document" }
+          }
+        },
+        "bootstrap": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["model", "reasoningEffort"],
+          "properties": {
+            "model": { "const": "gpt-5.6-luna" },
+            "reasoningEffort": { "const": "xhigh" }
+          }
+        },
+        "humanReview": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "approvedBy", "approvedAtUtc"],
+          "properties": {
+            "status": { "enum": ["pending", "approved", "rejected"] },
+            "approvedBy": { "type": ["string", "null"] },
+            "approvedAtUtc": { "type": ["string", "null"], "format": "date-time" }
+          }
+        }
+      }
+    }
+  }
+}
