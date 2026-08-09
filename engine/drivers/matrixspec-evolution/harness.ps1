@@ -503,12 +503,13 @@ function Get-EvolutionExactArtifact($Paths,$StagePayload) {
     [pscustomobject]@{path=$path;relativePath=$relative;content=(Get-Content -Raw -LiteralPath $path)}
 }
 
-function Invoke-EvolutionOperatorGatedStage($Context,$Paths,$StagePayload,[string]$Handler,[string]$Task,[string]$ChangeId) {
+function Invoke-EvolutionOperatorGatedStage($Context,$Paths,$StagePayload,[string]$Handler,[string]$Task,[string]$ChangeId,[string]$PromptOverride='') {
     $actor = if ($Handler -eq 'validation') { 'candidate-validation' } else { 'candidate-main' }
     $homeName = if ($Handler -eq 'validation') { 'validator' } else { 'candidate' }
     $maxTurns = [int](Get-EvolutionProperty $Context.experiment.driverConfig 'maxStageTurns' 12)
     $thread = ''
-    $prompt = New-EvolutionStagePrompt $Context $StagePayload $Handler $Task $ChangeId
+    $prompt = if ($PromptOverride) { $PromptOverride } else { New-EvolutionStagePrompt $Context $StagePayload $Handler $Task $ChangeId }
+    $decisionInputs = [Collections.Generic.List[object]]::new()
     for ($attempt = 1; $attempt -le $maxTurns; $attempt++) {
         $turn = Invoke-MatrixStageTurn $Context $Paths $actor $homeName $prompt $thread $true
         if (-not $thread) { $thread = [string]$turn.summary.threadId }
@@ -522,19 +523,25 @@ function Invoke-EvolutionOperatorGatedStage($Context,$Paths,$StagePayload,[strin
             throw $exception
         }
         $operator = Resolve-MatrixOperatorDecision $operator $artifact ([string]$StagePayload.key)
+        $decisionInputs.Add([pscustomobject][ordered]@{
+            stageKey=[string]$StagePayload.key;decision=[string]$operator.decision
+            answer=[string](Get-EvolutionProperty $operator 'answer' '')
+        })
         ([ordered]@{
             timestampUtc=[DateTime]::UtcNow.ToString('o');stage=[string]$StagePayload.key;handler=$Handler
             decision=[string]$operator.decision;artifactPath=if($artifact){[string]$artifact.relativePath}else{$null}
         } | ConvertTo-Json -Compress) | Add-Content -LiteralPath (Join-Path $Paths.evidence 'operator-decisions.jsonl') -Encoding utf8NoBOM
         if ([string]$operator.decision -eq 'CONFIRM') {
-            return [pscustomobject]@{threadId=$thread;artifact=$artifact}
+            return [pscustomobject]@{threadId=$thread;artifact=$artifact;decisionInputRecords=@($decisionInputs)}
         }
+        $formalReminder = if ($PromptOverride) { 'Preserve the required formal matspec YAML verdict front matter and do not emit a blocked field.' } else { '' }
         $prompt = @"
 $($operator.answer)
 
 Continue exact change `$ChangeId` and revise only stage `$($StagePayload.key)` at `$([string](Get-EvolutionProperty $StagePayload 'allowedWritePath' ''))`.
 When the next product decision or confirmation is needed, end with exactly `OPERATOR_QUESTION: <question>`.
 Do not call matspec accept, done, or archive.
+$formalReminder
 "@
     }
     throw "Operator confirmation was not reached for stage $($StagePayload.key) within $maxTurns turns."
@@ -655,6 +662,31 @@ $Task
     foreach ($file in $files) {
         if (-not (Test-Path -LiteralPath (Join-Path $Paths.worktree ([string]$file)) -PathType Leaf)) { throw "Finalization omitted required file: $file" }
     }
+    $events = Read-EvolutionStageEvents (Join-Path $Paths.evidence 'stage-events.jsonl')
+    $activeEvidenceVerification = $null
+    if ([int](Get-EvolutionProperty $Context.contract 'schemaVersion' 1) -eq 2) {
+        $projection = Get-EvolutionStageEventProjection $Context.contract $events $ChangeId $FlowId
+        if (-not [bool]$projection.ok -or -not [bool]$projection.complete) {
+            throw 'EVOLUTION_INFRA: v2 finalization began without a complete active confirmation projection.'
+        }
+        $snapshot = Get-EvolutionV2Snapshot $Context $Paths $ChangeId $FlowId
+        foreach ($confirmation in @($projection.activeConfirmations)) {
+            $currentDigest = [string](@($snapshot.acceptedArtifactDigests | Where-Object stageKey -eq ([string]$confirmation.stageKey)).sha256 | Select-Object -First 1)
+            if ($currentDigest -notmatch '^[a-f0-9]{64}$' -or $currentDigest -ne [string]$confirmation.evidenceSha256) {
+                throw "EVOLUTION_INFRA: active stage evidence drifted before done: $($confirmation.stageKey)"
+            }
+        }
+        $activeProjection = @($projection.activeConfirmations | ForEach-Object {
+            [pscustomobject][ordered]@{
+                stageIndex=[int]$_.stageIndex;stageKey=[string]$_.stageKey;revisionEpoch=[int]$_.revisionEpoch
+                evidenceSha256=$_.evidenceSha256;confirmationSha256=[string]$_.confirmationSha256
+            }
+        })
+        $activeEvidenceVerification = [pscustomobject][ordered]@{
+            revisionEpoch=[int]$projection.revisionEpoch
+            activeProjectionSha256=(Get-EvolutionObjectSha256 @($activeProjection))
+        }
+    }
     $done = Invoke-MatrixCli $Context $Paths.worktree (Join-Path $Paths.homeRoot 'candidate') @('done',$ChangeId,'--json') $Paths.evidence 'change-done' 10 $true
     Assert-EvolutionCliIdentity $done.payload $ChangeId $FlowId
     $archive = [string](Get-EvolutionProperty $done.payload 'archive' '')
@@ -665,8 +697,12 @@ $Task
         controller='arena';command="matspec done $ChangeId --json";force=$false
         exitCode=[int]$done.process.exitCode;payload=$done.payload;stdoutPath=[string]$done.stdoutPath;stderrPath=[string]$done.stderrPath
     }
+    if ($null -ne $activeEvidenceVerification) {
+        $receipt | Add-Member -NotePropertyName activeEvidenceVerified -NotePropertyValue $true
+        $receipt | Add-Member -NotePropertyName revisionEpoch -NotePropertyValue ([int]$activeEvidenceVerification.revisionEpoch)
+        $receipt | Add-Member -NotePropertyName activeProjectionSha256 -NotePropertyValue ([string]$activeEvidenceVerification.activeProjectionSha256)
+    }
     Write-EvolutionJson (Join-Path $Paths.evidence 'done-receipt.json') $receipt
-    $events = Read-EvolutionStageEvents (Join-Path $Paths.evidence 'stage-events.jsonl')
     $completion = New-EvolutionCompletionRecord -Contract $Context.contract -Events $events -RunId (Split-Path -Leaf $Paths.evidence) -ChangeId $ChangeId -FlowId $FlowId -ArchivePath $archive -ArchivedState (Read-EvolutionJson $archivedStatePath) -BlockedTerminal $BlockedTerminal -DoneReceipt $receipt
     Write-EvolutionJson (Join-Path $Paths.evidence 'completion.json') $completion
     $completion
@@ -676,12 +712,7 @@ function Assert-EvolutionCampaignContract($Context) {
     $path = Join-Path $Context.campaign 'state\workflow-contract.json'
     $frozen = Read-EvolutionJson $path
     if ([string]$frozen.canonicalSha256 -ne [string]$Context.contract.canonicalSha256 -or
-        (Get-EvolutionObjectSha256 ([pscustomobject][ordered]@{
-            schemaVersion=[int]$frozen.schemaVersion;generationId=[string]$frozen.generationId
-            adapterProtocol=[string]$frozen.adapterProtocol;source=$frozen.source;parent=$frozen.parent
-            evolutionSurface=$frozen.evolutionSurface;workflow=$frozen.workflow
-            workflowSha256=[string]$frozen.workflowSha256;billableActors=@($frozen.billableActors)
-        })) -ne [string]$frozen.canonicalSha256) {
+        (Get-EvolutionObjectSha256 (Get-EvolutionContractCanonicalPayload $frozen)) -ne [string]$frozen.canonicalSha256) {
         throw 'EVOLUTION_INFRA: campaign workflow contract is missing, malformed, or drifted.'
     }
     $frozen
@@ -708,7 +739,7 @@ function Test-EvolutionCandidateBehaviorStarted($Paths) {
     @(Get-ChildItem -LiteralPath $Paths.evidence -Filter 'candidate-*-turn-*.jsonl' -File -ErrorAction SilentlyContinue).Count -gt 0
 }
 
-function Write-EvolutionRunState($Context,$Paths,$Row,[int]$Attempt,[string]$PhysicalRunId,$Classification,[string]$ChangeId,[string]$FlowId,[DateTime]$Started,[string]$ErrorMessage='') {
+function Write-EvolutionRunState($Context,$Paths,$Row,[int]$Attempt,[string]$PhysicalRunId,$Classification,[string]$ChangeId,[string]$FlowId,[DateTime]$Started,[string]$ErrorMessage='',[string]$FailureKind='') {
     $state = [ordered]@{
         schemaVersion=1;runId=[string]$Row.runId;cellId=[string]$Row.runId;physicalRunId=$PhysicalRunId;attempt=$Attempt
         generationId=[string]$Context.contract.generationId
@@ -726,11 +757,470 @@ function Write-EvolutionRunState($Context,$Paths,$Row,[int]$Attempt,[string]$Phy
         changeId=$ChangeId;flowId=$FlowId;error=if($ErrorMessage){$ErrorMessage}else{$null}
         startedAtUtc=$Started.ToString('o');endedAtUtc=[DateTime]::UtcNow.ToString('o')
     }
+    if ($FailureKind) { $state.failureKind = $FailureKind }
     Write-EvolutionJson (Join-Path $Paths.evidence 'state.json') $state
     [pscustomobject]$state
 }
 
-function Invoke-MatrixEvolutionOneRun($Context,$Row,[bool]$Resume=$false) {
+function Get-EvolutionV2RelativePath([string]$Path, [string]$ChangeId) {
+    $value = $Path.Replace('{change}',$ChangeId).Replace('\','/')
+    if (-not (Test-EvolutionSafeRelativePath $value)) { throw "EVOLUTION_INFRA: unsafe v2 evidence path: $value" }
+    $value
+}
+
+function Get-EvolutionV2PathRecord($Paths,[string]$RelativePath,[string]$Kind,[bool]$ExcludeSourceDigest=$false) {
+    $relative = $RelativePath.Replace('\','/')
+    $absolute = Join-Path $Paths.worktree $relative
+    if (-not (Test-Path -LiteralPath $absolute)) {
+        return New-EvolutionCanonicalSourceRecord -Path $relative -State missing -Kind $Kind -Sha256 $null
+    }
+    if (Test-Path -LiteralPath $absolute -PathType Container) {
+        $files = @(Get-ChildItem -LiteralPath $absolute -File -Recurse | ForEach-Object {
+            $child = [IO.Path]::GetRelativePath($Paths.worktree,$_.FullName).Replace('\','/')
+            [pscustomobject][ordered]@{path=$child;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
+        } | Sort-Object path -CaseSensitive)
+        return New-EvolutionCanonicalSourceRecord -Path $relative -State present -Kind $Kind -Sha256 (Get-EvolutionObjectSha256 $files)
+    }
+    $sha256 = if ($ExcludeSourceDigest) {
+        try {
+            $value = Read-EvolutionJson $absolute
+            $value.PSObject.Properties.Remove('sourceDigest')
+            Get-EvolutionObjectSha256 $value
+        }
+        catch { throw "EVOLUTION_INFRA: checker evidence receipt is not canonical JSON: $relative" }
+    }
+    else { (Get-FileHash -LiteralPath $absolute -Algorithm SHA256).Hash.ToLowerInvariant() }
+    New-EvolutionCanonicalSourceRecord -Path $relative -State present -Kind $Kind -Sha256 $sha256
+}
+
+function Get-EvolutionV2ProductProjection($Context,$Paths) {
+    $records = @((Get-EvolutionProperty (Get-EvolutionProperty $Context.task 'validation') 'productDiffPaths' @()) | ForEach-Object {
+        $relative = Get-EvolutionV2RelativePath ([string]$_) ''
+        Get-EvolutionV2PathRecord $Paths $relative 'product-projection'
+    })
+    if (-not $records.Count) { throw 'EVOLUTION_INFRA: v2 implementation scope requires task validation.productDiffPaths.' }
+    Get-EvolutionCanonicalEvidenceSet $records
+}
+
+function Get-EvolutionV2RuntimeStage($Active,[string]$StageKey) {
+    $matches = @((Get-EvolutionProperty (Get-EvolutionProperty $Active 'workflow') 'stages' @()) | Where-Object { [string]$_.key -eq $StageKey })
+    if ($matches.Count -ne 1) { throw "EVOLUTION_INFRA: runtime workflow does not contain exact stage '$StageKey'." }
+    $matches[0]
+}
+
+function Get-EvolutionV2StageArtifactPath($Active,[string]$ChangeId,[string]$StageKey) {
+    $stage = Get-EvolutionV2RuntimeStage $Active $StageKey
+    $file = [string](Get-EvolutionProperty $stage 'file' '')
+    if (-not $file) { return '' }
+    Get-EvolutionV2RelativePath "matspec/changes/$ChangeId/$file" $ChangeId
+}
+
+function Get-EvolutionV2AcceptedArtifactDigests($Context,$Paths,$Active,[string]$ChangeId) {
+    $records = [Collections.Generic.List[object]]::new()
+    foreach ($stage in @($Context.contract.workflow.stages)) {
+        $key = [string]$stage.key
+        $stateRecord = Get-EvolutionProperty (Get-EvolutionProperty $Active 'stages') $key $null
+        if (-not [bool](Get-EvolutionProperty $stateRecord 'confirmed' $false)) { continue }
+        if ([string]$stage.handler -eq 'implementation') {
+            $projection = Get-EvolutionV2ProductProjection $Context $Paths
+            $records.Add([pscustomobject][ordered]@{stageKey=$key;sha256=[string]$projection.sha256})
+            continue
+        }
+        $relative = Get-EvolutionV2StageArtifactPath $Active $ChangeId $key
+        $sha256 = if ($relative) { [string](Get-EvolutionV2PathRecord $Paths $relative 'stage-artifact').sha256 } else { $null }
+        $records.Add([pscustomobject][ordered]@{stageKey=$key;sha256=$sha256})
+    }
+    @($records)
+}
+
+function Get-EvolutionV2Snapshot($Context,$Paths,[string]$ChangeId,[string]$FlowId) {
+    $active = Get-EvolutionActiveState $Context $Paths $ChangeId
+    if ([string](Get-EvolutionProperty $active 'change' '') -ne $ChangeId -or [string](Get-EvolutionProperty $active 'flowId' '') -ne $FlowId) {
+        throw 'EVOLUTION_INFRA: exact active change identity drifted.'
+    }
+    try { $null = Assert-EvolutionRuntimeWorkflow (Get-EvolutionProperty $active 'workflow') $Context.contract }
+    catch { throw "EVOLUTION_INFRA: frozen runtime workflow does not match the generation contract: $($_.Exception.Message)" }
+    $history = @(Get-EvolutionProperty $active 'history' @())
+    $revisionEpoch = @($history | Where-Object { [string](Get-EvolutionProperty $_ 'action' '') -eq 'backtrack' }).Count
+    $confirmations = @($Context.contract.workflow.stages | Where-Object {
+        [bool](Get-EvolutionProperty (Get-EvolutionProperty (Get-EvolutionProperty $active 'stages') ([string]$_.key) $null) 'confirmed' $false)
+    } | ForEach-Object { [string]$_.key })
+    $acceptedArtifactDigests = @(Get-EvolutionV2AcceptedArtifactDigests $Context $Paths $active $ChangeId)
+    $controller = [pscustomobject][ordered]@{
+        currentStage=[string](Get-EvolutionProperty $active 'currentStage' '')
+        revisionEpoch=$revisionEpoch
+        activeConfirmations=@($confirmations)
+        acceptedArtifactDigests=@($acceptedArtifactDigests)
+    }
+    [pscustomobject][ordered]@{
+        active=$active;history=@($history);currentStage=$controller.currentStage;revisionEpoch=$revisionEpoch
+        activeConfirmations=@($confirmations);acceptedArtifactDigests=@($acceptedArtifactDigests)
+        controllerStateDigest=(Get-EvolutionObjectSha256 $controller)
+    }
+}
+
+function Assert-EvolutionV2CliIdentity($Payload,[string]$ChangeId,[string]$FlowId,[bool]$RequireFlow=$true) {
+    Assert-EvolutionCliIdentity $Payload $ChangeId $FlowId
+    if ([string](Get-EvolutionProperty $Payload 'change' '') -ne $ChangeId) { throw 'EVOLUTION_INFRA: MatrixSpec v2 receipt omitted the exact change identity.' }
+    if ($RequireFlow -and [string](Get-EvolutionProperty $Payload 'flowId' '') -ne $FlowId) { throw 'EVOLUTION_INFRA: MatrixSpec v2 receipt omitted the exact flow identity.' }
+}
+
+function Get-EvolutionV2BlockerSourceSet($Context,$Paths,$Active,[string]$ChangeId,[string]$BlockedAtStage) {
+    $contractStage = @($Context.contract.workflow.stages | Where-Object { [string]$_.key -eq $BlockedAtStage })
+    if ($contractStage.Count -ne 1) { throw "EVOLUTION_INFRA: blocked verdict names unknown stage '$BlockedAtStage'." }
+    $records = [Collections.Generic.List[object]]::new()
+    foreach ($input in @(Get-EvolutionProperty (Get-EvolutionProperty $contractStage[0] 'checker') 'evidenceInputs' @())) {
+        $kind = [string](Get-EvolutionProperty $input 'kind' '')
+        switch ($kind) {
+            'stage-artifact' {
+                $sourceStage = [string](Get-EvolutionProperty $input 'stageKey' '')
+                $relative = Get-EvolutionV2StageArtifactPath $Active $ChangeId $sourceStage
+                if (-not $relative) { throw "EVOLUTION_INFRA: checker stage-artifact source has no runtime file: $sourceStage" }
+                $records.Add((Get-EvolutionV2PathRecord $Paths $relative $kind))
+            }
+            'product-projection' {
+                foreach ($record in @((Get-EvolutionV2ProductProjection $Context $Paths).records)) { $records.Add($record) }
+            }
+            { $_ -in @('full-document','evidence-receipt') } {
+                $relative = Get-EvolutionV2RelativePath ([string](Get-EvolutionProperty $input 'path' '')) $ChangeId
+                $records.Add((Get-EvolutionV2PathRecord $Paths $relative $kind ($kind -eq 'evidence-receipt')))
+            }
+            default { throw "EVOLUTION_INFRA: unknown checker evidence input kind '$kind'." }
+        }
+    }
+    Get-EvolutionCanonicalEvidenceSet @($records)
+}
+
+function Get-EvolutionV2RepairScopeSet($Context,$Paths,$Active,[string]$ChangeId,[string]$RepairTarget,[int]$BlockedIndex) {
+    $stages = @($Context.contract.workflow.stages)
+    $targetIndex = [array]::IndexOf(@($stages | ForEach-Object { [string]$_.key }),$RepairTarget)
+    if ($targetIndex -lt 0 -or $targetIndex -ge $BlockedIndex) { throw "EVOLUTION_INFRA: formal verdict repairTarget is not an earlier stage: $RepairTarget" }
+    $target = $stages[$targetIndex]
+    if ([string]$target.handler -eq 'implementation') { return Get-EvolutionV2ProductProjection $Context $Paths }
+    $relative = Get-EvolutionV2StageArtifactPath $Active $ChangeId $RepairTarget
+    if (-not $relative) { throw "EVOLUTION_INFRA: repair target '$RepairTarget' has no allowed write path." }
+    Get-EvolutionCanonicalEvidenceSet @((Get-EvolutionV2PathRecord $Paths $relative 'stage-artifact'))
+}
+
+function Get-EvolutionV2NormalizedBlockedVerdict($Context,$Paths,$Payload,$Snapshot,[string]$ChangeId,[string]$FlowId,$DecisionInputRecords=@()) {
+    if ([string](Get-EvolutionProperty $Payload 'change' '') -ne $ChangeId -or [string](Get-EvolutionProperty $Payload 'flowId' '') -ne $FlowId) {
+        throw 'EVOLUTION_INFRA: blocked verdict identity does not match the exact active change.'
+    }
+    $blockedAtStage = [string](Get-EvolutionProperty $Payload 'stage' '')
+    if ($blockedAtStage -ne [string]$Snapshot.currentStage) { throw 'EVOLUTION_INFRA: blocked verdict stage does not match currentStage.' }
+    $stageKeys = @($Context.contract.workflow.stages | ForEach-Object { [string]$_.key })
+    $blockedIndex = [array]::IndexOf($stageKeys,$blockedAtStage)
+    $repairTarget = [string](Get-EvolutionProperty $Payload 'repairTarget' '')
+    $blockerIds = @((Get-EvolutionProperty $Payload 'blockers' @()) | ForEach-Object { [string](Get-EvolutionProperty $_ 'id' '') } | Sort-Object -Unique -CaseSensitive)
+    if (-not $blockerIds.Count -or @($blockerIds | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count) {
+        throw 'EVOLUTION_INFRA: formal blocked verdict contains no complete blocker IDs.'
+    }
+    if ($blockerIds.Count -ne @((Get-EvolutionProperty $Payload 'blockers' @())).Count) {
+        throw 'EVOLUTION_INFRA: formal blocked verdict contains duplicate blocker IDs.'
+    }
+    $sourceSet = Get-EvolutionV2BlockerSourceSet $Context $Paths $Snapshot.active $ChangeId $blockedAtStage
+    $repairSet = Get-EvolutionV2RepairScopeSet $Context $Paths $Snapshot.active $ChangeId $repairTarget $blockedIndex
+    $sourcePaths = @($sourceSet.records | ForEach-Object { [string]$_.path } | Sort-Object -Unique -CaseSensitive)
+    $fingerprint = Get-EvolutionObjectSha256 ([pscustomobject][ordered]@{
+        blockedAtStage=$blockedAtStage;blockerIds=@($blockerIds);blockerSourcePaths=@($sourcePaths)
+    })
+    [pscustomobject][ordered]@{
+        blockedAtStage=$blockedAtStage;blockerIds=@($blockerIds);repairTarget=$repairTarget
+        blockerSourceSet=$sourceSet;repairScopeSet=$repairSet;blockerFingerprint=$fingerprint
+        sourceDigest=[string]$sourceSet.sha256;repairScopeDigest=[string]$repairSet.sha256
+        controllerStateDigest=[string]$Snapshot.controllerStateDigest
+        decisionInputDigest=(Get-EvolutionObjectSha256 @($DecisionInputRecords))
+    }
+}
+
+function Add-EvolutionV2ProjectedEvent($Context,$Paths,$Event,[string]$ChangeId,[string]$FlowId) {
+    $path = Join-Path $Paths.evidence 'stage-events.jsonl'
+    $before = Get-EvolutionStageEventProjection $Context.contract (Read-EvolutionStageEvents $path) $ChangeId $FlowId
+    if (-not [bool]$before.ok) { throw "EVOLUTION_INFRA: stage event fold is invalid before append: $($before.reason)" }
+    Add-EvolutionStageEvent $path $Event
+    $after = Get-EvolutionStageEventProjection $Context.contract (Read-EvolutionStageEvents $path) $ChangeId $FlowId
+    if (-not [bool]$after.ok) { throw "EVOLUTION_INFRA: stage event fold is invalid after append: $($after.reason)" }
+    $after
+}
+
+function Sync-EvolutionV2BacktrackReceipts($Context,$Paths,[string]$ChangeId,[string]$FlowId) {
+    $snapshot = Get-EvolutionV2Snapshot $Context $Paths $ChangeId $FlowId
+    $eventPath = Join-Path $Paths.evidence 'stage-events.jsonl'
+    $events = @(Read-EvolutionStageEvents $eventPath)
+    $backtracks = @($snapshot.history | Where-Object { [string](Get-EvolutionProperty $_ 'action' '') -eq 'backtrack' })
+    foreach ($record in $backtracks) {
+        $identity = [string](Get-EvolutionProperty $record 'backtrackRecordDigest' '')
+        if ($identity -notmatch '^[a-f0-9]{64}$') { throw 'EVOLUTION_INFRA: runtime backtrack history has no receipt identity.' }
+        $canonicalRecord = $record | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+        $canonicalRecord.PSObject.Properties.Remove('backtrackRecordDigest')
+        if ((Get-EvolutionObjectSha256 $canonicalRecord) -ne $identity) {
+            throw "EVOLUTION_INFRA: runtime backtrack history receipt digest is not canonical: $identity"
+        }
+        if ([string](Get-EvolutionProperty $record 'change' '') -ne $ChangeId -or [string](Get-EvolutionProperty $record 'flowId' '') -ne $FlowId) {
+            throw "EVOLUTION_INFRA: runtime backtrack history identity drifted: $identity"
+        }
+        $from = [string](Get-EvolutionProperty $record 'from' '')
+        $target = [string](Get-EvolutionProperty $record 'to' '')
+        $ordinal = [int](Get-EvolutionProperty $record 'backtrackOrdinal' 0)
+        $keys = @($Context.contract.workflow.stages | ForEach-Object { [string]$_.key })
+        $index = [array]::IndexOf($keys,$target)
+        $expectedSuffix = if ($index -ge 0) { @($keys[$index..($keys.Count - 1)]) } else { @() }
+        if (-not $from -or $ordinal -lt 1 -or (ConvertTo-EvolutionCanonicalJson @((Get-EvolutionProperty $record 'invalidated' @()))) -ne (ConvertTo-EvolutionCanonicalJson $expectedSuffix)) {
+            throw "EVOLUTION_INFRA: runtime backtrack receipt is incomplete or has a non-suffix invalidation: $identity"
+        }
+        $matches = @($events | Where-Object { [string]$_.event -eq 'backtrack-consumed' -and [string](Get-EvolutionProperty $_ 'receiptIdentity' '') -eq $identity })
+        if ($matches.Count -gt 1) { throw "EVOLUTION_INFRA: duplicate consumed backtrack receipt: $identity" }
+        if ($matches.Count -eq 1) {
+            $existing = $matches[0]
+            if ([string](Get-EvolutionProperty $existing 'fromStageKey' '') -ne $from -or
+                [string](Get-EvolutionProperty $existing 'targetStageKey' '') -ne $target -or
+                [int](Get-EvolutionProperty $existing 'revisionEpoch' 0) -ne $ordinal -or
+                (ConvertTo-EvolutionCanonicalJson @((Get-EvolutionProperty $existing 'invalidatedStageKeys' @()))) -ne (ConvertTo-EvolutionCanonicalJson $expectedSuffix)) {
+                throw "EVOLUTION_INFRA: consumed backtrack event does not match persisted runtime history: $identity"
+            }
+            continue
+        }
+        $event = [pscustomobject][ordered]@{
+            schemaVersion=2;event='backtrack-consumed';timestampUtc=[DateTime]::UtcNow.ToString('o')
+            changeId=$ChangeId;flowId=$FlowId;contractSha256=[string]$Context.contract.canonicalSha256
+            receiptIdentity=$identity;revisionEpoch=$ordinal;fromStageKey=$from
+            targetStageKey=$target;invalidatedStageKeys=@($expectedSuffix)
+        }
+        $null = Add-EvolutionV2ProjectedEvent $Context $Paths $event $ChangeId $FlowId
+        $events = @(Read-EvolutionStageEvents $eventPath)
+    }
+    $projection = Get-EvolutionStageEventProjection $Context.contract $events $ChangeId $FlowId
+    $projectedKeys = @($projection.activeConfirmations | ForEach-Object { [string]$_.stageKey })
+    $expectedNextStage = if ([string]$snapshot.currentStage -eq 'completed') { $null } else { [string]$snapshot.currentStage }
+    if (-not [bool]$projection.ok -or [int]$projection.revisionEpoch -ne [int]$snapshot.revisionEpoch -or
+        [string](Get-EvolutionProperty $projection 'nextStageKey' '') -ne [string]$expectedNextStage -or
+        (ConvertTo-EvolutionCanonicalJson $projectedKeys) -ne (ConvertTo-EvolutionCanonicalJson @($snapshot.activeConfirmations))) {
+        throw 'EVOLUTION_INFRA: runtime history and controller event fold do not reconcile.'
+    }
+    foreach ($confirmation in @($projection.activeConfirmations)) {
+        $runtimeDigest = [string](@($snapshot.acceptedArtifactDigests | Where-Object stageKey -eq ([string]$confirmation.stageKey)).sha256 | Select-Object -First 1)
+        if ($runtimeDigest -notmatch '^[a-f0-9]{64}$' -or $runtimeDigest -ne [string]$confirmation.evidenceSha256) {
+            throw "EVOLUTION_INFRA: runtime active evidence and controller event fold diverged: $($confirmation.stageKey)"
+        }
+    }
+    $snapshot
+}
+
+function Get-EvolutionV2CurrentStage($Context,$Paths,[string]$ChangeId,[string]$FlowId,[int]$Sequence) {
+    $candidateHome = Join-Path $Paths.homeRoot 'candidate'
+    $go = Invoke-MatrixCli $Context $Paths.worktree $candidateHome @('go',$ChangeId,'--json') $Paths.evidence ("v2-go-{0:d3}" -f $Sequence) 10 $true
+    Assert-EvolutionV2CliIdentity $go.payload $ChangeId $FlowId ([string](Get-EvolutionProperty $go.payload 'nextAction' '') -ne 'done')
+    if ([string](Get-EvolutionProperty $go.payload 'nextAction' '') -eq 'review') {
+        $entry = Invoke-MatrixCli $Context $Paths.worktree $candidateHome @('review',$ChangeId,'--json') $Paths.evidence ("v2-review-entry-{0:d3}" -f $Sequence) 10 $true
+        Assert-EvolutionV2CliIdentity $entry.payload $ChangeId $FlowId $false
+        $go = Invoke-MatrixCli $Context $Paths.worktree $candidateHome @('go',$ChangeId,'--json') $Paths.evidence ("v2-go-review-{0:d3}" -f $Sequence) 10 $true
+        Assert-EvolutionV2CliIdentity $go.payload $ChangeId $FlowId ([string](Get-EvolutionProperty $go.payload 'nextAction' '') -ne 'done')
+    }
+    $stage = Get-EvolutionProperty $go.payload 'stage' $null
+    [pscustomobject]@{command=$go;payload=$go.payload;stage=$stage;complete=([string](Get-EvolutionProperty $go.payload 'nextAction' '') -eq 'done')}
+}
+
+function New-EvolutionV2CheckerPrompt($Context,$StagePayload,[string]$Handler,[string]$Task,[string]$ChangeId) {
+    $prompt = New-EvolutionStagePrompt $Context $StagePayload $Handler $Task $ChangeId
+    $allowed = if ($Handler -eq 'validation') { 'allow | revise' } else { 'approved | changes-required' }
+    $verificationRule = if ($Handler -eq 'review') {
+        "Read the controller-owned focused verification receipt at ``matspec/changes/$ChangeId/focused-verification.json`` and treat it as review evidence."
+    } else { '' }
+    @"
+$prompt
+
+Formal controller requirement: the exact artifact must begin with YAML front matter containing `matspec.stage: $Handler` and `matspec.verdict: <value>`, where the only allowed values are `$allowed`. For a negative verdict, include `matspec.blockers` as objects with a unique non-empty `id` and include an explicit earlier-stage `matspec.repairTarget`. For a positive verdict, omit repair metadata or use empty blockers/reviseStages and a null repairTarget. Do not emit a `blocked` field; the runtime derives blocking from the verdict. Actor-provided source references are not controller authority.
+$verificationRule
+"@
+}
+
+function Write-EvolutionV2FocusedVerification($Context,$Paths,[string]$ChangeId) {
+    $commands = @((Get-EvolutionProperty (Get-EvolutionProperty $Context.task 'validation') 'focusedTests' @()) | ForEach-Object { [string]$_ })
+    if (-not $commands.Count) { throw 'EVOLUTION_INFRA: v2 review evidence requires at least one focused verification command.' }
+    $results = @(Invoke-MatrixFocusedTests $Context $Paths $commands)
+    $testsLog = Join-Path $Paths.evidence 'tests.log'
+    if (-not (Test-Path -LiteralPath $testsLog -PathType Leaf)) { throw 'EVOLUTION_INFRA: focused verification produced no tests.log.' }
+    $receipt = [pscustomobject][ordered]@{
+        schemaVersion=2;changeId=$ChangeId;commands=@($commands);results=@($results)
+        passed=($results.Count -gt 0 -and (Test-MatrixFocusedTestsPassed $results))
+        testsLogSha256=(Get-FileHash -LiteralPath $testsLog -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+    $relative = "matspec/changes/$ChangeId/focused-verification.json"
+    Write-EvolutionJson (Join-Path $Paths.worktree $relative) $receipt
+    $receipt
+}
+
+function Invoke-EvolutionV2StageWork($Context,$Paths,$ContractStage,$Current,[string]$Task,[string]$ChangeId) {
+    switch ([string]$ContractStage.handler) {
+        'document' {
+            $result = Invoke-EvolutionOperatorGatedStage $Context $Paths $Current.stage 'document' $Task $ChangeId
+            if ($null -eq $result.artifact) { throw "Document stage $($ContractStage.key) omitted its exact artifact." }
+            return [pscustomobject]@{extra=@{};decisionInputRecords=@($result.decisionInputRecords)}
+        }
+        'validation' {
+            $prompt = New-EvolutionV2CheckerPrompt $Context $Current.stage 'validation' $Task $ChangeId
+            $result = Invoke-EvolutionOperatorGatedStage $Context $Paths $Current.stage 'validation' $Task $ChangeId $prompt
+            if ($null -eq $result.artifact) { throw "Validation stage $($ContractStage.key) omitted its exact artifact." }
+            return [pscustomobject]@{extra=@{};decisionInputRecords=@($result.decisionInputRecords)}
+        }
+        'implementation' {
+            $prompt = New-EvolutionStagePrompt $Context $Current.stage 'implementation' $Task $ChangeId
+            $turn = Invoke-MatrixStageTurn $Context $Paths 'candidate-main' 'candidate' $prompt ''
+            $summary = Get-EvolutionImplementationTaskSummary $Paths $ChangeId
+            if (-not [bool]$summary.terminal) { throw "Implementation tasks are not terminal: pending=$($summary.pending) in_progress=$($summary.inProgress)" }
+            $verification = Write-EvolutionV2FocusedVerification $Context $Paths $ChangeId
+            return [pscustomobject]@{decisionInputRecords=@();extra=@{
+                taskPlanPresent=[bool]$summary.taskPlanPresent;taskCount=[int]$summary.taskCount
+                blockedTasks=[int]$summary.blocked;blockedTerminal=([int]$summary.blocked -gt 0)
+                focusedVerificationPassed=[bool]$verification.passed
+                threadId=[string]$turn.summary.threadId
+            }}
+        }
+        'review' {
+            $prompt = New-EvolutionV2CheckerPrompt $Context $Current.stage 'review' $Task $ChangeId
+            $review = Invoke-MatrixStageTurn $Context $Paths 'candidate-review' 'reviewer' $prompt ''
+            $artifact = Get-EvolutionExactArtifact $Paths $Current.stage
+            if ($null -eq $artifact) { throw "Review stage $($ContractStage.key) omitted its exact artifact." }
+            return [pscustomobject]@{extra=@{reviewAttempts=1;threadId=[string]$review.summary.threadId};decisionInputRecords=@()}
+        }
+        default { throw "EVOLUTION_INFRA: compiled contract exposed unknown handler '$($ContractStage.handler)'." }
+    }
+}
+
+function Invoke-EvolutionV2FormalConfirm($Context,$Paths,$ContractStage,[string]$ChangeId,[string]$FlowId,[int]$Index,[int]$Sequence,$Extra) {
+    $result = Invoke-MatrixCli $Context $Paths.worktree (Join-Path $Paths.homeRoot 'candidate') @('confirm',([string]$ContractStage.key),$ChangeId,'--formal','--json') $Paths.evidence ("v2-confirm-{0:d3}-{1}" -f $Sequence,$ContractStage.key) 10 $true
+    if ($result.process.timedOut) { throw "Formal confirm timed out for stage $($ContractStage.key)." }
+    $payload = $result.payload
+    if ($null -eq $payload) { throw "EVOLUTION_INFRA: formal confirm returned no JSON payload for stage $($ContractStage.key)." }
+    if (-not [bool](Get-EvolutionProperty $payload 'ok' $false)) { return [pscustomobject]@{accepted=$false;payload=$payload;command=$result} }
+    if ([string](Get-EvolutionProperty $payload 'change' '') -ne $ChangeId -or [string](Get-EvolutionProperty $payload 'flowId' '') -ne $FlowId -or
+        [string](Get-EvolutionProperty $payload 'acceptedStage' '') -ne [string]$ContractStage.key) {
+        throw 'EVOLUTION_INFRA: formal confirm receipt identity or accepted stage drifted.'
+    }
+    $snapshot = Get-EvolutionV2Snapshot $Context $Paths $ChangeId $FlowId
+    $event = [ordered]@{
+        schemaVersion=2;event='stage-accepted';timestampUtc=[DateTime]::UtcNow.ToString('o')
+        changeId=$ChangeId;flowId=$FlowId;contractSha256=[string]$Context.contract.canonicalSha256
+        stageIndex=$Index;stageKey=[string]$ContractStage.key;handler=[string]$ContractStage.handler
+        requiredForDone=[bool]$ContractStage.requiredForDone;revisionEpoch=[int]$snapshot.revisionEpoch
+        evidenceSha256=[string](@($snapshot.acceptedArtifactDigests | Where-Object stageKey -eq ([string]$ContractStage.key)).sha256 | Select-Object -First 1)
+    }
+    foreach ($key in $Extra.Keys) { $event[$key] = $Extra[$key] }
+    $null = Add-EvolutionV2ProjectedEvent $Context $Paths ([pscustomobject]$event) $ChangeId $FlowId
+    [pscustomobject]@{accepted=$true;payload=$payload;command=$result;snapshot=$snapshot}
+}
+
+function Write-EvolutionV2TerminalReceipt($Context,$Paths,[string]$FailureKind,[string]$ChangeId,[string]$FlowId,$Details) {
+    $receipt = [pscustomobject][ordered]@{
+        schemaVersion=2;failureKind=$FailureKind;behaviorOutcome='workflow_failed'
+        changeId=$ChangeId;flowId=$FlowId;contractSha256=[string]$Context.contract.canonicalSha256
+        details=$Details;timestampUtc=[DateTime]::UtcNow.ToString('o')
+    }
+    Write-EvolutionJson (Join-Path $Paths.evidence 'terminal-receipt.json') $receipt
+    $receipt
+}
+
+function Add-EvolutionV2RecoveryDecision($Paths,$Decision) {
+    $path = Join-Path $Paths.evidence 'recovery-decisions.jsonl'
+    Add-EvolutionStageEvent $path ([pscustomobject][ordered]@{
+        schemaVersion=1;timestampUtc=[DateTime]::UtcNow.ToString('o')
+        blockerFingerprint=[string]$Decision.blockerFingerprint;sourceDigest=[string]$Decision.sourceDigest
+        repairScopeDigest=[string]$Decision.repairScopeDigest;controllerStateDigest=[string]$Decision.controllerStateDigest
+        decisionInputDigest=[string]$Decision.decisionInputDigest;blockedAtStage=[string]$Decision.blockedAtStage
+        blockerIds=@($Decision.blockerIds);repairTarget=[string]$Decision.repairTarget
+        blockerSourceSet=$Decision.blockerSourceSet;repairScopeSet=$Decision.repairScopeSet
+    })
+}
+
+function Test-EvolutionV2RepeatedDecision($Paths,$Decision) {
+    $path = Join-Path $Paths.evidence 'recovery-decisions.jsonl'
+    $records = @(Read-EvolutionStageEvents $path)
+    @($records | Where-Object {
+        [string]$_.blockerFingerprint -eq [string]$Decision.blockerFingerprint -and
+        [string]$_.sourceDigest -eq [string]$Decision.sourceDigest -and
+        [string]$_.controllerStateDigest -eq [string]$Decision.controllerStateDigest -and
+        [string]$_.decisionInputDigest -eq [string]$Decision.decisionInputDigest
+    }).Count -gt 0
+}
+
+function Add-EvolutionV2PendingRepair($Paths,$Decision,[string]$ChangeId,[string]$FlowId) {
+    $identity = Get-EvolutionObjectSha256 ([pscustomobject][ordered]@{
+        blockerFingerprint=[string]$Decision.blockerFingerprint;sourceDigest=[string]$Decision.sourceDigest
+        repairScopeDigest=[string]$Decision.repairScopeDigest;controllerStateDigest=[string]$Decision.controllerStateDigest
+        decisionInputDigest=[string]$Decision.decisionInputDigest;repairTarget=[string]$Decision.repairTarget
+    })
+    Add-EvolutionStageEvent (Join-Path $Paths.evidence 'repair-receipts.jsonl') ([pscustomobject][ordered]@{
+        schemaVersion=1;event='repair-pending';timestampUtc=[DateTime]::UtcNow.ToString('o')
+        changeId=$ChangeId;flowId=$FlowId;repairIdentity=$identity;targetStageKey=[string]$Decision.repairTarget
+        blockedAtStage=[string]$Decision.blockedAtStage;beforeRepairScopeDigest=[string]$Decision.repairScopeDigest
+    })
+    $identity
+}
+
+function Get-EvolutionV2PendingRepair($Paths,[string]$ChangeId,[string]$FlowId) {
+    $events = @(Read-EvolutionStageEvents (Join-Path $Paths.evidence 'repair-receipts.jsonl'))
+    $consumed = @($events | Where-Object { [string]$_.event -eq 'repair-consumed' } | ForEach-Object { [string]$_.repairIdentity })
+    @($events | Where-Object {
+        [string]$_.event -eq 'repair-pending' -and [string]$_.changeId -eq $ChangeId -and [string]$_.flowId -eq $FlowId -and
+        [string]$_.repairIdentity -notin $consumed
+    } | Select-Object -Last 1)
+}
+
+function Complete-EvolutionV2PendingRepair($Context,$Paths,$Snapshot,[string]$ChangeId,[string]$FlowId,[string]$CurrentStage) {
+    $pending = @(Get-EvolutionV2PendingRepair $Paths $ChangeId $FlowId)
+    if (-not $pending.Count -or [string]$pending[0].targetStageKey -ne $CurrentStage) {
+        return [pscustomobject]@{pending=$false;changed=$true}
+    }
+    $keys = @($Context.contract.workflow.stages | ForEach-Object { [string]$_.key })
+    $blockedIndex = [array]::IndexOf($keys,[string]$pending[0].blockedAtStage)
+    $currentSet = Get-EvolutionV2RepairScopeSet $Context $Paths $Snapshot.active $ChangeId $CurrentStage $blockedIndex
+    $before = [string]$pending[0].beforeRepairScopeDigest
+    $after = [string]$currentSet.sha256
+    if ($after -eq $before) {
+        return [pscustomobject]@{pending=$true;changed=$false;repairIdentity=[string]$pending[0].repairIdentity;beforeDigest=$before;afterDigest=$after}
+    }
+    Add-EvolutionStageEvent (Join-Path $Paths.evidence 'repair-receipts.jsonl') ([pscustomobject][ordered]@{
+        schemaVersion=1;event='repair-consumed';timestampUtc=[DateTime]::UtcNow.ToString('o')
+        changeId=$ChangeId;flowId=$FlowId;repairIdentity=[string]$pending[0].repairIdentity
+        targetStageKey=$CurrentStage;beforeRepairScopeDigest=$before;afterRepairScopeDigest=$after
+    })
+    [pscustomobject]@{pending=$true;changed=$true;repairIdentity=[string]$pending[0].repairIdentity;beforeDigest=$before;afterDigest=$after}
+}
+
+function Invoke-EvolutionV2Back($Context,$Paths,$Decision,$Snapshot,[string]$ChangeId,[string]$FlowId,[int]$Sequence) {
+    $keys = @($Context.contract.workflow.stages | ForEach-Object { [string]$_.key })
+    $targetIndex = [array]::IndexOf($keys,[string]$Decision.repairTarget)
+    $suffix = @($keys[$targetIndex..($keys.Count - 1)])
+    $reason = "arena:$($Decision.blockerFingerprint)"
+    $repairIdentity = Add-EvolutionV2PendingRepair $Paths $Decision $ChangeId $FlowId
+    $back = Invoke-MatrixCli $Context $Paths.worktree (Join-Path $Paths.homeRoot 'candidate') @('back',$ChangeId,'--to',([string]$Decision.repairTarget),'--reason',$reason,'--json') $Paths.evidence ("v2-back-{0:d3}" -f $Sequence) 10 $true
+    $payload = $back.payload
+    Assert-EvolutionV2CliIdentity $payload $ChangeId $FlowId
+    if ([string](Get-EvolutionProperty $payload 'from' '') -ne [string]$Decision.blockedAtStage -or
+        [string](Get-EvolutionProperty $payload 'to' '') -ne [string]$Decision.repairTarget -or
+        [string](Get-EvolutionProperty $payload 'currentStage' '') -ne [string]$Decision.repairTarget -or
+        [string](Get-EvolutionProperty $payload 'reason' '') -ne $reason -or
+        (ConvertTo-EvolutionCanonicalJson @((Get-EvolutionProperty $payload 'invalidated' @()))) -ne (ConvertTo-EvolutionCanonicalJson $suffix)) {
+        throw 'EVOLUTION_INFRA: matspec back receipt does not match the requested exact suffix invalidation.'
+    }
+    $fresh = Get-EvolutionV2Snapshot $Context $Paths $ChangeId $FlowId
+    if ([int]$fresh.revisionEpoch -ne ([int]$Snapshot.revisionEpoch + 1)) { throw 'EVOLUTION_INFRA: runtime backtrack epoch did not advance exactly once.' }
+    $history = @($fresh.history | Where-Object { [string](Get-EvolutionProperty $_ 'action' '') -eq 'backtrack' })
+    $last = $history[-1]
+    if ([string](Get-EvolutionProperty $last 'change' '') -ne $ChangeId -or
+        [string](Get-EvolutionProperty $last 'flowId' '') -ne $FlowId -or
+        [string](Get-EvolutionProperty $last 'from' '') -ne [string]$Decision.blockedAtStage -or
+        [string](Get-EvolutionProperty $last 'to' '') -ne [string]$Decision.repairTarget -or
+        (ConvertTo-EvolutionCanonicalJson @((Get-EvolutionProperty $last 'invalidated' @()))) -ne (ConvertTo-EvolutionCanonicalJson $suffix) -or
+        [string](Get-EvolutionProperty $last 'backtrackRecordDigest' '') -ne [string](Get-EvolutionProperty $payload 'backtrackRecordDigest' '') -or
+        [int](Get-EvolutionProperty $last 'backtrackOrdinal' 0) -ne [int](Get-EvolutionProperty $payload 'backtrackOrdinal' -1)) {
+        throw 'EVOLUTION_INFRA: matspec back payload and persisted history receipt do not match.'
+    }
+    $null = Sync-EvolutionV2BacktrackReceipts $Context $Paths $ChangeId $FlowId
+    $fresh
+}
+
+function Invoke-MatrixEvolutionOneRunV1($Context,$Row,[bool]$Resume=$false) {
     $runId = [string]$Row.runId
     $records = @(Get-EvolutionAttemptRecords $Context $runId | ForEach-Object { Get-EvolutionEffectiveAttempt $Context $_ })
     $decision = Get-EvolutionAttemptDecision $records $Resume
@@ -800,6 +1290,149 @@ function Invoke-MatrixEvolutionOneRun($Context,$Row,[bool]$Resume=$false) {
         else { 'workflow_failed' }
         $classification = Get-EvolutionOutcomeClassification $outcome $blockedTerminal
         Write-EvolutionRunState $Context $paths $Row $attempt $physicalRunId $classification $changeId $flowId $started $_.Exception.Message
+    }
+}
+
+function Invoke-MatrixEvolutionOneRunV2($Context,$Row,[bool]$Resume=$false) {
+    $runId = [string]$Row.runId
+    $records = @(Get-EvolutionAttemptRecords $Context $runId | ForEach-Object { Get-EvolutionEffectiveAttempt $Context $_ })
+    $decision = Get-EvolutionAttemptDecision $records $Resume
+    if ([string]$decision.action -eq 'return') { return $decision.record.state }
+    $attempt = [int]$decision.attempt
+    $attemptInfo = Initialize-EvolutionAttempt $Context $Row $attempt
+    $physicalRunId = [string]$attemptInfo.physicalRunId
+    $paths = $attemptInfo.paths
+    $statePath = Join-Path $paths.evidence 'state.json'
+    if (Test-Path -LiteralPath $statePath -PathType Leaf) {
+        $existing = Read-EvolutionJson $statePath
+        if ([string]$existing.status -in @('completed','failed','timed_out')) { return $existing }
+        if (-not $Resume) { throw "$runId has partial state; pass -Resume for exact-change recovery." }
+    }
+    $rawMaxBacktracks = Get-EvolutionProperty $Context.experiment.driverConfig 'maxBacktracks' $null
+    if ($null -eq $rawMaxBacktracks) { throw 'EVOLUTION_INFRA: v2 experiment must explicitly declare driverConfig.maxBacktracks.' }
+    $maxBacktracks = [int]$rawMaxBacktracks
+    if ($maxBacktracks -lt 0 -or [string]$rawMaxBacktracks -notmatch '^\d+$') { throw 'EVOLUTION_INFRA: driverConfig.maxBacktracks must be a non-negative integer.' }
+    $stageCount = @($Context.contract.workflow.stages).Count
+    $transitionCeiling = ($stageCount * ($maxBacktracks + 1)) + $maxBacktracks + 1
+    $transitionCount = 0
+    $started = [DateTime]::UtcNow
+    $changeId = Get-EvolutionChangeId $Context $Row $attempt
+    $flowId = ''
+    $blockedTerminal = $false
+    try {
+        $null = Assert-EvolutionCampaignContract $Context
+        $candidateHome = Join-Path $paths.homeRoot 'candidate'
+        $activeStatePath = Join-Path $paths.worktree "matspec\changes\$changeId\.matspec-state.json"
+        if ($Resume -and (Test-Path -LiteralPath $activeStatePath -PathType Leaf)) {
+            $active = Read-EvolutionJson $activeStatePath
+            $flowId = [string](Get-EvolutionProperty $active 'flowId' '')
+            if (-not $flowId) { throw 'EVOLUTION_INFRA: resumed MatrixSpec state has no flowId.' }
+            $snapshot = Sync-EvolutionV2BacktrackReceipts $Context $paths $changeId $flowId
+        }
+        else {
+            $start = Invoke-MatrixCli $Context $paths.worktree $candidateHome @('start',$changeId,'--json') $paths.evidence 'change-start' 10 $true
+            Assert-EvolutionCliIdentity $start.payload $changeId
+            $flowId = [string](Get-EvolutionProperty $start.payload 'flowId' '')
+            if (-not $flowId) { throw 'EVOLUTION_INFRA: MatrixSpec start returned no flowId.' }
+            $snapshot = Get-EvolutionV2Snapshot $Context $paths $changeId $flowId
+        }
+        $durableEvents = @(Read-EvolutionStageEvents (Join-Path $paths.evidence 'stage-events.jsonl'))
+        $transitionCount = @($durableEvents | Where-Object { [string]$_.event -in @('stage-accepted','backtrack-consumed') }).Count
+        $task = Get-Content -Raw -LiteralPath (Join-Path $Context.campaign 'task.md')
+        while ($true) {
+            $transitionCount++
+            if ($transitionCount -gt $transitionCeiling) {
+                $details = [pscustomobject][ordered]@{reason='transition-ceiling';transitionCount=$transitionCount;transitionCeiling=$transitionCeiling;revisionEpoch=[int]$snapshot.revisionEpoch}
+                $receipt = Write-EvolutionV2TerminalReceipt $Context $paths 'workflow_blocked' $changeId $flowId $details
+                $classification = Get-EvolutionOutcomeClassification 'workflow_failed' $blockedTerminal
+                return Write-EvolutionRunState $Context $paths $Row $attempt $physicalRunId $classification $changeId $flowId $started 'State transition ceiling was reached.' 'workflow_blocked'
+            }
+            $current = Get-EvolutionV2CurrentStage $Context $paths $changeId $flowId $transitionCount
+            $snapshot = Get-EvolutionV2Snapshot $Context $paths $changeId $flowId
+            if ([bool]$current.complete -or [string]$snapshot.currentStage -eq 'completed') {
+                $completion = Invoke-EvolutionFinalization $Context $paths $task $changeId $flowId $blockedTerminal
+                if (-not [bool]$completion.workflowCompleted) { throw 'EVOLUTION_INFRA: controller completion record was not completed.' }
+                $classification = Get-EvolutionOutcomeClassification 'completed' $blockedTerminal
+                return Write-EvolutionRunState $Context $paths $Row $attempt $physicalRunId $classification $changeId $flowId $started
+            }
+            if ($null -eq $current.stage) { throw 'EVOLUTION_INFRA: matspec go returned neither a current stage nor done.' }
+            $stageKey = [string](Get-EvolutionProperty $current.stage 'key' '')
+            if ($stageKey -ne [string]$snapshot.currentStage) { throw 'EVOLUTION_INFRA: matspec go stage does not match persisted currentStage.' }
+            $keys = @($Context.contract.workflow.stages | ForEach-Object { [string]$_.key })
+            $stageIndex = [array]::IndexOf($keys,$stageKey)
+            if ($stageIndex -lt 0) { throw "EVOLUTION_INFRA: runtime selected stage outside the contract: $stageKey" }
+            $contractStage = @($Context.contract.workflow.stages)[$stageIndex]
+            $checkerSourceBefore = $null
+            if ([string]$contractStage.handler -in @('validation','review')) {
+                $checkerSourceBefore = Get-EvolutionV2BlockerSourceSet $Context $paths $snapshot.active $changeId $stageKey
+            }
+            $work = Invoke-EvolutionV2StageWork $Context $paths $contractStage $current $task $changeId
+            $postWorkSnapshot = Get-EvolutionV2Snapshot $Context $paths $changeId $flowId
+            if ($null -ne $checkerSourceBefore) {
+                $checkerSourceAfter = Get-EvolutionV2BlockerSourceSet $Context $paths $postWorkSnapshot.active $changeId $stageKey
+                if ([string]$checkerSourceAfter.sha256 -ne [string]$checkerSourceBefore.sha256) {
+                    $details = [pscustomobject][ordered]@{
+                        reason='checker-source-mutated';stageKey=$stageKey
+                        beforeSourceDigest=[string]$checkerSourceBefore.sha256;afterSourceDigest=[string]$checkerSourceAfter.sha256
+                    }
+                    $receipt = Write-EvolutionV2TerminalReceipt $Context $paths 'workflow_blocked' $changeId $flowId $details
+                    $classification = Get-EvolutionOutcomeClassification 'workflow_failed' $blockedTerminal
+                    return Write-EvolutionRunState $Context $paths $Row $attempt $physicalRunId $classification $changeId $flowId $started 'Checker modified its frozen evidence inputs.' 'workflow_blocked'
+                }
+            }
+            $repairCheck = Complete-EvolutionV2PendingRepair $Context $paths $postWorkSnapshot $changeId $flowId $stageKey
+            if ([bool]$repairCheck.pending -and -not [bool]$repairCheck.changed) {
+                $details = [pscustomobject][ordered]@{reason='repair-scope-unchanged';stageKey=$stageKey;repair=$repairCheck}
+                $receipt = Write-EvolutionV2TerminalReceipt $Context $paths 'workflow_blocked' $changeId $flowId $details
+                $classification = Get-EvolutionOutcomeClassification 'workflow_failed' $blockedTerminal
+                return Write-EvolutionRunState $Context $paths $Row $attempt $physicalRunId $classification $changeId $flowId $started 'Repair target owner did not change the frozen repair scope.' 'workflow_blocked'
+            }
+            $confirm = Invoke-EvolutionV2FormalConfirm $Context $paths $contractStage $changeId $flowId $stageIndex $transitionCount $work.extra
+            if ([bool]$confirm.accepted) {
+                $blockedTerminal = $blockedTerminal -or [bool](Get-EvolutionProperty $work.extra 'blockedTerminal' $false)
+                $snapshot = $confirm.snapshot
+                continue
+            }
+            $code = [string](Get-EvolutionProperty $confirm.payload 'code' '')
+            if ($code -eq 'STAGE_VERDICT_BLOCKED') {
+                $recovery = Get-EvolutionV2NormalizedBlockedVerdict $Context $paths $confirm.payload $snapshot $changeId $flowId $work.decisionInputRecords
+                $repeated = Test-EvolutionV2RepeatedDecision $paths $recovery
+                Add-EvolutionV2RecoveryDecision $paths $recovery
+                if ($repeated -or [int]$snapshot.revisionEpoch -ge $maxBacktracks) {
+                    $reason = if ($repeated) { 'repeated-decision-state' } else { 'max-backtracks' }
+                    $details = [pscustomobject][ordered]@{reason=$reason;maxBacktracks=$maxBacktracks;recovery=$recovery}
+                    $receipt = Write-EvolutionV2TerminalReceipt $Context $paths 'workflow_blocked' $changeId $flowId $details
+                    $classification = Get-EvolutionOutcomeClassification 'workflow_failed' $blockedTerminal
+                    return Write-EvolutionRunState $Context $paths $Row $attempt $physicalRunId $classification $changeId $flowId $started "Workflow recovery stopped: $reason" 'workflow_blocked'
+                }
+                $snapshot = Invoke-EvolutionV2Back $Context $paths $recovery $snapshot $changeId $flowId $transitionCount
+                continue
+            }
+            if ($code -like 'STAGE_VERDICT_*') {
+                $details = [pscustomobject][ordered]@{code=$code;stageKey=$stageKey;payload=$confirm.payload;controllerStateDigest=[string]$snapshot.controllerStateDigest}
+                $receipt = Write-EvolutionV2TerminalReceipt $Context $paths 'verdict_invalid' $changeId $flowId $details
+                $classification = Get-EvolutionOutcomeClassification 'workflow_failed' $blockedTerminal
+                return Write-EvolutionRunState $Context $paths $Row $attempt $physicalRunId $classification $changeId $flowId $started "Formal verdict was invalid: $code" 'verdict_invalid'
+            }
+            throw "EVOLUTION_INFRA: formal confirm failed outside verdict handling: $code"
+        }
+    }
+    catch {
+        $outcome = if (-not (Test-EvolutionCandidateBehaviorStarted $paths) -or (Test-EvolutionInfrastructureError $_.Exception)) {
+            'infrastructure_invalid'
+        }
+        elseif (Test-EvolutionTimeoutError $_.Exception) { 'workflow_timed_out' }
+        else { 'workflow_failed' }
+        $classification = Get-EvolutionOutcomeClassification $outcome $blockedTerminal
+        Write-EvolutionRunState $Context $paths $Row $attempt $physicalRunId $classification $changeId $flowId $started $_.Exception.Message
+    }
+}
+
+function Invoke-MatrixEvolutionOneRun($Context,$Row,[bool]$Resume=$false) {
+    switch ([string]$Context.contract.adapterProtocol) {
+        'matrixspec-start-go-accept-done-v1' { Invoke-MatrixEvolutionOneRunV1 $Context $Row $Resume }
+        'matrixspec-start-go-accept-back-done-v2' { Invoke-MatrixEvolutionOneRunV2 $Context $Row $Resume }
+        default { throw "EVOLUTION_INFRA: unsupported MatrixSpec evolution adapter protocol: $($Context.contract.adapterProtocol)" }
     }
 }
 

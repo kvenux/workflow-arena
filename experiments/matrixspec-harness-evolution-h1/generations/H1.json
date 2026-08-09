@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 2,
+  "generationId": "H1",
+  "adapterProtocol": "matrixspec-start-go-accept-back-done-v2",
+  "source": {
+    "repository": "local-independent-checkout",
+    "checkout": "tools/matrixspec",
+    "commit": "2291c4b5b119e00df751d841a81e12afdecac443",
+    "tree": "dd37a8a1f8102bcb606776767cff68691e35616c"
+  },
+  "parent": {
+    "generationId": "H0",
+    "commit": "a93d0b8d804db4b7864159f8b04234a457c18f1e",
+    "tree": "8c26cd2b18c05cec0fd52dc90d745e11d10b4490"
+  },
+  "evolutionSurface": {
+    "allowedPaths": [
+      "src/args.js",
+      "src/cli.js",
+      "src/state.js",
+      "src/stage-verdict.js",
+      "test/cli.test.js"
+    ],
+    "excludedFeatures": [
+      "enforceStageChecksOnAccept",
+      "profiles",
+      "metrics",
+      "integration"
+    ]
+  },
+  "workflow": {
+    "stages": [
+      { "key": "proposal", "handler": "document", "requiredForDone": true },
+      { "key": "delta-spec", "handler": "document", "requiredForDone": true },
+      { "key": "delta-design", "handler": "document", "requiredForDone": true },
+      { "key": "tasks", "handler": "document", "requiredForDone": true },
+      {
+        "key": "validation",
+        "handler": "validation",
+        "requiredForDone": true,
+        "checker": {
+          "evidenceInputs": [
+            { "kind": "stage-artifact", "stageKey": "proposal" },
+            { "kind": "stage-artifact", "stageKey": "delta-spec" },
+            { "kind": "stage-artifact", "stageKey": "delta-design" },
+            { "kind": "stage-artifact", "stageKey": "tasks" },
+            { "kind": "full-document", "path": "matspec/specs/spec.md" },
+            { "kind": "full-document", "path": "matspec/specs/design.md" }
+          ]
+        }
+      },
+      { "key": "implementation", "handler": "implementation", "requiredForDone": true },
+      {
+        "key": "review",
+        "handler": "review",
+        "requiredForDone": true,
+        "checker": {
+          "evidenceInputs": [
+            { "kind": "stage-artifact", "stageKey": "proposal" },
+            { "kind": "stage-artifact", "stageKey": "delta-spec" },
+            { "kind": "stage-artifact", "stageKey": "delta-design" },
+            { "kind": "stage-artifact", "stageKey": "tasks" },
+            { "kind": "stage-artifact", "stageKey": "validation" },
+            { "kind": "full-document", "path": "matspec/specs/spec.md" },
+            { "kind": "full-document", "path": "matspec/specs/design.md" },
+            { "kind": "product-projection" },
+            { "kind": "evidence-receipt", "path": "matspec/changes/{change}/focused-verification.json" }
+          ]
+        }
+      }
+    ],
+    "finalizationFiles": [
+      "matspec/specs/spec.md",
+      "matspec/specs/design.md"
+    ]
+  },
+  "billableActors": ["candidate", "validator", "reviewer"]
+}
