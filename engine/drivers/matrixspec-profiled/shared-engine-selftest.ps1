@@ -22,6 +22,10 @@ try {
     if ($defaultArguments -notcontains 'default_permissions=":workspace"') { throw 'Codex argument default no longer preserves workspace permissions.' }
     $readOnlyArguments = New-MatrixCodexArguments 'model' 'high' 'final.txt' '' $testRoot ':read-only'
     if ($readOnlyArguments -notcontains 'default_permissions=":read-only"') { throw 'Codex arguments did not honor explicit read-only permissions.' }
+    $codexExecutable = Get-MatrixCodexExecutable
+    if (-not $IsWindows -and -not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $codexExecutable) 'codex-code-mode-host') -PathType Leaf)) {
+        throw 'Resolved Codex executable does not have the required bundled code-mode host sibling.'
+    }
 
     if ($IsMacOS) {
         $baseline = Join-Path $testRoot 'baseline-runtime'

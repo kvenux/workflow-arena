@@ -53,8 +53,8 @@ function Assert-EvolutionRoleConfiguration($Context) {
 }
 
 function Assert-EvolutionCodexCli {
-    $command = Get-Command $(if ($IsWindows) { 'codex.cmd' } else { 'codex' }) -ErrorAction Stop
-    $versionText = ([string](& $command.Source --version 2>&1)).Trim()
+    $command = Get-MatrixCodexExecutable
+    $versionText = ([string](& $command --version 2>&1)).Trim()
     if ($LASTEXITCODE -ne 0 -or $versionText -notmatch '^codex-cli\s+(?<version>\d+\.\d+\.\d+)') {
         throw "Unsupported Codex CLI version response: $versionText"
     }
@@ -256,6 +256,17 @@ function Get-EvolutionAttemptDecision($Records,[bool]$Resume) {
     [pscustomobject]@{action='resume';attempt=[int]$last.attempt;record=$last}
 }
 
+function Get-EvolutionClassificationCorrection($Context,[string]$PhysicalRunId) {
+    $path = Join-Path $Context.campaign "state\classification-corrections\$PhysicalRunId.json"
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
+    $correction = Read-EvolutionJson $path
+    if ([string]$correction.physicalRunId -ne $PhysicalRunId -or [string]$correction.validity -ne 'infrastructure_invalid' -or
+        [string]::IsNullOrWhiteSpace([string]$correction.reason)) {
+        throw "EVOLUTION_INFRA: malformed classification correction: $PhysicalRunId"
+    }
+    $correction
+}
+
 function Write-EvolutionPreparationFailureState($Context,$Row,[int]$Attempt,[Exception]$Exception) {
     $physicalRunId = Get-EvolutionAttemptKey ([string]$Row.runId) $Attempt
     $paths = Get-MatrixRunPaths $Context $physicalRunId
@@ -417,13 +428,13 @@ function Get-EvolutionActiveState($Context,$Paths,[string]$ChangeId) {
 }
 
 function Get-EvolutionCurrentStage($Context,$Paths,[string]$ChangeId,[string]$FlowId,[string]$ExpectedKey,[int]$Index) {
-    $home = Join-Path $Paths.homeRoot 'candidate'
-    $go = Invoke-MatrixCli $Context $Paths.worktree $home @('go',$ChangeId,'--json') $Paths.evidence ("go-{0:d2}-{1}" -f ($Index + 1),$ExpectedKey) 10 $true
+    $candidateHome = Join-Path $Paths.homeRoot 'candidate'
+    $go = Invoke-MatrixCli $Context $Paths.worktree $candidateHome @('go',$ChangeId,'--json') $Paths.evidence ("go-{0:d2}-{1}" -f ($Index + 1),$ExpectedKey) 10 $true
     Assert-EvolutionCliIdentity $go.payload $ChangeId $FlowId
     if ([string](Get-EvolutionProperty $go.payload 'nextAction' '') -eq 'review' -and $ExpectedKey -eq 'review') {
-        $entry = Invoke-MatrixCli $Context $Paths.worktree $home @('review',$ChangeId,'--json') $Paths.evidence 'review-entry' 10 $true
+        $entry = Invoke-MatrixCli $Context $Paths.worktree $candidateHome @('review',$ChangeId,'--json') $Paths.evidence 'review-entry' 10 $true
         Assert-EvolutionCliIdentity $entry.payload $ChangeId $FlowId
-        $go = Invoke-MatrixCli $Context $Paths.worktree $home @('go',$ChangeId,'--json') $Paths.evidence 'go-review-after-entry' 10 $true
+        $go = Invoke-MatrixCli $Context $Paths.worktree $candidateHome @('go',$ChangeId,'--json') $Paths.evidence 'go-review-after-entry' 10 $true
         Assert-EvolutionCliIdentity $go.payload $ChangeId $FlowId
     }
     $stage = Get-EvolutionProperty $go.payload 'stage' $null
@@ -673,6 +684,10 @@ function Test-EvolutionTimeoutError([Exception]$Exception) {
     $Exception.ToString() -match '(?i)timed?\s*out|timeout'
 }
 
+function Test-EvolutionCandidateBehaviorStarted($Paths) {
+    @(Get-ChildItem -LiteralPath $Paths.evidence -Filter 'candidate-*-turn-*.jsonl' -File -ErrorAction SilentlyContinue).Count -gt 0
+}
+
 function Write-EvolutionRunState($Context,$Paths,$Row,[int]$Attempt,[string]$PhysicalRunId,$Classification,[string]$ChangeId,[string]$FlowId,[DateTime]$Started,[string]$ErrorMessage='') {
     $state = [ordered]@{
         schemaVersion=1;runId=[string]$Row.runId;cellId=[string]$Row.runId;physicalRunId=$PhysicalRunId;attempt=$Attempt
@@ -756,7 +771,7 @@ function Invoke-MatrixEvolutionOneRun($Context,$Row,[bool]$Resume=$false) {
         Write-EvolutionRunState $Context $paths $Row $attempt $physicalRunId $classification $changeId $flowId $started
     }
     catch {
-        $outcome = if (-not $behaviorStarted -or (Test-EvolutionInfrastructureError $_.Exception)) {
+        $outcome = if (-not (Test-EvolutionCandidateBehaviorStarted $paths) -or (Test-EvolutionInfrastructureError $_.Exception)) {
             'infrastructure_invalid'
         }
         elseif (Test-EvolutionTimeoutError $_.Exception) { 'workflow_timed_out' }
@@ -833,8 +848,17 @@ function Invoke-MatrixEvolutionFreeze {
             $attemptCount++
             $paths = Get-MatrixRunPaths $context ([string]$record.physicalRunId)
             $state = Read-EvolutionJson (Join-Path $paths.evidence 'state.json')
+            $correction = Get-EvolutionClassificationCorrection $context ([string]$record.physicalRunId)
+            $effectiveStateValidity = if ($null -ne $correction) { [string]$correction.validity } else { [string]$state.validity }
             if ([string]$state.status -notin @('completed','failed','timed_out','infrastructure_invalid')) { throw "Cannot freeze non-terminal attempt: $($record.physicalRunId)" }
-            if ([string]$state.validity -eq 'valid_behavior') {
+            $existingManifestPath = Join-Path $paths.evidence 'manifest.json'
+            if (Test-Path -LiteralPath $existingManifestPath -PathType Leaf) {
+                $existingManifest = Test-EvolutionEvidenceManifest $paths.evidence
+                if (-not $existingManifest.ok) { throw "Existing frozen attempt evidence drifted: $($record.physicalRunId)" }
+                if ($effectiveStateValidity -eq 'infrastructure_invalid') { $invalid++ }
+                continue
+            }
+            if ($effectiveStateValidity -eq 'valid_behavior') {
                 try {
                 Assert-MatrixFrozenGit $paths.worktree ([string]$context.task.baseline.commit) -AllowDirty | Out-Null
                 $tests = @(Invoke-MatrixFocusedTests $context $paths)
@@ -858,7 +882,7 @@ function Invoke-MatrixEvolutionFreeze {
             Copy-MatrixSessionTrees $paths
             Write-EvolutionJson (Join-Path $paths.evidence 'freeze.json') ([ordered]@{
                 schemaVersion=1;runId=[string]$row.runId;physicalRunId=[string]$record.physicalRunId;attempt=[int]$record.attempt
-                validity=[string]$state.validity;frozenAtUtc=[DateTime]::UtcNow.ToString('o')
+                validity=$effectiveStateValidity;frozenAtUtc=[DateTime]::UtcNow.ToString('o')
             })
             Write-MatrixEvidenceManifest $paths.evidence
         }
@@ -896,6 +920,7 @@ function Invoke-MatrixEvolutionAudit {
       foreach ($record in @(Get-EvolutionAttemptRecords $context ([string]$row.runId))) {
         $paths = Get-MatrixRunPaths $context ([string]$record.physicalRunId)
         $state = Read-EvolutionJson (Join-Path $paths.evidence 'state.json')
+        $correction = Get-EvolutionClassificationCorrection $context ([string]$record.physicalRunId)
         $manifest = Test-EvolutionEvidenceManifest $paths.evidence
         $findings = @($manifest.findings)
         $workflowFindings = @()
@@ -923,13 +948,16 @@ function Invoke-MatrixEvolutionAudit {
             else { $workflowFindings += "behavior-outcome:$($state.behaviorOutcome)" }
             if (-not (Test-MatrixFocusedTestsPassed $tests)) { $workflowFindings += 'focused-tests-failed' }
         }
-        $effectiveValidity = if ($findings.Count -and [string]$state.validity -eq 'valid_behavior') { 'infrastructure_invalid' } else { [string]$state.validity }
+        $effectiveValidity = if ($null -ne $correction) { [string]$correction.validity }
+            elseif ($findings.Count -and [string]$state.validity -eq 'valid_behavior') { 'infrastructure_invalid' }
+            else { [string]$state.validity }
         $audit = [ordered]@{
             schemaVersion=1;runId=[string]$row.runId;physicalRunId=[string]$record.physicalRunId;attempt=[int]$record.attempt
             originalValidity=[string]$state.validity;validity=$effectiveValidity
             evidenceIntegrityPassed=($findings.Count -eq 0);workflowCompleted=[bool]$state.workflowCompleted
             focusedTestsPassed=($effectiveValidity -eq 'valid_behavior' -and (Test-MatrixFocusedTestsPassed $tests))
             passed=($findings.Count -eq 0);findings=$findings;workflowFindings=$workflowFindings
+            classificationCorrection=if($null -ne $correction){$correction}else{$null}
         }
         Write-EvolutionJson (Join-Path $context.campaign "audit\attempts\$($record.physicalRunId).json") $audit
         $audits += $audit
@@ -942,9 +970,10 @@ function Invoke-MatrixEvolutionAudit {
 function Get-EvolutionEffectiveAttempt($Context,$Record) {
     $auditPath = Join-Path $Context.campaign "audit\attempts\$($Record.physicalRunId).json"
     $audit = if (Test-Path -LiteralPath $auditPath -PathType Leaf) { Read-EvolutionJson $auditPath } else { $null }
+    $correction = Get-EvolutionClassificationCorrection $Context ([string]$Record.physicalRunId)
     [pscustomobject]@{
-        attempt=[int]$Record.attempt;physicalRunId=[string]$Record.physicalRunId;state=$Record.state;audit=$audit
-        validity=if($null -ne $audit){[string]$audit.validity}else{[string]$Record.state.validity}
+        attempt=[int]$Record.attempt;physicalRunId=[string]$Record.physicalRunId;state=$Record.state;audit=$audit;correction=$correction
+        validity=if($null -ne $correction){[string]$correction.validity}elseif($null -ne $audit){[string]$audit.validity}else{[string]$Record.state.validity}
     }
 }
 

@@ -108,6 +108,30 @@ finally {
 $attempt1 = [pscustomobject]@{attempt=1;physicalRunId='cell-attempt-01';validity='infrastructure_invalid';state=[pscustomobject]@{status='infrastructure_invalid';validity='infrastructure_invalid'}}
 $replacement = Get-EvolutionAttemptDecision @($attempt1) $true
 Assert-True ([string]$replacement.action -eq 'new' -and [int]$replacement.attempt -eq 2) 'Resume must replace an infrastructure-invalid attempt with an independent next attempt.'
+$behaviorEvidenceRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-behavior-evidence-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    [IO.Directory]::CreateDirectory($behaviorEvidenceRoot) | Out-Null
+    $behaviorPaths = [pscustomobject]@{evidence=$behaviorEvidenceRoot}
+    Assert-True (-not (Test-EvolutionCandidateBehaviorStarted $behaviorPaths)) 'Controller-only activity must not count as Candidate behavior.'
+    [IO.File]::WriteAllText((Join-Path $behaviorEvidenceRoot 'candidate-document-turn-01.jsonl'), "{}`n", [Text.UTF8Encoding]::new($false))
+    Assert-True (Test-EvolutionCandidateBehaviorStarted $behaviorPaths) 'Candidate session evidence must mark behavior as started.'
+}
+finally {
+    if (Test-Path -LiteralPath $behaviorEvidenceRoot) { Remove-Item -LiteralPath $behaviorEvidenceRoot -Recurse -Force }
+}
+$correctionRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-correction-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    $correctionContext = [pscustomobject]@{campaign=$correctionRoot}
+    $correctionPath = Join-Path $correctionRoot 'state/classification-corrections/cell-attempt-01.json'
+    Write-EvolutionJson $correctionPath ([ordered]@{schemaVersion=1;physicalRunId='cell-attempt-01';validity='infrastructure_invalid';reason='pre-candidate-controller-failure'})
+    $corrected = Get-EvolutionEffectiveAttempt $correctionContext ([pscustomobject]@{
+        attempt=1;physicalRunId='cell-attempt-01';state=[pscustomobject]@{validity='valid_behavior'}
+    })
+    Assert-True ([string]$corrected.validity -eq 'infrastructure_invalid') 'An external provenance correction must override a misclassified behavior attempt without editing run evidence.'
+}
+finally {
+    if (Test-Path -LiteralPath $correctionRoot) { Remove-Item -LiteralPath $correctionRoot -Recurse -Force }
+}
 $orphanRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-orphan-selftest-" + [guid]::NewGuid().ToString('N'))
 try {
     $orphanEvidence = Join-Path $orphanRoot 'runs/cell-attempt-01'
@@ -326,5 +350,12 @@ try {
 finally {
     if (Test-Path -LiteralPath $operatorEvidence) { Remove-Item -LiteralPath $operatorEvidence -Recurse -Force }
 }
+
+$homeBefore = $HOME
+function Invoke-MatrixCli {
+    [pscustomobject]@{payload=[pscustomobject]@{ok=$true;change='change';flowId='flow';stage=[pscustomobject]@{key='proposal'}}}
+}
+$null = Get-EvolutionCurrentStage ([pscustomobject]@{}) ([pscustomobject]@{worktree='.';homeRoot='.';evidence='.'}) 'change' 'flow' 'proposal' 0
+Assert-True ($HOME -eq $homeBefore) 'Stage lookup must not assign PowerShell reserved HOME through a case-insensitive local variable.'
 
 [pscustomobject]@{status='passed';tests=34;modelCalls=0}

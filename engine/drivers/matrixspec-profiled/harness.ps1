@@ -32,6 +32,27 @@ function Get-MatrixValue($Object, [string]$Name, $Default = $null) {
     $property.Value
 }
 
+function Get-MatrixCodexExecutable([string]$Command = '') {
+    $source = if ($Command) { $Command } else { (Get-Command $(if ($IsWindows) { 'codex.cmd' } else { 'codex' }) -ErrorAction Stop).Source }
+    if ($IsWindows) { return $source }
+    $candidates = [Collections.Generic.List[string]]::new()
+    $candidates.Add([IO.Path]::GetFullPath($source))
+    try {
+        $item = Get-Item -LiteralPath $source -ErrorAction Stop
+        if ($item.LinkType) {
+            $target = $item.ResolveLinkTarget($true)
+            if ($null -ne $target) { $candidates.Add([IO.Path]::GetFullPath($target.FullName)) }
+        }
+    }
+    catch {}
+    $candidates.Add('/Applications/ChatGPT.app/Contents/Resources/codex')
+    foreach ($candidate in @($candidates | Select-Object -Unique)) {
+        $hostExecutable = Join-Path (Split-Path -Parent $candidate) 'codex-code-mode-host'
+        if ((Test-Path -LiteralPath $candidate -PathType Leaf) -and (Test-Path -LiteralPath $hostExecutable -PathType Leaf)) { return $candidate }
+    }
+    throw "Matrix Codex executable has no sibling codex-code-mode-host: $source"
+}
+
 function Get-MatrixResumeStageKey($ResumeStage) {
     $nextAction = [string](Get-MatrixValue $ResumeStage 'nextAction' '')
     if ($nextAction -eq 'done') { return 'done' }
@@ -298,7 +319,7 @@ function Invoke-MatrixCodexTurn {
     $capacityRetries = 3
     for ($attempt = 0; $attempt -le $capacityRetries; $attempt++) {
         $arguments = New-MatrixCodexArguments -Model $Model -Effort $Effort -FinalPath $final -ThreadId $retryThread -WorkingDirectory $Worktree -Permissions $Permissions
-        $result = Invoke-MatrixProcess -Executable (Get-Command $(if ($IsWindows) { 'codex.cmd' } else { 'codex' }) -ErrorAction Stop).Source -Arguments $arguments -WorkingDirectory $Worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes $TimeoutMinutes -InputText $Prompt -Environment $environment
+        $result = Invoke-MatrixProcess -Executable (Get-MatrixCodexExecutable) -Arguments $arguments -WorkingDirectory $Worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes $TimeoutMinutes -InputText $Prompt -Environment $environment
         if ($result.exitCode -eq 0 -or -not (Test-MatrixCapacityFailure $result) -or $attempt -eq $capacityRetries) { break }
 
         $attemptNumber = $attempt + 1
@@ -2014,7 +2035,7 @@ function Invoke-MatrixOneJudge($Context,[string]$Candidate,[int]$Replicate) {
         '-c','sandbox_workspace_write.network_access=false','-s','read-only','-C',$package,
         '--output-schema',(Join-Path $Context.campaign 'evaluation\judge-output.schema.json'),'-o',$final,'-'
     )
-    $process = Invoke-MatrixProcess -Executable (Get-Command $(if ($IsWindows) { 'codex.cmd' } else { 'codex' }) -ErrorAction Stop).Source -Arguments $arguments -WorkingDirectory $package -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes ([int]$Context.experiment.driverConfig.judgeTimeoutMinutes) -InputText $prompt -Environment @{CODEX_HOME=$judgeHome}
+    $process = Invoke-MatrixProcess -Executable (Get-MatrixCodexExecutable) -Arguments $arguments -WorkingDirectory $package -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes ([int]$Context.experiment.driverConfig.judgeTimeoutMinutes) -InputText $prompt -Environment @{CODEX_HOME=$judgeHome}
     if ($process.timedOut -or $process.exitCode -ne 0) { throw "Judge failed: $Candidate/$Replicate" }
     $postJudgeManifest = Assert-MatrixJudgePackage $package
     if ([string]$postJudgeManifest.packageHash -ne [string]$packageManifest.packageHash) { throw "Judge package changed during evaluation: $Candidate/$Replicate" }
