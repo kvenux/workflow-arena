@@ -47,7 +47,12 @@
     "node": {
       "version": "22.17.1",
       "npmVersion": "10.9.2",
-      "lockfile": "packs/tasks/eslint-preserve-caught-error/runtime/package-lock.json"
+      "lockfile": "packs/tasks/eslint-preserve-caught-error/runtime/package-lock.json",
+      "readinessPolicy": "package-engines-and-prepared-host-closure",
+      "supportedEngines": "^20.19.0 || ^22.13.0 || >=24",
+      "hostPlatform": { "os": "darwin", "arch": "arm64" },
+      "preparedNodeModules": "baselines/eslint-preserve-caught-error/node_modules",
+      "receipt": ".scratch/matrixspec-d2-runtime-prep/runtime-receipt.json"
     }
   },
   "isolation": {

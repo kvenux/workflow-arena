@@ -25,6 +25,15 @@
     "productDiffPaths": ["lib/rules/preserve-caught-error.js", "lib/types/rules.d.ts", "docs/src/rules/preserve-caught-error.md", "tests/lib/rules/preserve-caught-error.js", "tools/config-rule.js", "tests/tools/config-rule.js", "tests/fixtures/config-rule/schemas.js"],
     "judgeContextPaths": ["lib/rules/preserve-caught-error.js", "lib/types/rules.d.ts", "docs/src/rules/preserve-caught-error.md"]
   },
-  "runtime": {"node": {"version": "22.17.1", "npmVersion": "10.9.2", "lockfile": "packs/tasks/eslint-preserve-caught-error/runtime/package-lock.json"}},
+  "runtime": {"node": {
+    "version": "22.17.1",
+    "npmVersion": "10.9.2",
+    "lockfile": "packs/tasks/eslint-preserve-caught-error/runtime/package-lock.json",
+    "readinessPolicy": "package-engines-and-prepared-host-closure",
+    "supportedEngines": "^20.19.0 || ^22.13.0 || >=24",
+    "hostPlatform": {"os": "darwin", "arch": "arm64"},
+    "preparedNodeModules": "baselines/eslint-preserve-caught-error/node_modules",
+    "receipt": ".scratch/matrixspec-d2-runtime-prep/runtime-receipt.json"
+  }},
   "isolation": {"requireSingleCommit": true, "requireNoRemotes": true, "networkDuringRun": false, "hideSiblingRuns": true, "hideGroundTruthFromCandidate": true}
 }

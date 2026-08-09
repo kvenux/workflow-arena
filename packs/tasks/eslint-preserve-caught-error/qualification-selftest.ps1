@@ -98,6 +98,8 @@ $expected = [ordered]@{
     capabilityCommit = 'f7c4911ecdc3892abfde216921e53d301c96f883'
     node = '22.17.1'
     npm = '10.9.2'
+    supportedEngines = '^20.19.0 || ^22.13.0 || >=24'
+    readinessPolicy = 'package-engines-and-prepared-host-closure'
     lockSha256 = '0e22748971efe042748bee7c237943b126841969ca47132692eea51a8324949c'
     acceptanceFixtureLockSha256 = 'e3bcb5c1819cee4ca0d6f64d2e1675970c9b1b0b690645acfd657c328f4b9e48'
 }
@@ -174,6 +176,11 @@ $runtime = $task.runtime.node
 if ([string]$runtime.version -ne $expected.node -or [string]$runtime.npmVersion -ne $expected.npm) {
     throw 'D2 Node.js/npm runtime pin changed.'
 }
+if ([string]$runtime.readinessPolicy -ne $expected.readinessPolicy -or
+    [string]$runtime.supportedEngines -ne $expected.supportedEngines -or
+    [string]$runtime.hostPlatform.os -ne 'darwin' -or [string]$runtime.hostPlatform.arch -ne 'arm64') {
+    throw 'D2 host-compatible runtime readiness policy changed.'
+}
 $lockPath = [IO.Path]::GetFullPath((Join-Path $workspace ([string]$runtime.lockfile)))
 $lock = Get-Content -Raw -LiteralPath $lockPath | ConvertFrom-Json -AsHashtable
 $package = Read-Json (Join-Path $baseline 'package.json')
@@ -185,56 +192,143 @@ if ([int]$lock['lockfileVersion'] -ne 3 -or [string]$lockRoot['name'] -ne [strin
     [string]$lockRoot['version'] -ne [string]$package.version) {
     throw 'D2 runtime lock does not describe the pinned source package.'
 }
-$incompleteNativeBindingRecords = [Collections.Generic.List[string]]::new()
-$completeNativeBindingRecords = 0
-foreach ($parent in @('oxc-parser', 'oxc-resolver')) {
-    $parentKey = "node_modules/$parent"
-    $declaredBindings = $lock['packages'][$parentKey]['optionalDependencies']
-    foreach ($binding in $declaredBindings.Keys) {
-        $hoistedKey = "node_modules/$binding"
-        $nestedKey = "$parentKey/node_modules/$binding"
-        $record = if ($lock['packages'].ContainsKey($hoistedKey)) {
-            $lock['packages'][$hoistedKey]
-        }
-        elseif ($lock['packages'].ContainsKey($nestedKey)) {
-            $lock['packages'][$nestedKey]
-        }
-        else { $null }
-        $reasons = [Collections.Generic.List[string]]::new()
-        if ($null -eq $record) {
-            $reasons.Add('missing package record')
-        }
-        else {
-            if ([string]$record['version'] -ne [string]$declaredBindings[$binding]) { $reasons.Add('missing or mismatched version') }
-            if ([string]::IsNullOrWhiteSpace([string]$record['resolved'])) { $reasons.Add('missing resolved tarball') }
-            if ([string]::IsNullOrWhiteSpace([string]$record['integrity'])) { $reasons.Add('missing integrity') }
-            if (-not [bool]$record['optional']) { $reasons.Add('optional flag is not true') }
-            if (@($record['os']).Count -eq 0) { $reasons.Add('missing os metadata') }
-            if (@($record['cpu']).Count -eq 0) { $reasons.Add('missing cpu metadata') }
-        }
-        if ($reasons.Count) { $incompleteNativeBindingRecords.Add("$parent -> $binding ($($reasons -join ', '))") }
-        else { $completeNativeBindingRecords++ }
-    }
-}
-$nativeBindingRecordMetadataComplete = $incompleteNativeBindingRecords.Count -eq 0
-$requiredHostBindings = @(
-    '@oxc-parser/binding-darwin-arm64'
-    '@oxc-resolver/binding-darwin-arm64'
-)
-$hostNativeRecordsComplete = -not @($incompleteNativeBindingRecords | Where-Object {
-    $entry = [string]$_
-    @($requiredHostBindings | Where-Object { $entry -like "*$_*" }).Count
-}).Count
-# No authoritative darwin-arm64 package records means there is no resolved URL
-# and integrity with which to bind a cached tarball. The reviewed inputs also do
-# not contain a frozen node_modules tree/receipt, so readiness must stay closed.
-$hostNativeTarballsCached = $false
-$frozenDependencyTreeVerified = $false
-$nativeBindingClosureFrozen = $nativeBindingRecordMetadataComplete -and $hostNativeRecordsComplete -and $hostNativeTarballsCached -and $frozenDependencyTreeVerified
-
 $nodeVersion = ((& node --version | Out-String).Trim()).TrimStart('v')
 $npmVersion = (& npm --version | Out-String).Trim()
-$runtimeIdentityMatch = $nodeVersion -eq $expected.node -and $npmVersion -eq $expected.npm
+$nodeModules = [IO.Path]::GetFullPath((Join-Path $workspace ([string]$runtime.preparedNodeModules)))
+$receiptPath = [IO.Path]::GetFullPath((Join-Path $workspace ([string]$runtime.receipt)))
+$projectedLockPath = Join-Path (Split-Path -Parent $receiptPath) 'package-lock.darwin-arm64.json'
+$dependencyTreePath = Join-Path (Split-Path -Parent $receiptPath) 'dependency-tree.json'
+$requiredHostBindings = @(
+    [ordered]@{
+        parent = 'oxc-parser'
+        name = '@oxc-parser/binding-darwin-arm64'
+        version = '0.140.0'
+        resolved = 'https://registry.npmjs.org/@oxc-parser/binding-darwin-arm64/-/binding-darwin-arm64-0.140.0.tgz'
+        integrity = 'sha512-G6VK0nK61pH0d0mBjUqSZbVxGqqO5uzeginLDQj+gOO6ObfJjXRwgkD/ol0w1INcnFeAb6YGGO7qc3ueGHaycQ=='
+        binary = 'parser.darwin-arm64.node'
+    },
+    [ordered]@{
+        parent = 'oxc-resolver'
+        name = '@oxc-resolver/binding-darwin-arm64'
+        version = '11.24.2'
+        resolved = 'https://registry.npmjs.org/@oxc-resolver/binding-darwin-arm64/-/binding-darwin-arm64-11.24.2.tgz'
+        integrity = 'sha512-At29QEMF6HajbQvgY8K6OXnHD1x9rad74xBEfmCB6ZqCGsdq75aK7tOYcTbOanMy8qdIBrfL3SMr3p/lfSlb9w=='
+        binary = 'resolver.darwin-arm64.node'
+    }
+)
+$runtimeSupported = $false
+$semverCli = Join-Path $nodeModules 'semver/bin/semver.js'
+if ((Test-Path -LiteralPath $semverCli -PathType Leaf) -and [string]$package.engines.node -eq $expected.supportedEngines) {
+    $semverOutput = @(& node $semverCli -r ([string]$package.engines.node) $nodeVersion 2>$null)
+    $runtimeSupported = $LASTEXITCODE -eq 0 -and @($semverOutput).Count -gt 0
+}
+
+$receiptBlockers = [Collections.Generic.List[string]]::new()
+$receipt = $null
+$projectedLock = $null
+if (-not (Test-Path -LiteralPath $receiptPath -PathType Leaf)) {
+    $receiptBlockers.Add('prepared runtime receipt is missing')
+}
+else {
+    $receipt = Read-Json $receiptPath
+    if ([int]$receipt.schemaVersion -ne 1 -or [string]$receipt.taskId -ne [string]$task.id) { $receiptBlockers.Add('receipt identity changed') }
+    if ([string]$receipt.sourceCommit -ne $expected.sourceCommit -or [string]$receipt.baselineCommit -ne $expected.sourceCommit) { $receiptBlockers.Add('receipt source pin changed') }
+    if ([string]$receipt.platform.os -ne 'darwin' -or [string]$receipt.platform.arch -ne 'arm64') { $receiptBlockers.Add('receipt host platform changed') }
+    if ([string]$receipt.runtime.packageEngines -ne $expected.supportedEngines -or -not [bool]$receipt.runtime.packageEnginesSupported) { $receiptBlockers.Add('receipt package engines are unsupported') }
+    if ([string]$receipt.lock.sourceSha256 -ne $expected.lockSha256 -or [string]$receipt.lock.projection -ne 'darwin-arm64-host-optional-dependencies-only' -or
+        [string]$receipt.lock.projectedPath -ne '.scratch/matrixspec-d2-runtime-prep/package-lock.darwin-arm64.json') { $receiptBlockers.Add('receipt lock provenance changed') }
+    if (-not [bool]$receipt.acquisition.performed -or [string]$receipt.acquisition.networkPolicy -ne 'explicit-network-enabled-for-npm-ci' -or
+        [string]$receipt.acquisition.registry -ne 'https://registry.npmjs.org/' -or
+        [string]$receipt.acquisition.command -ne 'npm ci --package-lock=true --ignore-scripts --no-audit --no-fund') { $receiptBlockers.Add('receipt npm acquisition provenance changed') }
+    if ([string]$receipt.prepared.nodeModulesPath -ne 'baselines/eslint-preserve-caught-error/node_modules' -or
+        [string]$receipt.prepared.dependencyTreePath -ne '.scratch/matrixspec-d2-runtime-prep/dependency-tree.json') { $receiptBlockers.Add('receipt prepared runtime paths changed') }
+    if ([string]$receipt.verification.focusedCommand -ne [string]$task.validation.focusedTests[0]) { $receiptBlockers.Add('receipt focused command changed') }
+    if ([int]$receipt.verification.focusedExitCode -ne 0 -or [int]$receipt.verification.hostBindingsLoadExitCode -ne 0 -or [int]$receipt.verification.npmLsExitCode -ne 0) { $receiptBlockers.Add('receipt verification did not pass') }
+}
+if (-not (Test-Path -LiteralPath $nodeModules -PathType Container)) { $receiptBlockers.Add('prepared node_modules is missing') }
+if (-not (Test-Path -LiteralPath $projectedLockPath -PathType Leaf)) { $receiptBlockers.Add('host-projected runtime lock is missing') }
+if (-not (Test-Path -LiteralPath $dependencyTreePath -PathType Leaf)) { $receiptBlockers.Add('dependency tree evidence is missing') }
+
+$hostNativeRecordsComplete = $false
+$hostBindingsVerified = $false
+$frozenDependencyTreeVerified = $false
+if ($null -ne $receipt -and (Test-Path -LiteralPath $projectedLockPath -PathType Leaf)) {
+    if ((Get-FileHash -LiteralPath $projectedLockPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne [string]$receipt.lock.projectedSha256) {
+        $receiptBlockers.Add('host-projected runtime lock hash changed')
+    }
+    else {
+        $projectedLock = Get-Content -Raw -LiteralPath $projectedLockPath | ConvertFrom-Json -AsHashtable
+        $hostRecordsValid = $true
+        foreach ($binding in $requiredHostBindings) {
+            $parentOptionals = $projectedLock['packages']["node_modules/$($binding.parent)"]['optionalDependencies']
+            if (@($parentOptionals.Keys).Count -ne 1 -or [string]$parentOptionals[$binding.name] -ne [string]$binding.version) { $hostRecordsValid = $false }
+            $record = $projectedLock['packages']["node_modules/$($binding.name)"]
+            if ($null -eq $record -or [string]$record['version'] -ne [string]$binding.version -or
+                [string]$record['resolved'] -ne [string]$binding.resolved -or [string]$record['integrity'] -ne [string]$binding.integrity -or
+                -not [bool]$record['optional'] -or @($record['os']) -notcontains 'darwin' -or @($record['cpu']) -notcontains 'arm64') {
+                $hostRecordsValid = $false
+            }
+        }
+        $hostNativeRecordsComplete = $hostRecordsValid
+        if (-not $hostNativeRecordsComplete) { $receiptBlockers.Add('darwin-arm64 host lock records changed') }
+    }
+}
+
+if ($null -ne $receipt -and (Test-Path -Literal $nodeModules -PathType Container)) {
+    $internalLock = Join-Path $nodeModules '.package-lock.json'
+    if (-not (Test-Path -LiteralPath $internalLock -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $internalLock -Algorithm SHA256).Hash.ToLowerInvariant() -ne [string]$receipt.prepared.internalLockSha256) {
+        $receiptBlockers.Add('prepared node_modules internal lock changed')
+    }
+    elseif ((Test-Path -LiteralPath $dependencyTreePath -PathType Leaf) -and
+        (Get-FileHash -LiteralPath $dependencyTreePath -Algorithm SHA256).Hash.ToLowerInvariant() -eq [string]$receipt.prepared.dependencyTreeSha256) {
+        $frozenDependencyTreeVerified = $true
+    }
+    else { $receiptBlockers.Add('prepared dependency tree evidence changed') }
+
+    $focusedEvidencePath = Join-Path (Split-Path -Parent $receiptPath) 'focused-tests.stdout.log'
+    $loadEvidencePath = Join-Path (Split-Path -Parent $receiptPath) 'host-bindings-load.stdout.log'
+    if (-not (Test-Path -LiteralPath $focusedEvidencePath -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $focusedEvidencePath -Algorithm SHA256).Hash.ToLowerInvariant() -ne [string]$receipt.verification.focusedStdoutSha256) {
+        $receiptBlockers.Add('focused test evidence changed')
+    }
+    if (-not (Test-Path -LiteralPath $loadEvidencePath -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $loadEvidencePath -Algorithm SHA256).Hash.ToLowerInvariant() -ne [string]$receipt.verification.hostBindingsLoadStdoutSha256) {
+        $receiptBlockers.Add('host binding load evidence changed')
+    }
+
+    $bindingEvidenceValid = $true
+    foreach ($binding in $requiredHostBindings) {
+        $bindingReceipt = @($receipt.prepared.hostBindings | Where-Object { [string]$_.name -eq [string]$binding.name })
+        $packagePath = Join-Path $nodeModules "$($binding.name)/package.json"
+        $binaryPath = Join-Path $nodeModules "$($binding.name)/$($binding.binary)"
+        if ($bindingReceipt.Count -ne 1 -or -not (Test-Path -LiteralPath $packagePath -PathType Leaf) -or
+            -not (Test-Path -LiteralPath $binaryPath -PathType Leaf) -or [string]$bindingReceipt[0].version -ne [string]$binding.version -or
+            [string]$bindingReceipt[0].resolved -ne [string]$binding.resolved -or [string]$bindingReceipt[0].integrity -ne [string]$binding.integrity -or
+            (Get-FileHash -LiteralPath $packagePath -Algorithm SHA256).Hash.ToLowerInvariant() -ne [string]$bindingReceipt[0].packageJsonSha256 -or
+            (Get-FileHash -LiteralPath $binaryPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne [string]$bindingReceipt[0].binarySha256) {
+            $bindingEvidenceValid = $false
+        }
+    }
+    $hostBindingsVerified = $bindingEvidenceValid
+    if (-not $hostBindingsVerified) { $receiptBlockers.Add('installed darwin-arm64 host binding evidence changed') }
+}
+$preparedRuntimeReceiptVerified = $receiptBlockers.Count -eq 0
+$focusedPreflightPassed = $false
+if ($Mode -eq 'Ready' -and $preparedRuntimeReceiptVerified -and $runtimeSupported) {
+    $preflightRoot = Join-Path ([IO.Path]::GetTempPath()) ("d2-ready-{0}" -f [guid]::NewGuid().ToString('N'))
+    [IO.Directory]::CreateDirectory($preflightRoot) | Out-Null
+    try {
+        $focused = Invoke-OfflineCommand $baseline ([string]$task.validation.focusedTests[0]) (Join-Path $preflightRoot 'focused.log')
+        $load = Invoke-OfflineCommand $baseline 'node -e "require(''oxc-parser'');require(''oxc-resolver'');console.log(''oxc-load-ok'')"' (Join-Path $preflightRoot 'oxc-load.log')
+        $tree = Invoke-OfflineCommand $baseline 'npm ls --all --json' (Join-Path $preflightRoot 'npm-ls.log')
+        $focusedPreflightPassed = $focused.exitCode -eq 0 -and $load.exitCode -eq 0 -and $tree.exitCode -eq 0
+    }
+    finally {
+        if (Test-Path -LiteralPath $preflightRoot) { Remove-Item -LiteralPath $preflightRoot -Recurse -Force }
+    }
+}
+$nativeBindingClosureFrozen = $runtimeSupported -and $preparedRuntimeReceiptVerified -and $hostNativeRecordsComplete -and $hostBindingsVerified -and $frozenDependencyTreeVerified
 $offline = $null
 if ($CheckOfflineInstall) {
     $temporary = Join-Path ([IO.Path]::GetTempPath()) ("d2-qualification-{0}" -f [guid]::NewGuid().ToString('N'))
@@ -306,13 +400,10 @@ if ($CheckOfflineInstall) {
 
 if ($Mode -eq 'Ready') {
     $externalBlockers = @()
-    if (-not $runtimeIdentityMatch) {
-        $externalBlockers += "expected Node.js $($expected.node)/npm $($expected.npm), got Node.js $nodeVersion/npm $npmVersion"
-    }
-    if (-not $nativeBindingRecordMetadataComplete) { $externalBlockers += "runtime lock has $($incompleteNativeBindingRecords.Count) incomplete native binding records" }
-    if (-not $hostNativeRecordsComplete) { $externalBlockers += 'darwin-arm64 native binding records are incomplete or missing' }
-    if (-not $hostNativeTarballsCached) { $externalBlockers += 'darwin-arm64 native tarballs are not authoritatively bound in the offline cache' }
-    if (-not $frozenDependencyTreeVerified) { $externalBlockers += 'no lock-matched frozen ESLint dependency tree/receipt is available' }
+    if (-not $runtimeSupported) { $externalBlockers += "Node.js $nodeVersion does not satisfy package engines $($expected.supportedEngines)" }
+    if (-not $preparedRuntimeReceiptVerified) { $externalBlockers += "prepared host runtime receipt is invalid: $($receiptBlockers -join ', ')" }
+    if (-not $nativeBindingClosureFrozen) { $externalBlockers += 'darwin-arm64 native binding closure is not verified' }
+    if (-not $focusedPreflightPassed) { $externalBlockers += 'prepared host runtime focused preflight failed' }
     if ($externalBlockers.Count) { throw "External readiness blockers: $($externalBlockers -join '; ')." }
 }
 
@@ -331,14 +422,16 @@ if ($Mode -eq 'Ready') {
     repetitionsPerArm = 3
     node = $nodeVersion
     npm = $npmVersion
-    runtimeIdentityMatch = $runtimeIdentityMatch
+    packageEngines = $expected.supportedEngines
+    runtimeSupported = $runtimeSupported
+    readinessPolicy = $expected.readinessPolicy
     runtimeLockSha256 = $expected.lockSha256
     nativeBindingClosureFrozen = $nativeBindingClosureFrozen
-    nativeBindingRecordMetadataComplete = $nativeBindingRecordMetadataComplete
-    completeNativeBindingRecords = $completeNativeBindingRecords
-    incompleteNativeBindingRecords = $incompleteNativeBindingRecords.Count
     hostNativeRecordsComplete = $hostNativeRecordsComplete
-    hostNativeTarballsCached = $hostNativeTarballsCached
+    hostBindingsVerified = $hostBindingsVerified
     frozenDependencyTreeVerified = $frozenDependencyTreeVerified
+    preparedRuntimeReceiptVerified = $preparedRuntimeReceiptVerified
+    preparedRuntimeReceipt = ([string]$runtime.receipt).Replace('\','/')
+    focusedPreflightPassed = $focusedPreflightPassed
     offline = $offline
 }
