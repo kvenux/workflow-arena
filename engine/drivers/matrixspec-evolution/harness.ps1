@@ -1096,7 +1096,10 @@ function Invoke-MatrixEvolutionSummarize {
             $paths = Get-MatrixRunPaths $context ([string]$attemptRecord.physicalRunId)
             $isSelected = $selected.Count -and [string]$selected[0].physicalRunId -eq [string]$attemptRecord.physicalRunId
             $audit = $attemptRecord.audit
-            $candidateEntry = if ($isSelected) { @($map.candidates | Where-Object runId -eq ([string]$attemptRecord.physicalRunId) | Select-Object -First 1) } else { @() }
+            $candidateEntry = @()
+            if ($isSelected) {
+                $candidateEntry = @($map.candidates | Where-Object runId -eq ([string]$attemptRecord.physicalRunId) | Select-Object -First 1)
+            }
             $candidate = if ($candidateEntry.Count) { [string]$candidateEntry[0].candidate } else { '' }
             $scores = @()
             if ($candidate) {

@@ -358,4 +358,64 @@ function Invoke-MatrixCli {
 $null = Get-EvolutionCurrentStage ([pscustomobject]@{}) ([pscustomobject]@{worktree='.';homeRoot='.';evidence='.'}) 'change' 'flow' 'proposal' 0
 Assert-True ($HOME -eq $homeBefore) 'Stage lookup must not assign PowerShell reserved HOME through a case-insensitive local variable.'
 
-[pscustomobject]@{status='passed';tests=34;modelCalls=0}
+$summaryRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-summary-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    $summaryContext = [pscustomobject]@{
+        campaign=$summaryRoot
+        plan=[pscustomobject]@{rows=@([pscustomobject]@{runId='cell'})}
+        contract=[pscustomobject]@{generationId='H0';billableActors=@('candidate')}
+        task=[pscustomobject]@{id='task'}
+        experiment=[pscustomobject]@{driverConfig=[pscustomobject]@{judgeReplicates=2}}
+    }
+    Write-EvolutionJson (Join-Path $summaryRoot 'runs/cell-attempt-01/state.json') ([ordered]@{
+        cellId='cell';attempt=1;validity='valid_behavior';behaviorOutcome='workflow_failed';workflowCompleted=$false
+    })
+    Write-EvolutionJson (Join-Path $summaryRoot 'state/classification-corrections/cell-attempt-01.json') ([ordered]@{
+        schemaVersion=1;physicalRunId='cell-attempt-01';validity='infrastructure_invalid';reason='pre-candidate-controller-failure'
+    })
+    Write-EvolutionJson (Join-Path $summaryRoot 'audit/attempts/cell-attempt-01.json') ([ordered]@{
+        validity='infrastructure_invalid';focusedTestsPassed=$false
+    })
+    Write-EvolutionJson (Join-Path $summaryRoot 'runs/cell-attempt-02/state.json') ([ordered]@{
+        cellId='cell';attempt=2;validity='valid_behavior';behaviorOutcome='completed';workflowCompleted=$true
+    })
+    Write-EvolutionJson (Join-Path $summaryRoot 'audit/attempts/cell-attempt-02.json') ([ordered]@{
+        validity='valid_behavior';focusedTestsPassed=$true
+    })
+    Write-EvolutionJson (Join-Path $summaryRoot 'state/blind-map.json') ([ordered]@{
+        candidates=@([ordered]@{candidate='Candidate-A';runId='cell-attempt-02'})
+    })
+    Write-EvolutionJson (Join-Path $summaryRoot 'evaluation/results/judge-01/Candidate-A/judge.final.json') ([ordered]@{totalScore=91})
+    Write-EvolutionJson (Join-Path $summaryRoot 'evaluation/results/judge-02/Candidate-A/judge.final.json') ([ordered]@{totalScore=93})
+    Write-EvolutionJson (Join-Path $summaryRoot 'pricing.json') ([ordered]@{input=1;cachedInput=0.5;output=2})
+    $candidateSession = Join-Path $summaryRoot 'runs/cell-attempt-02/raw-sessions/candidate/session.jsonl'
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $candidateSession)) | Out-Null
+    $usageEvent = [ordered]@{
+        type='event_msg';payload=[ordered]@{
+            type='token_count';info=[ordered]@{total_token_usage=[ordered]@{
+                input_tokens=80;cached_input_tokens=20;output_tokens=20;reasoning_output_tokens=10;total_tokens=100
+            }}
+        }
+    }
+    [IO.File]::WriteAllText($candidateSession, (($usageEvent | ConvertTo-Json -Depth 10 -Compress) + "`n"), [Text.UTF8Encoding]::new($false))
+
+    $summaryResult = & {
+        function Get-EvolutionContext { $summaryContext }
+        Invoke-MatrixEvolutionSummarize 'fixture-experiment.json' 'fixture-plan.json' $null $null 0 $false ''
+    }
+    $summary = Read-EvolutionJson ([string]$summaryResult.path)
+    $correctedAttempt = @($summary.runs | Where-Object physicalRunId -eq 'cell-attempt-01')
+    $selectedAttempt = @($summary.runs | Where-Object physicalRunId -eq 'cell-attempt-02')
+    Assert-True ([string]$summary.status -eq 'complete' -and [int]$summary.validCells -eq 1 -and
+        $correctedAttempt.Count -eq 1 -and -not [bool]$correctedAttempt[0].selected -and
+        [string]$correctedAttempt[0].validity -eq 'infrastructure_invalid' -and $null -eq $correctedAttempt[0].candidateCost -and
+        @($correctedAttempt[0].judgeScores).Count -eq 0) 'Summarize must retain but not select, bill, or Judge a corrected infrastructure-invalid attempt.'
+    Assert-True ($selectedAttempt.Count -eq 1 -and [bool]$selectedAttempt[0].selected -and [int]$selectedAttempt[0].attempt -eq 2 -and
+        [long]$selectedAttempt[0].candidateCost.totalTokens -eq 100 -and
+        (@($selectedAttempt[0].judgeScores) -join ',') -eq '91,93') 'Summarize must select only the valid replacement attempt with its Candidate cost and Judge results.'
+}
+finally {
+    if (Test-Path -LiteralPath $summaryRoot) { Remove-Item -LiteralPath $summaryRoot -Recurse -Force }
+}
+
+[pscustomobject]@{status='passed';tests=35;modelCalls=0}
