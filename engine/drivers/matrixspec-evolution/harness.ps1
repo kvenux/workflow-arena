@@ -13,7 +13,9 @@ function Get-EvolutionContext([string]$ExperimentPath, [string]$PlanPath = '') {
     $driverConfig = Get-EvolutionProperty $experiment 'driverConfig'
     $descriptorPath = Resolve-EvolutionPath $experimentDirectory ([string](Get-EvolutionProperty $driverConfig 'generationDescriptor' ''))
     $registryPath = Resolve-EvolutionPath $experimentDirectory ([string](Get-EvolutionProperty $driverConfig 'baselineRegistry' ''))
+    $generationManifestPath = Resolve-EvolutionPath $experimentDirectory ([string](Get-EvolutionProperty $driverConfig 'generationManifest' ''))
     $descriptor = Read-EvolutionJson $descriptorPath
+    $generationManifest = Read-EvolutionJson $generationManifestPath
     $contract = Compile-EvolutionWorkflowContract $descriptor
     $matrixRoot = Resolve-EvolutionPath $workspace ([string]$contract.source.checkout)
     $campaign = Resolve-EvolutionPath $workspace ([string](Get-EvolutionProperty $driverConfig 'campaignRoot' "campaigns/$($experiment.id)"))
@@ -23,6 +25,7 @@ function Get-EvolutionContext([string]$ExperimentPath, [string]$PlanPath = '') {
         experimentPath=$resolvedExperiment;experimentDirectory=$experimentDirectory;workspace=$workspace
         experiment=$experiment;taskPath=$taskPath;task=$task;plan=$plan;campaign=$campaign
         descriptorPath=$descriptorPath;descriptor=$descriptor;contract=$contract
+        generationManifestPath=$generationManifestPath;generationManifest=$generationManifest
         registryPath=$registryPath;registry=(Read-EvolutionJson $registryPath)
         matrixRoot=$matrixRoot;matrixCli=(Join-Path $matrixRoot 'bin\matspec.js')
         referenceRoot=$referenceRoot
@@ -37,18 +40,32 @@ function Get-EvolutionBaselineEntry($Context) {
     $matches[0]
 }
 
+function Get-EvolutionGenerationBundleId($Context) {
+    $generationId = [string]$Context.contract.generationId
+    $manifest = Get-EvolutionProperty $Context 'generationManifest' $null
+    if ($null -eq $manifest) { return $generationId }
+    [string](Get-EvolutionProperty $manifest 'generationBundleId' $generationId)
+}
+
 function Assert-EvolutionRoleConfiguration($Context) {
     $config = $Context.experiment.driverConfig
+    $roles = $Context.generationManifest.roles
+    $bundleId = [string](Get-EvolutionProperty $Context.generationManifest 'generationBundleId' $Context.generationManifest.generationId)
     $checks = [ordered]@{
-        'experiment.model' = @([string]$Context.experiment.model, 'gpt-5.6-luna')
-        'experiment.reasoningEffort' = @([string]$Context.experiment.reasoningEffort, 'xhigh')
-        'driverConfig.operatorModel' = @([string](Get-EvolutionProperty $config 'operatorModel' ''), 'gpt-5.6-terra')
-        'driverConfig.operatorReasoningEffort' = @([string](Get-EvolutionProperty $config 'operatorReasoningEffort' ''), 'xhigh')
-        'driverConfig.judgeModel' = @([string](Get-EvolutionProperty $config 'judgeModel' ''), 'gpt-5.6-terra')
-        'driverConfig.judgeReasoningEffort' = @([string](Get-EvolutionProperty $config 'judgeReasoningEffort' ''), 'xhigh')
+        'experiment.model' = @([string]$Context.experiment.model, [string]$roles.candidateHarness.model)
+        'experiment.reasoningEffort' = @([string]$Context.experiment.reasoningEffort, [string]$roles.candidateHarness.reasoningEffort)
+        'driverConfig.operatorModel' = @([string](Get-EvolutionProperty $config 'operatorModel' ''), [string]$roles.operator.model)
+        'driverConfig.operatorReasoningEffort' = @([string](Get-EvolutionProperty $config 'operatorReasoningEffort' ''), [string]$roles.operator.reasoningEffort)
+        'driverConfig.judgeModel' = @([string](Get-EvolutionProperty $config 'judgeModel' ''), [string]$roles.blindJudge.model)
+        'driverConfig.judgeReasoningEffort' = @([string](Get-EvolutionProperty $config 'judgeReasoningEffort' ''), [string]$roles.blindJudge.reasoningEffort)
+        'driverConfig.judgeReplicates' = @([string](Get-EvolutionProperty $config 'judgeReplicates' 0), [string]$roles.blindJudge.replicates)
+        'driverConfig.generationBundleId' = @([string](Get-EvolutionProperty $config 'generationBundleId' $Context.generationManifest.generationId), $bundleId)
     }
     foreach ($entry in $checks.GetEnumerator()) {
         if ($entry.Value[0] -ne $entry.Value[1]) { throw "$($entry.Key) must be '$($entry.Value[1])'." }
+    }
+    if ([string]$Context.generationManifest.generationId -ne [string]$Context.contract.generationId) {
+        throw 'Generation manifest protocol generation does not match the frozen workflow descriptor.'
     }
 }
 
@@ -380,6 +397,7 @@ function Invoke-MatrixEvolutionPrepare {
     [IO.Directory]::CreateDirectory((Join-Path $context.campaign 'state')) | Out-Null
     Write-EvolutionJson (Join-Path $context.campaign 'state\workflow-contract.json') $context.contract
     Copy-Item -LiteralPath $context.descriptorPath -Destination (Join-Path $context.campaign 'state\generation-descriptor.json') -Force
+    Copy-Item -LiteralPath $context.generationManifestPath -Destination (Join-Path $context.campaign 'state\generation-manifest.json') -Force
     $baseline = Resolve-EvolutionPath $context.workspace ([string]$context.task.baseline.checkout)
     Assert-MatrixFrozenGit $baseline ([string]$context.task.baseline.commit) | Out-Null
     if (-not (Test-Path -LiteralPath $context.referenceRoot -PathType Container)) { throw 'Missing Ground Truth reference checkout.' }
@@ -400,7 +418,9 @@ function Invoke-MatrixEvolutionPrepare {
         }
     }
     Write-EvolutionJson (Join-Path $context.campaign 'state\preparation.json') ([ordered]@{
-        schemaVersion=1;generationId=[string]$context.contract.generationId;contractSha256=[string]$context.contract.canonicalSha256
+        schemaVersion=1;generationId=[string]$context.contract.generationId
+        generationBundleId=(Get-EvolutionGenerationBundleId $context)
+        contractSha256=[string]$context.contract.canonicalSha256
         preparedAtUtc=[DateTime]::UtcNow.ToString('o');runs=@($context.plan.rows.runId)
     })
     [pscustomobject]@{action='Prepare';campaign=$context.campaign;runs=@($context.plan.rows).Count;status='complete'}
@@ -691,7 +711,9 @@ function Test-EvolutionCandidateBehaviorStarted($Paths) {
 function Write-EvolutionRunState($Context,$Paths,$Row,[int]$Attempt,[string]$PhysicalRunId,$Classification,[string]$ChangeId,[string]$FlowId,[DateTime]$Started,[string]$ErrorMessage='') {
     $state = [ordered]@{
         schemaVersion=1;runId=[string]$Row.runId;cellId=[string]$Row.runId;physicalRunId=$PhysicalRunId;attempt=$Attempt
-        generationId=[string]$Context.contract.generationId;contractSha256=[string]$Context.contract.canonicalSha256
+        generationId=[string]$Context.contract.generationId
+        generationBundleId=(Get-EvolutionGenerationBundleId $Context)
+        contractSha256=[string]$Context.contract.canonicalSha256
         validity=[string]$Classification.validity;behaviorOutcome=$Classification.behaviorOutcome
         workflowCompleted=[bool]$Classification.workflowCompleted;occupiesCell=[bool]$Classification.occupiesCell
         blockedTerminal=[bool]$Classification.blockedTerminal
@@ -1157,7 +1179,9 @@ function Invoke-MatrixEvolutionSummarize {
     $credits = (@($valid | ForEach-Object { [double]$_.candidateCost.credits }) | Measure-Object -Sum).Sum
     $expectedCells = @($context.plan.rows).Count
     $summary = [ordered]@{
-        schemaVersion=1;scope='task';generationId=[string]$context.contract.generationId;taskId=[string]$context.task.id
+        schemaVersion=1;scope='task';generationId=[string]$context.contract.generationId
+        generationBundleId=(Get-EvolutionGenerationBundleId $context)
+        taskId=[string]$context.task.id
         status=if(Test-EvolutionTaskSummaryReady $expectedCells $valid.Count $judgeComplete.Count){'complete'}else{'blocked'}
         expectedCells=$expectedCells;validCells=$valid.Count
         workflowCompleted=@($valid | Where-Object workflowCompleted).Count

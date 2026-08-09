@@ -42,18 +42,33 @@ function Write-GenerationJson([string]$Path, $Value) {
     Move-Item -LiteralPath $temporary -Destination $Path -Force
 }
 
+function Test-GenerationPathOverlap([string]$First, [string]$Second) {
+    $a = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($First))
+    $b = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Second))
+    if ($a -eq $b) { return $true }
+    $separator = [IO.Path]::DirectorySeparatorChar
+    $a.StartsWith("$b$separator", [StringComparison]::Ordinal) -or
+        $b.StartsWith("$a$separator", [StringComparison]::Ordinal)
+}
+
 function Test-GenerationDefinition($Manifest, [string]$ManifestPath, [switch]$AllowPending) {
     $errors = [Collections.Generic.List[string]]::new()
     $root = Split-Path -Parent ([IO.Path]::GetFullPath($ManifestPath))
     $tasks = @($Manifest.tasks)
+    $bundleId = [string](Get-GenerationProperty $Manifest 'generationBundleId' $Manifest.generationId)
     if ([int]$Manifest.expectedTasks -ne 8 -or $tasks.Count -ne 8) { $errors.Add("Generation must contain exactly 8 tasks; found $($tasks.Count).") }
     if ([int]$Manifest.replicatesPerTask -ne 3) { $errors.Add('Generation replicatesPerTask must be 3.') }
     if ([int]$Manifest.expectedValidCells -ne 24) { $errors.Add('Generation expectedValidCells must be 24.') }
     if ([string]$Manifest.replacementPolicy.select -ne 'first-valid-behavior-attempt-per-cell') { $errors.Add('Generation replacement selection policy is invalid.') }
     if ([bool]$Manifest.replacementPolicy.infrastructureInvalidConsumesCell) { $errors.Add('Infrastructure-invalid attempts must not consume a cell.') }
-    if ([string]$Manifest.roles.candidateHarness.model -ne 'gpt-5.6-luna' -or [string]$Manifest.roles.candidateHarness.reasoningEffort -ne 'xhigh') { $errors.Add('Candidate Harness role must be Luna/xhigh.') }
-    if ([string]$Manifest.roles.operator.model -ne 'gpt-5.6-terra' -or [string]$Manifest.roles.operator.reasoningEffort -ne 'xhigh') { $errors.Add('Operator role must be Terra/xhigh.') }
-    if ([string]$Manifest.roles.blindJudge.model -ne 'gpt-5.6-terra' -or [string]$Manifest.roles.blindJudge.reasoningEffort -ne 'xhigh' -or [int]$Manifest.roles.blindJudge.replicates -ne 2) { $errors.Add('Blind Judge role must be two Terra/xhigh replicates.') }
+    if ([string]::IsNullOrWhiteSpace($bundleId)) { $errors.Add('Generation bundle identity is required.') }
+    foreach ($role in @('candidateHarness','operator','blindJudge')) {
+        if ([string]::IsNullOrWhiteSpace([string]$Manifest.roles.$role.model) -or
+            [string]::IsNullOrWhiteSpace([string]$Manifest.roles.$role.reasoningEffort)) {
+            $errors.Add("Generation role '$role' must declare model and reasoningEffort.")
+        }
+    }
+    if ([int]$Manifest.roles.blindJudge.replicates -ne 2) { $errors.Add('Blind Judge role must declare exactly two replicates.') }
 
     $descriptorPath = Resolve-GenerationPath $root ([string]$Manifest.generationDescriptor)
     $registryPath = Resolve-GenerationPath $root ([string]$Manifest.baselineRegistry)
@@ -75,7 +90,7 @@ function Test-GenerationDefinition($Manifest, [string]$ManifestPath, [switch]$Al
     if (Test-Path -LiteralPath $registryPath -PathType Leaf) {
         try {
             $registryRaw = Get-Content -Raw -LiteralPath $registryPath
-            $registrySchema = Join-Path $root 'full-baselines.schema.json'
+            $registrySchema = Join-Path (Split-Path -Parent $registryPath) 'full-baselines.schema.json'
             if (-not ($registryRaw | Test-Json -SchemaFile $registrySchema -ErrorAction SilentlyContinue)) { throw 'schema mismatch' }
             $registryValue = $registryRaw | ConvertFrom-Json
         }
@@ -92,6 +107,8 @@ function Test-GenerationDefinition($Manifest, [string]$ManifestPath, [switch]$Al
     }
 
     $allCells = [Collections.Generic.List[object]]::new()
+    $experimentIds = [Collections.Generic.List[string]]::new()
+    $writeRoots = [Collections.Generic.List[object]]::new()
     foreach ($task in $tasks) {
         $cells = @($task.cells)
         if ($cells.Count -ne 3) { $errors.Add("$($task.taskId): expected 3 cells, found $($cells.Count).") }
@@ -102,13 +119,29 @@ function Test-GenerationDefinition($Manifest, [string]$ManifestPath, [switch]$Al
         }
         try { $experiment = Get-Content -Raw -LiteralPath $experimentPath | ConvertFrom-Json }
         catch { $errors.Add("$($task.taskId): invalid experiment JSON"); continue }
+        $experimentIds.Add([string]$experiment.id)
         if ([int]$experiment.replicates -ne 3) { $errors.Add("$($task.taskId): experiment replicates must be 3") }
         if (@($experiment.arms).Count -ne 1 -or [string]$experiment.arms[0].id -ne 'H0') { $errors.Add("$($task.taskId): experiment must contain exactly one H0 arm") }
-        if ([string]$experiment.model -ne 'gpt-5.6-luna' -or [string]$experiment.reasoningEffort -ne 'xhigh') { $errors.Add("$($task.taskId): Candidate model must be Luna/xhigh") }
-        if ([string]$experiment.driverConfig.operatorModel -ne 'gpt-5.6-terra' -or [string]$experiment.driverConfig.operatorReasoningEffort -ne 'xhigh') { $errors.Add("$($task.taskId): Operator model must be Terra/xhigh") }
-        if ([string]$experiment.driverConfig.judgeModel -ne 'gpt-5.6-terra' -or [string]$experiment.driverConfig.judgeReasoningEffort -ne 'xhigh' -or [int]$experiment.driverConfig.judgeReplicates -ne 2) { $errors.Add("$($task.taskId): Judge configuration must be two Terra/xhigh replicates") }
+        if ([string]$experiment.model -ne [string]$Manifest.roles.candidateHarness.model -or [string]$experiment.reasoningEffort -ne [string]$Manifest.roles.candidateHarness.reasoningEffort) { $errors.Add("$($task.taskId): Candidate role does not match the generation condition") }
+        if ([string]$experiment.driverConfig.operatorModel -ne [string]$Manifest.roles.operator.model -or [string]$experiment.driverConfig.operatorReasoningEffort -ne [string]$Manifest.roles.operator.reasoningEffort) { $errors.Add("$($task.taskId): Operator role does not match the generation condition") }
+        if ([string]$experiment.driverConfig.judgeModel -ne [string]$Manifest.roles.blindJudge.model -or [string]$experiment.driverConfig.judgeReasoningEffort -ne [string]$Manifest.roles.blindJudge.reasoningEffort -or [int]$experiment.driverConfig.judgeReplicates -ne [int]$Manifest.roles.blindJudge.replicates) { $errors.Add("$($task.taskId): Judge role does not match the generation condition") }
+        if ([string](Get-GenerationProperty $experiment.driverConfig 'generationBundleId' $experiment.arms[0].id) -ne $bundleId) { $errors.Add("$($task.taskId): generation bundle identity mismatch") }
         if (-not [bool]$experiment.driverConfig.validateWithDriver) { $errors.Add("$($task.taskId): validateWithDriver must be true") }
         $experimentDirectory = Split-Path -Parent $experimentPath
+        $workspace = Resolve-GenerationPath $experimentDirectory ([string]$experiment.workspaceRoot)
+        $taskPackPath = Resolve-GenerationPath $experimentDirectory ([string]$experiment.taskPack)
+        try {
+            $taskPack = Get-Content -Raw -LiteralPath $taskPackPath | ConvertFrom-Json
+            if ([string]$taskPack.id -ne [string]$task.taskId) { $errors.Add("$($task.taskId): experiment task pack identity mismatch") }
+        }
+        catch { $errors.Add("$($task.taskId): experiment task pack is missing or invalid") }
+        $campaignRoot = Resolve-GenerationPath $workspace ([string]$experiment.driverConfig.campaignRoot)
+        $stateRoot = Resolve-GenerationPath $workspace ([string]$experiment.stateRoot)
+        $resultPath = Resolve-GenerationPath $root ([string]$task.resultPath)
+        $expectedResultPath = Join-Path $campaignRoot 'reports\matrixspec-evolution-task-summary.json'
+        if ($resultPath -ne [IO.Path]::GetFullPath($expectedResultPath)) { $errors.Add("$($task.taskId): resultPath is not owned by its campaign root") }
+        $writeRoots.Add([pscustomobject]@{taskId=[string]$task.taskId;kind='campaign';path=$campaignRoot})
+        $writeRoots.Add([pscustomobject]@{taskId=[string]$task.taskId;kind='state';path=$stateRoot})
         if ((Resolve-GenerationPath $experimentDirectory ([string]$experiment.driverConfig.generationDescriptor)) -ne $descriptorPath) { $errors.Add("$($task.taskId): generation descriptor path mismatch") }
         if ((Resolve-GenerationPath $experimentDirectory ([string]$experiment.driverConfig.baselineRegistry)) -ne $registryPath) { $errors.Add("$($task.taskId): baseline registry path mismatch") }
         if ((Resolve-GenerationPath $experimentDirectory ([string]$experiment.driverConfig.generationManifest)) -ne ([IO.Path]::GetFullPath($ManifestPath))) { $errors.Add("$($task.taskId): generation manifest path mismatch") }
@@ -125,8 +158,29 @@ function Test-GenerationDefinition($Manifest, [string]$ManifestPath, [switch]$Al
     $duplicateRunIds = @($allCells | Group-Object runId | Where-Object Count -ne 1)
     if ($duplicateCellIds.Count) { $errors.Add("Duplicate cell IDs: $(($duplicateCellIds.Name) -join ', ')") }
     if ($duplicateRunIds.Count) { $errors.Add("Duplicate run IDs: $(($duplicateRunIds.Name) -join ', ')") }
+    if (@($experimentIds | Group-Object | Where-Object Count -ne 1).Count) { $errors.Add('Generation contains duplicate experiment IDs.') }
+    for ($left = 0; $left -lt $writeRoots.Count; $left++) {
+        for ($right = $left + 1; $right -lt $writeRoots.Count; $right++) {
+            $a = $writeRoots[$left]
+            $b = $writeRoots[$right]
+            if ($a.kind -eq $b.kind -and (Test-GenerationPathOverlap $a.path $b.path)) {
+                $errors.Add("Generation $($a.kind) roots overlap: $($a.taskId) and $($b.taskId)")
+            }
+        }
+    }
+    $waves = @(Get-GenerationProperty $Manifest 'waves' @())
+    if ($waves.Count) {
+        if ($waves.Count -ne 2 -or @($waves | Where-Object { @($_.taskIds).Count -ne 4 }).Count) {
+            $errors.Add('Generation waves must contain exactly two waves of four tasks.')
+        }
+        $waveTaskIds = @($waves | ForEach-Object { @($_.taskIds) })
+        if ($waveTaskIds.Count -ne 8 -or @($waveTaskIds | Sort-Object -Unique).Count -ne 8 -or
+            (($waveTaskIds | Sort-Object) -join ',') -ne (($tasks.taskId | Sort-Object) -join ',')) {
+            $errors.Add('Generation waves must schedule every task exactly once.')
+        }
+    }
     if ($errors.Count) { throw ($errors -join [Environment]::NewLine) }
-    [pscustomobject]@{valid=$true;generationId=[string]$Manifest.generationId;tasks=$tasks.Count;cells=$allCells.Count;baselinesReady=(-not $AllowPending)}
+    [pscustomobject]@{valid=$true;generationId=[string]$Manifest.generationId;generationBundleId=$bundleId;tasks=$tasks.Count;cells=$allCells.Count;baselinesReady=(-not $AllowPending)}
 }
 
 function Get-CellAttempts($Summary, $Cell) {
@@ -174,6 +228,7 @@ foreach ($task in @($manifest.tasks)) {
     if ($null -ne $summary) {
         if ([string](Get-GenerationProperty $summary 'scope' '') -ne 'task') { $summaryProblem = 'task-summary-scope-mismatch' }
         elseif ([string](Get-GenerationProperty $summary 'generationId' '') -ne [string]$manifest.generationId) { $summaryProblem = 'task-summary-generation-mismatch' }
+        elseif ([string](Get-GenerationProperty $summary 'generationBundleId' $summary.generationId) -ne [string](Get-GenerationProperty $manifest 'generationBundleId' $manifest.generationId)) { $summaryProblem = 'task-summary-generation-bundle-mismatch' }
         elseif ([string](Get-GenerationProperty $summary 'taskId' '') -ne [string]$task.taskId) { $summaryProblem = 'task-summary-task-mismatch' }
     }
     foreach ($cell in @($task.cells)) {
@@ -228,6 +283,7 @@ foreach ($cell in $selected) {
 }
 $result = [ordered]@{
     schemaVersion=1;scope='generation';generationId=[string]$manifest.generationId
+    generationBundleId=[string](Get-GenerationProperty $manifest 'generationBundleId' $manifest.generationId)
     status=$(if ($selected.Count -eq [int]$manifest.expectedValidCells) { 'complete' } else { 'blocked' })
     expectedTasks=[int]$manifest.expectedTasks;expectedValidCells=[int]$manifest.expectedValidCells
     validCells=$selected.Count;blockedCells=$blocked.Count;infrastructureInvalidAttempts=$infrastructureInvalidAttempts
