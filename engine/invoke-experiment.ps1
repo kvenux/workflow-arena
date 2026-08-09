@@ -41,17 +41,23 @@ else {
     }
     else {
         $stateRoot = Resolve-PathFrom $context.workspace ([string](Get-Property $context.experiment 'stateRoot' "state/framework/$($context.experiment.id)"))
-        $planPath = Join-Path $stateRoot 'plan.json'
-        Write-Json $planPath $plan
-        $executed = @()
-        foreach ($step in $actions) {
-            $driverParameters = @{Action=$step;ExperimentPath=$context.experimentPath;PlanPath=$planPath}
-            if ($Resume) { $driverParameters.Resume = $true }
-            & $driver @driverParameters
-            if ($LASTEXITCODE -ne 0) { throw "Driver action failed: $step" }
-            $executed += $step
+        $lifecycleLease = Enter-ExperimentLifecycleLease $stateRoot ([string]$context.experiment.id)
+        try {
+            $planPath = Join-Path $stateRoot 'plan.json'
+            Write-Json $planPath $plan
+            $executed = @()
+            foreach ($step in $actions) {
+                $driverParameters = @{Action=$step;ExperimentPath=$context.experimentPath;PlanPath=$planPath}
+                if ($Resume) { $driverParameters.Resume = $true }
+                & $driver @driverParameters
+                if ($LASTEXITCODE -ne 0) { throw "Driver action failed: $step" }
+                $executed += $step
+            }
+            $result = [pscustomobject][ordered]@{ valid = $true; dryRun = $false; experiment = $context.experiment.id; actions = $executed; plan = $planPath }
         }
-        $result = [pscustomobject][ordered]@{ valid = $true; dryRun = $false; experiment = $context.experiment.id; actions = $executed; plan = $planPath }
+        finally {
+            $lifecycleLease.Dispose()
+        }
     }
 }
 

@@ -25,6 +25,38 @@ function Resolve-PathFrom([string]$Base, [string]$Path) {
     [IO.Path]::GetFullPath((Join-Path $Base $Path))
 }
 
+function Enter-ExperimentLifecycleLease([string]$StateRoot, [string]$ExperimentId) {
+    [IO.Directory]::CreateDirectory($StateRoot) | Out-Null
+    $lockPath = Join-Path $StateRoot 'lifecycle.lock'
+    try {
+        $stream = [IO.FileStream]::new(
+            $lockPath,
+            [IO.FileMode]::OpenOrCreate,
+            [IO.FileAccess]::ReadWrite,
+            [IO.FileShare]::None
+        )
+    }
+    catch [IO.IOException] {
+        throw [InvalidOperationException]::new("Experiment lifecycle is already active for '$ExperimentId' at $StateRoot.", $_.Exception)
+    }
+    try {
+        $metadata = [Text.Encoding]::UTF8.GetBytes((([ordered]@{
+            experiment=$ExperimentId
+            processId=$PID
+            acquiredAtUtc=[DateTime]::UtcNow.ToString('o')
+        } | ConvertTo-Json -Compress) + "`n"))
+        $stream.SetLength(0)
+        $stream.Write($metadata, 0, $metadata.Length)
+        $stream.Flush($true)
+        $stream.Position = 0
+        Write-Output -NoEnumerate $stream
+    }
+    catch {
+        $stream.Dispose()
+        throw
+    }
+}
+
 function Expand-Pattern([string]$Pattern, [string]$Arm, [int]$Replicate) {
     $Pattern.Replace('{arm}', $Arm).Replace('{replicate}', [string]$Replicate).Replace('{replicate:00}', $Replicate.ToString('00'))
 }

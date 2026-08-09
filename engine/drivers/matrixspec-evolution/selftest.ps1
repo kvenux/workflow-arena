@@ -265,6 +265,47 @@ try {
     [IO.File]::WriteAllText((Join-Path $manifestRoot 'late.txt'),'late',[Text.UTF8Encoding]::new($false))
     $lateEvidence = Test-EvolutionEvidenceManifest $manifestRoot
     Assert-True (-not $lateEvidence.ok -and @($lateEvidence.findings | Where-Object { $_ -eq 'manifest-unlisted-file:late.txt' }).Count -eq 1) 'Audit must reject evidence files added after Freeze.'
+    Assert-Throws {
+        Get-EvolutionFrozenAttemptDisposition $lateEvidence $null 'cell-attempt-02'
+    } 'Existing frozen attempt evidence drifted' 'Freeze must fail closed for drift in an uncorrected valid attempt.'
+    $driftCorrection = [pscustomobject]@{
+        physicalRunId='cell-attempt-02';validity='infrastructure_invalid';reason='post-completion-controller-write'
+    }
+    Assert-True ((Get-EvolutionFrozenAttemptDisposition $lateEvidence $driftCorrection 'cell-attempt-02') -eq 'quarantined') 'Freeze may quarantine drift only after an explicit external infrastructure-invalid correction.'
+
+    $blindCampaign = Join-Path $temporary 'blind-map-replacement'
+    $blindContext = [pscustomobject]@{
+        campaign=$blindCampaign
+        plan=[pscustomobject]@{rows=@(
+            [pscustomobject]@{runId='cell-a-attempt-01';cellId='cell-a';attempt=1},
+            [pscustomobject]@{runId='cell-b-attempt-01';cellId='cell-b';attempt=1},
+            [pscustomobject]@{runId='cell-c-attempt-02';cellId='cell-c';attempt=2}
+        )}
+    }
+    Write-EvolutionJson (Join-Path $blindCampaign 'runs/cell-c-attempt-01/state.json') ([ordered]@{
+        cellId='cell-c';physicalRunId='cell-c-attempt-01';attempt=1;validity='valid_behavior'
+    })
+    Write-EvolutionJson (Join-Path $blindCampaign 'state/blind-map.json') ([ordered]@{
+        schemaVersion=1;generatedAtUtc='2026-08-08T00:00:00Z';updatedAtUtc='2026-08-08T00:00:00Z'
+        candidates=@(
+            [ordered]@{candidate='Candidate-A';runId='cell-a-attempt-01'},
+            [ordered]@{candidate='Candidate-B';runId='cell-b-attempt-01'},
+            [ordered]@{candidate='Candidate-C';runId='cell-c-attempt-01'}
+        )
+    })
+    Assert-Throws { Get-EvolutionBlindMap $blindContext } 'previously blinded valid attempt is no longer selected' 'A stale blind map without an external correction must fail closed.'
+    Write-EvolutionJson (Join-Path $blindCampaign 'state/classification-corrections/cell-c-attempt-01.json') ([ordered]@{
+        schemaVersion=1;physicalRunId='cell-c-attempt-01';validity='infrastructure_invalid';reason='post-completion-controller-write'
+    })
+    $blindContext.plan.rows[2].cellId = 'different-cell'
+    Assert-Throws { Get-EvolutionBlindMap $blindContext } 'previously blinded valid attempt is no longer selected' 'A correction must not transfer a blind label across logical cells.'
+    $blindContext.plan.rows[2].cellId = 'cell-c'
+    $replacementMap = Get-EvolutionBlindMap $blindContext
+    Assert-True (@($replacementMap.candidates).Count -eq 3 -and
+        [string]$replacementMap.candidates[0].runId -eq 'cell-a-attempt-01' -and
+        [string]$replacementMap.candidates[1].runId -eq 'cell-b-attempt-01' -and
+        [string]$replacementMap.candidates[2].candidate -eq 'Candidate-C' -and
+        [string]$replacementMap.candidates[2].runId -eq 'cell-c-attempt-02') 'A corrected stale attempt must preserve unrelated labels and transfer only its own label to the later valid replacement in the same logical cell.'
 }
 finally {
     if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Recurse -Force }
@@ -418,4 +459,4 @@ finally {
     if (Test-Path -LiteralPath $summaryRoot) { Remove-Item -LiteralPath $summaryRoot -Recurse -Force }
 }
 
-[pscustomobject]@{status='passed';tests=35;modelCalls=0}
+[pscustomobject]@{status='passed';tests=40;modelCalls=0}

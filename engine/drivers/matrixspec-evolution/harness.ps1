@@ -854,7 +854,8 @@ function Invoke-MatrixEvolutionFreeze {
             $existingManifestPath = Join-Path $paths.evidence 'manifest.json'
             if (Test-Path -LiteralPath $existingManifestPath -PathType Leaf) {
                 $existingManifest = Test-EvolutionEvidenceManifest $paths.evidence
-                if (-not $existingManifest.ok) { throw "Existing frozen attempt evidence drifted: $($record.physicalRunId)" }
+                $disposition = Get-EvolutionFrozenAttemptDisposition $existingManifest $correction ([string]$record.physicalRunId)
+                if ($disposition -eq 'quarantined') { $invalid++; continue }
                 if ($effectiveStateValidity -eq 'infrastructure_invalid') { $invalid++ }
                 continue
             }
@@ -888,6 +889,16 @@ function Invoke-MatrixEvolutionFreeze {
         }
     }
     [pscustomobject]@{action='Freeze';campaign=$context.campaign;cells=@($context.plan.rows).Count;attempts=$attemptCount;infrastructureInvalid=$invalid;status='complete'}
+}
+
+function Get-EvolutionFrozenAttemptDisposition($Manifest,$Correction,[string]$PhysicalRunId) {
+    if ([bool]$Manifest.ok) { return 'accepted' }
+    if ($null -ne $Correction -and [string]$Correction.physicalRunId -eq $PhysicalRunId -and
+        [string]$Correction.validity -eq 'infrastructure_invalid' -and
+        -not [string]::IsNullOrWhiteSpace([string]$Correction.reason)) {
+        return 'quarantined'
+    }
+    throw "Existing frozen attempt evidence drifted: $PhysicalRunId"
 }
 
 function Test-EvolutionEvidenceManifest([string]$EvidenceRoot) {
@@ -1009,14 +1020,33 @@ function Get-EvolutionBlindMap($Context) {
     $runIds = @($Context.plan.rows | ForEach-Object { [string]$_.runId } | Sort-Object)
     $entries = [Collections.Generic.List[object]]::new()
     $existing = $null
+    $mapChanged = $false
     if (Test-Path -LiteralPath $path -PathType Leaf) {
         $existing = Read-EvolutionJson $path
         $existingRunIds = @($existing.candidates | ForEach-Object { [string]$_.runId } | Sort-Object)
         $stale = @($existingRunIds | Where-Object { $_ -notin $runIds })
-        if ($stale.Count) {
-            throw 'EVOLUTION_INFRA: a previously blinded valid attempt is no longer selected.'
-        }
         foreach ($entry in @($existing.candidates)) { $entries.Add($entry) }
+        foreach ($staleRunId in $stale) {
+            $correction = Get-EvolutionClassificationCorrection $Context $staleRunId
+            $statePath = Join-Path $Context.campaign "runs\$staleRunId\state.json"
+            if ($null -eq $correction -or -not (Test-Path -LiteralPath $statePath -PathType Leaf)) {
+                throw 'EVOLUTION_INFRA: a previously blinded valid attempt is no longer selected.'
+            }
+            $staleState = Read-EvolutionJson $statePath
+            $cellId = [string](Get-EvolutionProperty $staleState 'cellId' '')
+            $staleAttempt = [int](Get-EvolutionProperty $staleState 'attempt' 0)
+            $replacementRows = @($Context.plan.rows | Where-Object {
+                [string](Get-EvolutionProperty $_ 'cellId' '') -eq $cellId -and
+                [int](Get-EvolutionProperty $_ 'attempt' 0) -gt $staleAttempt -and
+                [string]$_.runId -notin $existingRunIds
+            })
+            $staleEntries = @($entries | Where-Object { [string]$_.runId -eq $staleRunId })
+            if (-not $cellId -or $staleAttempt -lt 1 -or $replacementRows.Count -ne 1 -or $staleEntries.Count -ne 1) {
+                throw 'EVOLUTION_INFRA: a previously blinded valid attempt is no longer selected.'
+            }
+            $staleEntries[0] | Add-Member -NotePropertyName runId -NotePropertyValue ([string]$replacementRows[0].runId) -Force
+            $mapChanged = $true
+        }
     }
     $mapped = @($entries | ForEach-Object { [string]$_.runId })
     $missing = @($Context.plan.rows | Where-Object { [string]$_.runId -notin $mapped } | Sort-Object { [guid]::NewGuid() })
@@ -1025,7 +1055,7 @@ function Get-EvolutionBlindMap($Context) {
         if ($index -ge 26) { throw 'MatrixSpec blind map supports at most 26 candidates.' }
         $entries.Add([ordered]@{candidate=('Candidate-' + [char]([int][char]'A' + $index));runId=[string]$row.runId})
     }
-    if ((Test-Path -LiteralPath $path -PathType Leaf) -and -not $missing.Count) { return $existing }
+    if ((Test-Path -LiteralPath $path -PathType Leaf) -and -not $missing.Count -and -not $mapChanged) { return $existing }
     Write-EvolutionJson $path ([ordered]@{
         schemaVersion=1;generatedAtUtc=if($null -ne $existing){[string]$existing.generatedAtUtc}else{[DateTime]::UtcNow.ToString('o')}
         updatedAtUtc=[DateTime]::UtcNow.ToString('o');candidates=@($entries)
