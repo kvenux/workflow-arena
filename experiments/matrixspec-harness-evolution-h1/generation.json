@@ -12,7 +12,7 @@
     "automaticRetry": false
   },
   "roles": {
-    "candidateHarness": { "model": "gpt-5.6-luna", "reasoningEffort": "xhigh" },
+    "candidateHarness": { "model": "gpt-5.6-terra", "reasoningEffort": "high" },
     "operator": { "model": "gpt-5.6-terra", "reasoningEffort": "xhigh" },
     "blindJudge": { "model": "gpt-5.6-terra", "reasoningEffort": "xhigh", "replicates": 2 }
   },

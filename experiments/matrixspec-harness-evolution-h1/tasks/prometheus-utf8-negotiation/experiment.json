@@ -3,8 +3,8 @@
   "id": "prometheus-utf8-negotiation-matrixspec-harness-evolution-h1",
   "workspaceRoot": "../../../..",
   "taskPack": "../../../../packs/tasks/prometheus-utf8-negotiation/task-dense-spec-v1.json",
-  "model": "gpt-5.6-luna",
-  "reasoningEffort": "xhigh",
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
   "replicates": 3,
   "driver": "../../../../engine/drivers/matrixspec-evolution/driver.ps1",
   "driverConfig": {
