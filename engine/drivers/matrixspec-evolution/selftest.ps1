@@ -88,9 +88,53 @@ $timedOut = Get-EvolutionOutcomeClassification 'workflow_timed_out'
 $invalid = Get-EvolutionOutcomeClassification 'infrastructure_invalid'
 Assert-True ($completed.occupiesCell -and $failed.occupiesCell -and $timedOut.occupiesCell) 'all behavior outcomes must occupy a cell.'
 Assert-True (-not $invalid.occupiesCell -and $null -eq $invalid.behaviorOutcome) 'infrastructure invalid must not occupy a cell or become behavior.'
+$runtimeAssetRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-runtime-asset-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    $asset = Join-Path $runtimeAssetRoot 'task/runtime-version.py'
+    $worktree = Join-Path $runtimeAssetRoot 'run'
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $asset)) | Out-Null
+    [IO.Directory]::CreateDirectory((Join-Path $worktree 'src/_pytest')) | Out-Null
+    [IO.File]::WriteAllText($asset, "__version__ = 'fixture'`n", [Text.UTF8Encoding]::new($false))
+    $runtimeAssetContext = [pscustomobject]@{
+        workspace=$runtimeAssetRoot
+        task=[pscustomobject]@{assets=[pscustomobject]@{runtimeVersion='task/runtime-version.py'}}
+    }
+    Install-EvolutionTaskRuntimeAssets $runtimeAssetContext ([pscustomobject]@{worktree=$worktree}) (Join-Path $runtimeAssetRoot 'missing-source')
+    Assert-True (([IO.File]::ReadAllText((Join-Path $worktree 'src/_pytest/_version.py'))) -eq "__version__ = 'fixture'`n") 'Prepare must materialize the task-declared runtimeVersion asset.'
+}
+finally {
+    if (Test-Path -LiteralPath $runtimeAssetRoot) { Remove-Item -LiteralPath $runtimeAssetRoot -Recurse -Force }
+}
 $attempt1 = [pscustomobject]@{attempt=1;physicalRunId='cell-attempt-01';validity='infrastructure_invalid';state=[pscustomobject]@{status='infrastructure_invalid';validity='infrastructure_invalid'}}
 $replacement = Get-EvolutionAttemptDecision @($attempt1) $true
 Assert-True ([string]$replacement.action -eq 'new' -and [int]$replacement.attempt -eq 2) 'Resume must replace an infrastructure-invalid attempt with an independent next attempt.'
+$orphanRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-orphan-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    $orphanEvidence = Join-Path $orphanRoot 'runs/cell-attempt-01'
+    [IO.Directory]::CreateDirectory($orphanEvidence) | Out-Null
+    [IO.File]::WriteAllText((Join-Path $orphanEvidence 'sentinel.txt'), 'preserve', [Text.UTF8Encoding]::new($false))
+    Assert-Throws { Get-EvolutionAttemptRecords ([pscustomobject]@{campaign=$orphanRoot}) 'cell' } 'orphan attempt evidence requires append-only recovery' 'Prepare must fail closed instead of overwriting orphan attempt evidence.'
+    Assert-True (([IO.File]::ReadAllText((Join-Path $orphanEvidence 'sentinel.txt'))) -eq 'preserve') 'Orphan discovery must not mutate existing evidence.'
+}
+finally {
+    if (Test-Path -LiteralPath $orphanRoot) { Remove-Item -LiteralPath $orphanRoot -Recurse -Force }
+}
+$prepareFailureRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-prepare-failure-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    $prepareFailureContext = [pscustomobject]@{
+        campaign=$prepareFailureRoot
+        contract=[pscustomobject]@{generationId='H0';canonicalSha256=('a' * 64)}
+    }
+    $prepareFailureRow = [pscustomobject]@{runId='cell'}
+    $null = Write-EvolutionPreparationFailureState $prepareFailureContext $prepareFailureRow 1 ([InvalidOperationException]::new('EVOLUTION_INFRA: fixture'))
+    $prepareFailureRecords = @(Get-EvolutionAttemptRecords $prepareFailureContext 'cell')
+    $prepareFailureDecision = Get-EvolutionAttemptDecision $prepareFailureRecords $true
+    Assert-True ($prepareFailureRecords.Count -eq 1 -and [string]$prepareFailureRecords[0].state.validity -eq 'infrastructure_invalid' -and
+        [int]$prepareFailureDecision.attempt -eq 2) 'Prepare failure evidence must remain discoverable and Resume must allocate a new physical attempt.'
+}
+finally {
+    if (Test-Path -LiteralPath $prepareFailureRoot) { Remove-Item -LiteralPath $prepareFailureRoot -Recurse -Force }
+}
 $attempt2 = [pscustomobject]@{attempt=2;physicalRunId='cell-attempt-02';validity='valid_behavior';state=[pscustomobject]@{status='failed';validity='valid_behavior'}}
 $locked = Get-EvolutionAttemptDecision @($attempt1,$attempt2) $true
 Assert-True ([string]$locked.action -eq 'return' -and [int]$locked.attempt -eq 2) 'the first valid behavior attempt must lock the cell against further replacement.'
@@ -118,13 +162,18 @@ finally {
 $preflightEvidence = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-preflight-selftest-" + [guid]::NewGuid().ToString('N'))
 try {
     [IO.Directory]::CreateDirectory($preflightEvidence) | Out-Null
-    function Invoke-MatrixFocusedTests { @([pscustomobject]@{command='fixture';exitCode=0;timedOut=$false}) }
-    $preflightContext = [pscustomobject]@{task=[pscustomobject]@{validation=[pscustomobject]@{focusedTests=@('fixture')}}}
+    function Invoke-MatrixFocusedTests($Context,$Paths,$Commands) {
+        @($Commands | ForEach-Object { [pscustomobject]@{command=[string]$_;exitCode=0;timedOut=$false} })
+    }
+    $preflightContext = [pscustomobject]@{task=[pscustomobject]@{validation=[pscustomobject]@{
+        focusedTests=@('acceptance-must-not-run-on-baseline');prepareChecks=@('runtime-preflight')
+    }}}
     $preflightPaths = [pscustomobject]@{worktree=$preflightEvidence;evidence=$preflightEvidence}
     $preflight = Invoke-EvolutionFocusedPreflight $preflightContext $preflightPaths
-    Assert-True ($preflight.passed -and (Test-Path -LiteralPath (Join-Path $preflightEvidence 'prepare-focused-preflight.json'))) 'Prepare must execute and receipt the focused command in the final worktree.'
-    function Invoke-MatrixFocusedTests { @([pscustomobject]@{command='fixture';exitCode=1;timedOut=$false}) }
-    Assert-Throws { Invoke-EvolutionFocusedPreflight $preflightContext $preflightPaths } 'focused command preflight failed' 'Prepare must fail closed when the final-worktree focused command fails.'
+    Assert-True ($preflight.passed -and @($preflight.commands).Count -eq 1 -and [string]$preflight.commands[0] -eq 'runtime-preflight' -and
+        (Test-Path -LiteralPath (Join-Path $preflightEvidence 'prepare-focused-preflight.json'))) 'Prepare must run and receipt the declared runtime check instead of baseline acceptance.'
+    function Invoke-MatrixFocusedTests($Context,$Paths,$Commands) { @([pscustomobject]@{command=[string]$Commands[0];exitCode=1;timedOut=$false}) }
+    Assert-Throws { Invoke-EvolutionFocusedPreflight $preflightContext $preflightPaths } 'focused command preflight failed' 'Prepare must fail closed when the final-worktree runtime check fails.'
 }
 finally {
     if (Test-Path -LiteralPath $preflightEvidence) { Remove-Item -LiteralPath $preflightEvidence -Recurse -Force }

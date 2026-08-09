@@ -1600,11 +1600,12 @@ function Invoke-MatrixSpecRun {
     [pscustomobject]@{action='Run';campaign=$context.campaign;completed=$outcomes.Count;failed=$failures.Count;status='complete'}
 }
 
-function Invoke-MatrixFocusedTests($Context,$Paths) {
+function Invoke-MatrixFocusedTests($Context,$Paths,$Commands=$null) {
     $results = @()
     $combined = [Text.StringBuilder]::new()
     $index = 0
-    foreach ($command in @($Context.task.validation.focusedTests)) {
+    $effectiveCommands = if ($null -eq $Commands) { @($Context.task.validation.focusedTests) } else { @($Commands) }
+    foreach ($command in @($effectiveCommands)) {
         $index++
         $stdout = Join-Path $Paths.evidence ('focused-test-{0:d2}.stdout.txt' -f $index)
         $stderr = Join-Path $Paths.evidence ('focused-test-{0:d2}.stderr.txt' -f $index)

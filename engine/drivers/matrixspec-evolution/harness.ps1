@@ -201,10 +201,15 @@ function Invoke-EvolutionFocusedPreflight($Context,$Paths) {
     $preflightRoot = Join-Path $Paths.evidence 'prepare-focused-preflight'
     [IO.Directory]::CreateDirectory($preflightRoot) | Out-Null
     $preflightPaths = [pscustomobject]@{worktree=$Paths.worktree;evidence=$preflightRoot}
-    $results = @(Invoke-MatrixFocusedTests $Context $preflightPaths)
+    $declaredChecks = Get-EvolutionProperty $Context.task.validation 'prepareChecks' $null
+    $commands = @()
+    if ($null -eq $declaredChecks) { $commands = @($Context.task.validation.focusedTests) }
+    else { $commands = @($declaredChecks) }
+    if (-not $commands.Count) { throw 'EVOLUTION_INFRA: no Prepare runtime checks are declared.' }
+    $results = @(Invoke-MatrixFocusedTests $Context $preflightPaths $commands)
     $passed = $results.Count -gt 0 -and (Test-MatrixFocusedTestsPassed $results)
     $receipt = [ordered]@{
-        schemaVersion=1;commands=@($Context.task.validation.focusedTests);results=$results
+        schemaVersion=1;commands=$commands;results=$results
         passed=$passed;checkedAtUtc=[DateTime]::UtcNow.ToString('o')
     }
     Write-EvolutionJson (Join-Path $Paths.evidence 'prepare-focused-preflight.json') $receipt
@@ -220,15 +225,21 @@ function Get-EvolutionAttemptKey([string]$RunId,[int]$Attempt) {
 function Get-EvolutionAttemptRecords($Context,[string]$RunId) {
     $root = Join-Path $Context.campaign 'runs'
     if (-not (Test-Path -LiteralPath $root -PathType Container)) { return @() }
-    @(
-        Get-ChildItem -LiteralPath $root -Directory -Filter "$RunId-attempt-*" -ErrorAction SilentlyContinue |
-            Where-Object { $_.Name -match '-attempt-(?<attempt>[0-9]+)$' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'state.json') -PathType Leaf) } |
-            ForEach-Object {
-                if ($_.Name -notmatch '-attempt-(?<attempt>[0-9]+)$') { return }
-                $state = Read-EvolutionJson (Join-Path $_.FullName 'state.json')
-                [pscustomobject]@{attempt=[int]$Matches.attempt;physicalRunId=$_.Name;state=$state}
-            } | Sort-Object attempt
-    )
+    $records = [Collections.Generic.List[object]]::new()
+    foreach ($directory in @(Get-ChildItem -LiteralPath $root -Directory -Filter "$RunId-attempt-*" -ErrorAction SilentlyContinue)) {
+        if ($directory.Name -notmatch '-attempt-(?<attempt>[0-9]+)$') { continue }
+        $attempt = [int]$Matches.attempt
+        $statePath = Join-Path $directory.FullName 'state.json'
+        if (Test-Path -LiteralPath $statePath -PathType Leaf) {
+            $records.Add([pscustomobject]@{attempt=$attempt;physicalRunId=$directory.Name;state=(Read-EvolutionJson $statePath)})
+            continue
+        }
+        if (Test-Path -LiteralPath (Join-Path $directory.FullName 'attempt-preparation.json') -PathType Leaf) { continue }
+        if (@(Get-ChildItem -LiteralPath $directory.FullName -Force -ErrorAction SilentlyContinue).Count) {
+            throw "EVOLUTION_INFRA: orphan attempt evidence requires append-only recovery: $($directory.Name)"
+        }
+    }
+    @($records | Sort-Object attempt)
 }
 
 function Get-EvolutionAttemptDecision($Records,[bool]$Resume) {
@@ -243,6 +254,35 @@ function Get-EvolutionAttemptDecision($Records,[bool]$Resume) {
     }
     if ([string]$last.state.status -in @('completed','failed','timed_out')) { return [pscustomobject]@{action='return';attempt=[int]$last.attempt;record=$last} }
     [pscustomobject]@{action='resume';attempt=[int]$last.attempt;record=$last}
+}
+
+function Write-EvolutionPreparationFailureState($Context,$Row,[int]$Attempt,[Exception]$Exception) {
+    $physicalRunId = Get-EvolutionAttemptKey ([string]$Row.runId) $Attempt
+    $paths = Get-MatrixRunPaths $Context $physicalRunId
+    [IO.Directory]::CreateDirectory($paths.evidence) | Out-Null
+    $statePath = Join-Path $paths.evidence 'state.json'
+    if (Test-Path -LiteralPath $statePath -PathType Leaf) { return Read-EvolutionJson $statePath }
+    $classification = Get-EvolutionOutcomeClassification 'infrastructure_invalid'
+    Write-EvolutionRunState $Context $paths $Row $Attempt $physicalRunId $classification '' '' ([DateTime]::UtcNow) $Exception.Message
+}
+
+function Install-EvolutionTaskRuntimeAssets($Context,$Paths,[string]$SourceCheckout) {
+    $assets = Get-EvolutionProperty $Context.task 'assets' $null
+    $runtimeVersion = [string](Get-EvolutionProperty $assets 'runtimeVersion' '')
+    $versionSource = if ($runtimeVersion) {
+        Resolve-EvolutionPath $Context.workspace $runtimeVersion
+    }
+    else {
+        Join-Path $SourceCheckout 'src\_pytest\_version.py'
+    }
+    $versionTarget = Join-Path $Paths.worktree 'src\_pytest\_version.py'
+    if ($runtimeVersion -and -not (Test-Path -LiteralPath $versionSource -PathType Leaf)) {
+        throw "EVOLUTION_INFRA: declared runtimeVersion asset is missing: $runtimeVersion"
+    }
+    if ((Test-Path -LiteralPath $versionSource -PathType Leaf) -and -not (Test-Path -LiteralPath $versionTarget)) {
+        [IO.Directory]::CreateDirectory((Split-Path -Parent $versionTarget)) | Out-Null
+        Copy-Item -LiteralPath $versionSource -Destination $versionTarget
+    }
 }
 
 function Initialize-EvolutionAttempt($Context,$Row,[int]$Attempt) {
@@ -297,11 +337,7 @@ function Initialize-EvolutionAttempt($Context,$Row,[int]$Attempt) {
         $target = Resolve-EvolutionPath $Context.workspace ([string]$link.target)
         if (-not (Test-Path -LiteralPath $linkPath)) { New-ArenaDirectoryLink -Path $linkPath -Target $target | Out-Null }
     }
-    $baselineVersion = Join-Path $sourceCheckout 'src\_pytest\_version.py'
-    $worktreeVersion = Join-Path $paths.worktree 'src\_pytest\_version.py'
-    if ((Test-Path -LiteralPath $baselineVersion -PathType Leaf) -and -not (Test-Path -LiteralPath $worktreeVersion)) {
-        Copy-Item -LiteralPath $baselineVersion -Destination $worktreeVersion
-    }
+    Install-EvolutionTaskRuntimeAssets $Context $paths $sourceCheckout
     if ($null -ne $runtime -and $null -ne (Get-Command Initialize-MatrixPythonRuntime -ErrorAction SilentlyContinue)) {
         $null = Initialize-MatrixPythonRuntime $Context $paths $runtime $baseline
     }
@@ -336,7 +372,22 @@ function Invoke-MatrixEvolutionPrepare {
     $baseline = Resolve-EvolutionPath $context.workspace ([string]$context.task.baseline.checkout)
     Assert-MatrixFrozenGit $baseline ([string]$context.task.baseline.commit) | Out-Null
     if (-not (Test-Path -LiteralPath $context.referenceRoot -PathType Container)) { throw 'Missing Ground Truth reference checkout.' }
-    foreach ($row in @($context.plan.rows)) { $null = Initialize-EvolutionAttempt $context $row 1 }
+    foreach ($row in @($context.plan.rows)) {
+        $records = @(Get-EvolutionAttemptRecords $context ([string]$row.runId) | ForEach-Object { Get-EvolutionEffectiveAttempt $context $_ })
+        $decision = Get-EvolutionAttemptDecision $records $Resume
+        if ([string]$decision.action -eq 'return') {
+            if ([string]$decision.record.state.validity -eq 'infrastructure_invalid' -and -not $Resume) {
+                throw "EVOLUTION_INFRA: $($row.runId) has an infrastructure-invalid attempt; pass -Resume to create a replacement attempt."
+            }
+            continue
+        }
+        $attempt = [int]$decision.attempt
+        try { $null = Initialize-EvolutionAttempt $context $row $attempt }
+        catch {
+            $null = Write-EvolutionPreparationFailureState $context $row $attempt $_.Exception
+            throw
+        }
+    }
     Write-EvolutionJson (Join-Path $context.campaign 'state\preparation.json') ([ordered]@{
         schemaVersion=1;generationId=[string]$context.contract.generationId;contractSha256=[string]$context.contract.canonicalSha256
         preparedAtUtc=[DateTime]::UtcNow.ToString('o');runs=@($context.plan.rows.runId)

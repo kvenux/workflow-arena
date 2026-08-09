@@ -22,6 +22,7 @@
     "forbiddenPatterns": ["sa_type", "@overload", "NoColumnArgs", "invalid_combinations"]
   },
   "validation": {
+    "prepareChecks": ["$env:PYTHONPATH=(Get-Location); ./.venv/bin/python -c \"import sqlmodel; print(sqlmodel.__file__)\""],
     "focusedTests": ["pwsh -NoLogo -NoProfile -NonInteractive -File \"../../../../../packs/tasks/sqlmodel-field-constraints/hooks/verify.ps1\" -Repository ."],
     "productDiffPaths": ["sqlmodel/main.py", "tests"],
     "judgeContextPaths": ["sqlmodel/main.py", "tests/test_main.py", "tests/test_nullable.py", "tests/test_default.py"]

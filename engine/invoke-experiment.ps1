@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory)][string]$Experiment,
     [ValidateSet('Validate','Plan','Prepare','Run','Freeze','Audit','Judge','Summarize','All')][string]$Action = 'Plan',
     [switch]$DryRun,
+    [switch]$Resume,
     [switch]$PassThru
 )
 
@@ -44,7 +45,9 @@ else {
         Write-Json $planPath $plan
         $executed = @()
         foreach ($step in $actions) {
-            & $driver -Action $step -ExperimentPath $context.experimentPath -PlanPath $planPath
+            $driverParameters = @{Action=$step;ExperimentPath=$context.experimentPath;PlanPath=$planPath}
+            if ($Resume) { $driverParameters.Resume = $true }
+            & $driver @driverParameters
             if ($LASTEXITCODE -ne 0) { throw "Driver action failed: $step" }
             $executed += $step
         }

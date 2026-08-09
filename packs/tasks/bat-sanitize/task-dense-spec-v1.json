@@ -22,6 +22,7 @@
     "forbiddenPatterns": ["--sanitize", "SanitizeMode", "U/+FFFD", "Bidi_Control", "sanitize_content"]
   },
   "validation": {
+    "prepareChecks": ["cargo test --locked --offline --no-default-features --features minimal-application --no-run"],
     "focusedTests": ["pwsh -NoLogo -NoProfile -NonInteractive -File \"../../../../../packs/tasks/bat-sanitize/hooks/verify-sanitize.ps1\" -Repository ."],
     "productDiffPaths": ["src/bin/bat/app.rs", "src/bin/bat/clap_app.rs", "src/config.rs", "src/preprocessor.rs", "src/pretty_printer.rs", "src/printer.rs", "src/vscreen.rs", "tests/integration_tests.rs", "README.md", "CHANGELOG.md", "doc/long-help.txt", "assets/completions"],
     "judgeContextPaths": ["src/bin/bat/app.rs", "src/bin/bat/clap_app.rs", "src/config.rs", "src/preprocessor.rs", "src/pretty_printer.rs", "src/printer.rs", "src/vscreen.rs"]
