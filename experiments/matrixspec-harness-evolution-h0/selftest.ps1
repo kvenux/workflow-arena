@@ -37,10 +37,8 @@ try {
     Assert-True ('delta-design' -in @($descriptor.workflow.stages.key)) 'H0 delta-design stage is missing.'
     Assert-True ((@($descriptor.workflow.finalizationFiles) -join ',') -eq 'matspec/specs/spec.md,matspec/specs/design.md') 'H0 finalization files changed.'
 
-    $formalPendingRejected = $false
-    try { & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Validate | Out-Null }
-    catch { $formalPendingRejected = $_.Exception.Message -match 'pending human approval' }
-    Assert-True $formalPendingRejected 'Formal pending baselines did not fail closed.'
+    $formalBaselines = & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Validate
+    Assert-True ([bool]$formalBaselines.ready -and [int]$formalBaselines.approved -eq 8) 'Approved formal baselines are not ready.'
 
     $baseline = Join-Path $testRoot 'code-baseline'
     [IO.Directory]::CreateDirectory($baseline) | Out-Null
@@ -75,6 +73,10 @@ try {
             humanReview=[ordered]@{status='pending';approvedBy=$null;approvedAtUtc=$null}
         })
     })
+    $fixturePendingRejected = $false
+    try { & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Validate -Registry $registryPath | Out-Null }
+    catch { $fixturePendingRejected = $_.Exception.Message -match 'pending human approval' }
+    Assert-True $fixturePendingRejected 'Pending fixture baseline did not fail closed.'
     $staging = Join-Path $testRoot 'staging'
     $fixtureSource = Join-Path $PSScriptRoot 'fixtures\full-baseline'
     [IO.File]::WriteAllText((Join-Path $baseline 'fixture.txt'), "dirty fixture baseline`n", [Text.UTF8Encoding]::new($false))
@@ -163,6 +165,10 @@ $capture = [ordered]@{
     & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Generate -Registry $registryPath -TaskId fixture-task -StagingRoot $staging -FixtureSource $fixtureSource -FixtureMode | Out-Null
     & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Show -Registry $registryPath -TaskId fixture-task -StagingRoot $staging | Out-Null
     & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Confirm -Registry $registryPath -TaskId fixture-task -StagingRoot $staging -ApprovedBy 'fixture-human' -Confirmation 'APPROVE BASELINE fixture-task' | Out-Null
+    $approvalDocument = [Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText((Join-Path $staging 'fixture-task\approval.json')))
+    try { $expectedApprovedAtUtc = $approvalDocument.RootElement.GetProperty('approvedAtUtc').GetString() }
+    finally { $approvalDocument.Dispose() }
+    Assert-True ($expectedApprovedAtUtc -match '^\d{4}-\d{2}-\d{2}T.*Z$') 'Fixture approval receipt does not contain an ISO UTC timestamp.'
     & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Freeze -Registry $registryPath -TaskId fixture-task -StagingRoot $staging | Out-Null
     $ready = & (Join-Path $PSScriptRoot 'bootstrap-baselines.ps1') -Action Validate -Registry $registryPath
     Assert-True ([bool]$ready.ready) 'Fixture baseline did not become ready.'
@@ -170,6 +176,13 @@ $capture = [ordered]@{
     Assert-True ([string]$frozen.tasks[0].humanReview.status -eq 'approved') 'Fixture approval was not frozen.'
     Assert-True ([string]$frozen.tasks[0].documents.spec.sha256 -match '^[0-9a-f]{64}$') 'Fixture spec hash was not frozen.'
     Assert-True ([string]$frozen.tasks[0].documents.design.sha256 -match '^[0-9a-f]{64}$') 'Fixture design hash was not frozen.'
+    $frozenDocument = [Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText($registryPath))
+    try {
+        $frozenTask = @($frozenDocument.RootElement.GetProperty('tasks').EnumerateArray())[0]
+        $actualApprovedAtUtc = $frozenTask.GetProperty('humanReview').GetProperty('approvedAtUtc').GetString()
+    }
+    finally { $frozenDocument.Dispose() }
+    Assert-True ($actualApprovedAtUtc -ceq $expectedApprovedAtUtc) 'Freeze did not preserve the approval receipt ISO UTC timestamp exactly.'
 
     $fixtureDryRunCells = 0
     foreach ($index in 1..8) {
@@ -251,7 +264,8 @@ $capture = [ordered]@{
     [pscustomobject]@{
         valid=$true
         descriptorStages=7
-        formalBaselines='pending-fail-closed'
+        formalBaselines='approved-ready'
+        fixturePendingBaseline='rejected'
         dirtyCodeBaseline='rejected'
         bootstrapInvocation='transport-preserved-task-network-disabled'
         fixtureBootstrap='generate-show-confirm-freeze'

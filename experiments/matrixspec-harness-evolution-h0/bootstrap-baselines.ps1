@@ -316,8 +316,13 @@ switch ($Action) {
         Assert-StageDocuments $stageDirectory
         $approvalPath = Join-Path $stageDirectory 'approval.json'
         if (-not (Test-Path -LiteralPath $approvalPath -PathType Leaf)) { throw 'Human confirmation is required before Freeze.' }
-        $approval = Get-Content -Raw -LiteralPath $approvalPath | ConvertFrom-Json
+        $approvalRaw = [IO.File]::ReadAllText($approvalPath)
+        $approval = $approvalRaw | ConvertFrom-Json
+        $approvalDocument = [Text.Json.JsonDocument]::Parse($approvalRaw)
+        try { $approvedAtUtc = $approvalDocument.RootElement.GetProperty('approvedAtUtc').GetString() }
+        finally { $approvalDocument.Dispose() }
         if ([string]$approval.taskId -ne $TaskId -or [string]$approval.status -ne 'human-confirmed') { throw 'Invalid human approval receipt.' }
+        if (-not $approvedAtUtc) { throw 'Human approval receipt lacks approvedAtUtc.' }
         $specSource = Join-Path $stageDirectory 'spec.md'
         $designSource = Join-Path $stageDirectory 'design.md'
         $specSha = Get-BaselineSha256 $specSource
@@ -342,7 +347,7 @@ switch ($Action) {
         $entry.documents.design.sha256 = $designSha
         $entry.humanReview.status = 'approved'
         $entry.humanReview.approvedBy = [string]$approval.approvedBy
-        $entry.humanReview.approvedAtUtc = [string]$approval.approvedAtUtc
+        $entry.humanReview.approvedAtUtc = $approvedAtUtc
         Write-BaselineJson $registryPath $registryValue
         [pscustomobject]@{taskId=$TaskId;status='frozen';specSha256=$specSha;designSha256=$designSha;registry=$registryPath}
     }

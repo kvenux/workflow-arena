@@ -6,90 +6,218 @@
     {
       "taskId": "axum-custom-executor",
       "taskPack": "packs/tasks/axum-custom-executor/task-dense-spec-v1.json",
-      "codeBaseline": { "checkout": "baselines/axum-custom-executor", "commit": "309d1bd9530eec2217134cb262760af1df42ee3b" },
-      "documents": {
-        "spec": { "path": "baselines/axum-custom-executor/spec.md", "sha256": null },
-        "design": { "path": "baselines/axum-custom-executor/design.md", "sha256": null }
+      "codeBaseline": {
+        "checkout": "baselines/axum-custom-executor",
+        "commit": "309d1bd9530eec2217134cb262760af1df42ee3b"
       },
-      "bootstrap": { "model": "gpt-5.6-luna", "reasoningEffort": "xhigh" },
-      "humanReview": { "status": "pending", "approvedBy": null, "approvedAtUtc": null }
+      "documents": {
+        "spec": {
+          "path": "baselines/axum-custom-executor/spec.md",
+          "sha256": "a7e5c86f5556fda8b210cc407b1e1d19e4d3c841db7db7b4e798576a7d69b08d"
+        },
+        "design": {
+          "path": "baselines/axum-custom-executor/design.md",
+          "sha256": "b704f23481bdb85947202e8373c3ff7105e1a823db35ae26d15f9cbf233c928e"
+        }
+      },
+      "bootstrap": {
+        "model": "gpt-5.6-luna",
+        "reasoningEffort": "xhigh"
+      },
+      "humanReview": {
+        "status": "approved",
+        "approvedBy": "luobosibing_2",
+        "approvedAtUtc": "2026-08-09T02:22:55.0446210Z"
+      }
     },
     {
       "taskId": "bat-sanitize",
       "taskPack": "packs/tasks/bat-sanitize/task-dense-spec-v1.json",
-      "codeBaseline": { "checkout": "baselines/bat-sanitize", "commit": "971f9679dafac7fb9246c2f8a43118873a446b3a" },
-      "documents": {
-        "spec": { "path": "baselines/bat-sanitize/spec.md", "sha256": null },
-        "design": { "path": "baselines/bat-sanitize/design.md", "sha256": null }
+      "codeBaseline": {
+        "checkout": "baselines/bat-sanitize",
+        "commit": "971f9679dafac7fb9246c2f8a43118873a446b3a"
       },
-      "bootstrap": { "model": "gpt-5.6-luna", "reasoningEffort": "xhigh" },
-      "humanReview": { "status": "pending", "approvedBy": null, "approvedAtUtc": null }
+      "documents": {
+        "spec": {
+          "path": "baselines/bat-sanitize/spec.md",
+          "sha256": "e574449780fefebd0d43afcfd373b0a01e41f407522d9ef223bf474fd3509344"
+        },
+        "design": {
+          "path": "baselines/bat-sanitize/design.md",
+          "sha256": "3445c0a63f3aa966c660eb153a2b418821cb04a3ec59965ce2440e353c94124a"
+        }
+      },
+      "bootstrap": {
+        "model": "gpt-5.6-luna",
+        "reasoningEffort": "xhigh"
+      },
+      "humanReview": {
+        "status": "approved",
+        "approvedBy": "luobosibing_2",
+        "approvedAtUtc": "2026-08-09T02:22:54.7202390Z"
+      }
     },
     {
       "taskId": "cli-item-list-fields",
       "taskPack": "packs/tasks/cli-item-list-fields/task-dense-spec-v1.json",
-      "codeBaseline": { "checkout": "baselines/cli-item-list-fields", "commit": "ae66a1c02e08366858f3070664f493afbe0cdf18" },
-      "documents": {
-        "spec": { "path": "baselines/cli-item-list-fields/spec.md", "sha256": null },
-        "design": { "path": "baselines/cli-item-list-fields/design.md", "sha256": null }
+      "codeBaseline": {
+        "checkout": "baselines/cli-item-list-fields",
+        "commit": "ae66a1c02e08366858f3070664f493afbe0cdf18"
       },
-      "bootstrap": { "model": "gpt-5.6-luna", "reasoningEffort": "xhigh" },
-      "humanReview": { "status": "pending", "approvedBy": null, "approvedAtUtc": null }
+      "documents": {
+        "spec": {
+          "path": "baselines/cli-item-list-fields/spec.md",
+          "sha256": "8422c60ef7d99f89893d9fae128cc2db8fc97f668e41732298d6e0a5dd2f891e"
+        },
+        "design": {
+          "path": "baselines/cli-item-list-fields/design.md",
+          "sha256": "ced653cfd1e6710f2417a5b21eaf4ad16751b3953ffadfa7f1562cf6557ff07c"
+        }
+      },
+      "bootstrap": {
+        "model": "gpt-5.6-luna",
+        "reasoningEffort": "xhigh"
+      },
+      "humanReview": {
+        "status": "approved",
+        "approvedBy": "luobosibing_2",
+        "approvedAtUtc": "2026-08-09T02:22:54.0532920Z"
+      }
     },
     {
       "taskId": "eslint-preserve-caught-error",
       "taskPack": "packs/tasks/eslint-preserve-caught-error/task-dense-spec-v1.json",
-      "codeBaseline": { "checkout": "baselines/eslint-preserve-caught-error", "commit": "c30d80801ca561bdf65c6c3eba4ee57dced278cf" },
-      "documents": {
-        "spec": { "path": "baselines/eslint-preserve-caught-error/spec.md", "sha256": null },
-        "design": { "path": "baselines/eslint-preserve-caught-error/design.md", "sha256": null }
+      "codeBaseline": {
+        "checkout": "baselines/eslint-preserve-caught-error",
+        "commit": "c30d80801ca561bdf65c6c3eba4ee57dced278cf"
       },
-      "bootstrap": { "model": "gpt-5.6-luna", "reasoningEffort": "xhigh" },
-      "humanReview": { "status": "pending", "approvedBy": null, "approvedAtUtc": null }
+      "documents": {
+        "spec": {
+          "path": "baselines/eslint-preserve-caught-error/spec.md",
+          "sha256": "104b51620ccabe68a4151a3e82ea4d20a22b865ec4d042896d703a0a720d1730"
+        },
+        "design": {
+          "path": "baselines/eslint-preserve-caught-error/design.md",
+          "sha256": "cd55c6256ce889bf307d5318835e230283adc95a5af9f22853e9cec663f07197"
+        }
+      },
+      "bootstrap": {
+        "model": "gpt-5.6-luna",
+        "reasoningEffort": "xhigh"
+      },
+      "humanReview": {
+        "status": "approved",
+        "approvedBy": "luobosibing_2",
+        "approvedAtUtc": "2026-08-09T02:22:54.2617030Z"
+      }
     },
     {
       "taskId": "prometheus-utf8-negotiation",
       "taskPack": "packs/tasks/prometheus-utf8-negotiation/task-dense-spec-v1.json",
-      "codeBaseline": { "checkout": "baselines/prometheus-utf8-negotiation", "commit": "d24220a6c477eef2dfeb12a312e0da66539095e1" },
-      "documents": {
-        "spec": { "path": "baselines/prometheus-utf8-negotiation/spec.md", "sha256": null },
-        "design": { "path": "baselines/prometheus-utf8-negotiation/design.md", "sha256": null }
+      "codeBaseline": {
+        "checkout": "baselines/prometheus-utf8-negotiation",
+        "commit": "d24220a6c477eef2dfeb12a312e0da66539095e1"
       },
-      "bootstrap": { "model": "gpt-5.6-luna", "reasoningEffort": "xhigh" },
-      "humanReview": { "status": "pending", "approvedBy": null, "approvedAtUtc": null }
+      "documents": {
+        "spec": {
+          "path": "baselines/prometheus-utf8-negotiation/spec.md",
+          "sha256": "faf5454135d8bdd6860111c0c700030a97f5354b798b1cb20c68a3c0a4065ee5"
+        },
+        "design": {
+          "path": "baselines/prometheus-utf8-negotiation/design.md",
+          "sha256": "a9ccb9bbfcadfc7a8457df192b47ac36da2514e97789f5f3bd91fbec9f454513"
+        }
+      },
+      "bootstrap": {
+        "model": "gpt-5.6-luna",
+        "reasoningEffort": "xhigh"
+      },
+      "humanReview": {
+        "status": "approved",
+        "approvedBy": "luobosibing_2",
+        "approvedAtUtc": "2026-08-09T02:22:55.2104910Z"
+      }
     },
     {
       "taskId": "pytest-addini-type-expressions",
       "taskPack": "packs/tasks/pytest-addini-type-expressions/task-dense-spec-v1.json",
-      "codeBaseline": { "checkout": "baselines/pytest-addini-type-expressions", "commit": "ef052d0bc481af97afb3fbd2aae24d8abce08604" },
-      "documents": {
-        "spec": { "path": "baselines/pytest-addini-type-expressions/spec.md", "sha256": null },
-        "design": { "path": "baselines/pytest-addini-type-expressions/design.md", "sha256": null }
+      "codeBaseline": {
+        "checkout": "baselines/pytest-addini-type-expressions",
+        "commit": "ef052d0bc481af97afb3fbd2aae24d8abce08604"
       },
-      "bootstrap": { "model": "gpt-5.6-luna", "reasoningEffort": "xhigh" },
-      "humanReview": { "status": "pending", "approvedBy": null, "approvedAtUtc": null }
+      "documents": {
+        "spec": {
+          "path": "baselines/pytest-addini-type-expressions/spec.md",
+          "sha256": "2ab10ad1b676ce892393c8ba158d35f166bfc2700461cd5cfd3296459c670926"
+        },
+        "design": {
+          "path": "baselines/pytest-addini-type-expressions/design.md",
+          "sha256": "968c02a4c979417fbd9b0b78f35b71bc871ca8c0f2ca101ab99feb5a7b0973aa"
+        }
+      },
+      "bootstrap": {
+        "model": "gpt-5.6-luna",
+        "reasoningEffort": "xhigh"
+      },
+      "humanReview": {
+        "status": "approved",
+        "approvedBy": "luobosibing_2",
+        "approvedAtUtc": "2026-08-09T02:22:54.5718170Z"
+      }
     },
     {
       "taskId": "pytest-plugin-entry-points",
       "taskPack": "packs/tasks/pytest-plugin-entry-points/task-dense-spec-v1.json",
-      "codeBaseline": { "checkout": "baselines/pytest-plugin-entry-points", "commit": "f1211ba21d1df2f55cf2ba1523b9d7b6c6a9ef56" },
-      "documents": {
-        "spec": { "path": "baselines/pytest-plugin-entry-points/spec.md", "sha256": null },
-        "design": { "path": "baselines/pytest-plugin-entry-points/design.md", "sha256": null }
+      "codeBaseline": {
+        "checkout": "baselines/pytest-plugin-entry-points",
+        "commit": "f1211ba21d1df2f55cf2ba1523b9d7b6c6a9ef56"
       },
-      "bootstrap": { "model": "gpt-5.6-luna", "reasoningEffort": "xhigh" },
-      "humanReview": { "status": "pending", "approvedBy": null, "approvedAtUtc": null }
+      "documents": {
+        "spec": {
+          "path": "baselines/pytest-plugin-entry-points/spec.md",
+          "sha256": "d3241f18241d9f863af12e77aaf2292c0702c19e07e6ee13ad6e94285bc4554e"
+        },
+        "design": {
+          "path": "baselines/pytest-plugin-entry-points/design.md",
+          "sha256": "1f1a3a41f96594e8606dc68fa7d38b2231b9a00a1ee8131e213f9d1aa76ae57b"
+        }
+      },
+      "bootstrap": {
+        "model": "gpt-5.6-luna",
+        "reasoningEffort": "xhigh"
+      },
+      "humanReview": {
+        "status": "approved",
+        "approvedBy": "luobosibing_2",
+        "approvedAtUtc": "2026-08-09T02:22:54.4247610Z"
+      }
     },
     {
       "taskId": "sqlmodel-field-constraints",
       "taskPack": "packs/tasks/sqlmodel-field-constraints/task-dense-spec-v1.json",
-      "codeBaseline": { "checkout": "baselines/sqlmodel-field-constraints", "commit": "e4e1385eedc700ad8c4e079841a85c32a29f1cff" },
-      "documents": {
-        "spec": { "path": "baselines/sqlmodel-field-constraints/spec.md", "sha256": null },
-        "design": { "path": "baselines/sqlmodel-field-constraints/design.md", "sha256": null }
+      "codeBaseline": {
+        "checkout": "baselines/sqlmodel-field-constraints",
+        "commit": "e4e1385eedc700ad8c4e079841a85c32a29f1cff"
       },
-      "bootstrap": { "model": "gpt-5.6-luna", "reasoningEffort": "xhigh" },
-      "humanReview": { "status": "pending", "approvedBy": null, "approvedAtUtc": null }
+      "documents": {
+        "spec": {
+          "path": "baselines/sqlmodel-field-constraints/spec.md",
+          "sha256": "a3d70823060cc14b092c760020353fb96a0c88ac16fc35a4f13a3efb024ba38b"
+        },
+        "design": {
+          "path": "baselines/sqlmodel-field-constraints/design.md",
+          "sha256": "40359c79413d8e883c449b71b7f85dd87879b352b1a4cf0edd3d408c7fcb566b"
+        }
+      },
+      "bootstrap": {
+        "model": "gpt-5.6-luna",
+        "reasoningEffort": "xhigh"
+      },
+      "humanReview": {
+        "status": "approved",
+        "approvedBy": "luobosibing_2",
+        "approvedAtUtc": "2026-08-09T02:22:54.8874070Z"
+      }
     }
   ]
 }
