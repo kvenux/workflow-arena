@@ -633,12 +633,19 @@ $operatorEvidence = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-
 try {
     [IO.Directory]::CreateDirectory($operatorEvidence) | Out-Null
     $script:capturedOperatorPermissions = ''
+    $script:capturedAllowClarification = $false
+    $script:capturedAllowMissingSentinel = $false
+    $script:operatorArtifact = [pscustomobject]@{relativePath='matspec/changes/change/proposal.md';content='# Proposal'}
     function New-EvolutionStagePrompt { 'stage prompt' }
     function Invoke-MatrixStageTurn {
-        [pscustomobject]@{summary=[pscustomobject]@{threadId='thread-1';finalMessage='OPERATOR_QUESTION: confirm'}}
+        param($Context,$Paths,[string]$Actor,[string]$HomeName,[string]$Prompt,[string]$ThreadId='',[bool]$AllowClarification=$false,[bool]$AllowMissingSentinel=$false)
+        $script:capturedAllowClarification = $AllowClarification
+        $script:capturedAllowMissingSentinel = $AllowMissingSentinel
+        if (-not $AllowMissingSentinel) { throw "$Actor did not finish with an accepted MatrixSpec stage sentinel." }
+        [pscustomobject]@{sentinelAccepted=$false;summary=[pscustomobject]@{threadId='thread-1';finalMessage='Created the requested artifact.'}}
     }
     function Get-EvolutionExactArtifact {
-        [pscustomobject]@{relativePath='matspec/changes/change/proposal.md';content='# Proposal'}
+        $script:operatorArtifact
     }
     function Copy-EvolutionContextWithModel { param($Context) $Context }
     function Invoke-MatrixOperatorAnswer {
@@ -647,12 +654,26 @@ try {
         [pscustomobject]@{answer='OPERATOR_ANSWER: confirmed';decision='CONFIRM';raw='confirmed'}
     }
     $operatorContext = [pscustomobject]@{
+        contract=[pscustomobject]@{schemaVersion=2}
         experiment=[pscustomobject]@{driverConfig=[pscustomobject]@{maxStageTurns=1;candidateTimeoutMinutes=120;operatorTimeoutMinutes=60;operatorModel='operator-model';operatorReasoningEffort='high'}}
     }
     $operatorPaths = [pscustomobject]@{evidence=$operatorEvidence}
     $stagePayload = [pscustomobject]@{key='proposal';allowedWritePath='matspec/changes/change/proposal.md'}
     $null = Invoke-EvolutionOperatorGatedStage $operatorContext $operatorPaths $stagePayload 'document' 'task' 'change'
     Assert-True ($script:capturedOperatorPermissions -eq ':read-only') 'evolution Operator must invoke Codex with read-only permissions.'
+    Assert-True $script:capturedAllowClarification 'evolution document stages must retain clarification sentinel handling.'
+    Assert-True $script:capturedAllowMissingSentinel 'evolution document stages must allow an exact artifact to reach the Operator without a chat sentinel.'
+    $null = Invoke-EvolutionOperatorGatedStage $operatorContext $operatorPaths $stagePayload 'validation' 'task' 'change'
+    Assert-True $script:capturedAllowMissingSentinel 'evolution validation stages must allow an exact artifact to reach the Operator without a chat sentinel.'
+    $script:operatorArtifact = $null
+    Assert-Throws {
+        $null = Invoke-EvolutionOperatorGatedStage $operatorContext $operatorPaths $stagePayload 'document' 'task' 'change'
+    } 'required proposal artifact' 'evolution document stages must still reject a response with neither a sentinel nor the required artifact.'
+    $script:operatorArtifact = [pscustomobject]@{relativePath='matspec/changes/change/proposal.md';content='# Proposal'}
+    $operatorContext.contract.schemaVersion = 1
+    Assert-Throws {
+        $null = Invoke-EvolutionOperatorGatedStage $operatorContext $operatorPaths $stagePayload 'document' 'task' 'change'
+    } 'accepted MatrixSpec stage sentinel' 'H0 document stages must retain the existing chat sentinel gate.'
 }
 finally {
     if (Test-Path -LiteralPath $operatorEvidence) { Remove-Item -LiteralPath $operatorEvidence -Recurse -Force }

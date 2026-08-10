@@ -799,7 +799,7 @@ or test early.
 }
 
 function Invoke-MatrixStageTurn {
-    param($Context,$Paths,[string]$Actor,[string]$HomeName,[string]$Prompt,[string]$ThreadId='',[bool]$AllowClarification=$false)
+    param($Context,$Paths,[string]$Actor,[string]$HomeName,[string]$Prompt,[string]$ThreadId='',[bool]$AllowClarification=$false,[bool]$AllowMissingSentinel=$false)
     $logs = @(Get-ChildItem -LiteralPath $Paths.evidence -Filter "$Actor-turn-*.jsonl" -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -ExpandProperty FullName)
     $turn = $logs.Count + 1
     $controlledPrompt = Add-MatrixControlledPollingRule $Prompt
@@ -809,10 +809,11 @@ function Invoke-MatrixStageTurn {
     $stageReady = $summary.finalMessage -match '(?m)^MATSPEC_STAGE_READY\s*$'
     $implementationComplete = $Actor -eq 'candidate-main' -and $summary.finalMessage -match '(?m)^IMPLEMENTATION_COMPLETE\s*$'
     $clarification = [string]$summary.finalMessage -match '(?im)^OPERATOR_QUESTION:\s*.+|^Q\d+\.|reply.+generate|reply.+confirm|please\s+(?:reply|review|confirm|either)|review\s+the\s+(?:repaired\s+)?(?:stage\s+)?artifact|implementation permission verdict:\s*needs'
-    if (-not $stageReady -and -not $implementationComplete -and -not ($AllowClarification -and $clarification)) {
+    $sentinelAccepted = $stageReady -or $implementationComplete -or ($AllowClarification -and $clarification)
+    if (-not $sentinelAccepted -and -not $AllowMissingSentinel) {
         throw "$Actor did not finish with an accepted MatrixSpec stage sentinel."
     }
-    [pscustomobject]@{result=$result;summary=$summary}
+    [pscustomobject]@{result=$result;summary=$summary;sentinelAccepted=$sentinelAccepted}
 }
 
 function ConvertFrom-MatrixOperatorResponse([string]$Text) {

@@ -128,6 +128,36 @@ try {
     $timeoutAxes = Get-MatrixAuditAxes ([pscustomobject]@{status='completed';validity='infrastructure_invalid'}) @('evidence-drift') @([pscustomobject]@{exitCode=0;timedOut=$true})
     if ($timeoutAxes.evidenceIntegrityPassed -or -not $timeoutAxes.workflowCompleted -or $timeoutAxes.focusedTestsPassed -or $timeoutAxes.validity -ne 'infrastructure_invalid') { throw 'Audit axes lost timeout or validity state.' }
 
+    $stageTurnPaths = [pscustomobject]@{
+        evidence=Join-Path $testRoot 'stage-turn-evidence'
+        worktree=Join-Path $testRoot 'stage-turn-worktree'
+        homeRoot=Join-Path $testRoot 'stage-turn-homes'
+    }
+    foreach ($directory in @($stageTurnPaths.evidence,$stageTurnPaths.worktree,$stageTurnPaths.homeRoot)) {
+        [IO.Directory]::CreateDirectory($directory) | Out-Null
+    }
+    $stageTurnContext = [pscustomobject]@{experiment=[pscustomobject]@{
+        model='model';reasoningEffort='high';driverConfig=[pscustomobject]@{candidateTimeoutMinutes=1}
+    }}
+    $script:stageTurnFinalMessage = 'Created the requested artifact.'
+    function Invoke-MatrixCodexTurn {
+        param($Worktree,$CodexHome,$Prompt,$LogRoot,$Actor,$Turn,$Model,$Effort,$TimeoutMinutes,$ThreadId)
+        [pscustomobject]@{stdoutPath=Join-Path $LogRoot 'stage-turn.stdout.jsonl'}
+    }
+    function Add-MatrixProcessRecord { param($Path,$Actor,$Phase,$Result) }
+    function Get-MatrixLogSummary {
+        param($Paths)
+        [pscustomobject]@{threadId='stage-turn-thread';finalMessage=$script:stageTurnFinalMessage}
+    }
+    Assert-Throws {
+        $null = Invoke-MatrixStageTurn $stageTurnContext $stageTurnPaths 'candidate-validation' 'validator' 'prompt' '' $true
+    } 'Matrix stage turn accepted a response with no recognized sentinel by default.'
+    $artifactBackedTurn = Invoke-MatrixStageTurn $stageTurnContext $stageTurnPaths 'candidate-validation' 'validator' 'prompt' '' -AllowClarification $true -AllowMissingSentinel $true
+    if ([bool]$artifactBackedTurn.sentinelAccepted) { throw 'Missing-sentinel diagnostic was not preserved for an artifact-backed stage turn.' }
+    $script:stageTurnFinalMessage = 'OPERATOR_QUESTION: confirm the artifact'
+    $clarificationTurn = Invoke-MatrixStageTurn $stageTurnContext $stageTurnPaths 'candidate-validation' 'validator' 'prompt' '' $true
+    if (-not [bool]$clarificationTurn.sentinelAccepted) { throw 'Recognized clarification sentinel was no longer accepted.' }
+
     'matrixspec shared-engine self-test passed'
 }
 finally {

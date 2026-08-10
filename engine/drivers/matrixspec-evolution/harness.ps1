@@ -509,10 +509,14 @@ function Invoke-EvolutionOperatorGatedStage($Context,$Paths,$StagePayload,[strin
     $maxTurns = [int](Get-EvolutionProperty $Context.experiment.driverConfig 'maxStageTurns' 12)
     $thread = ''
     $prompt = if ($PromptOverride) { $PromptOverride } else { New-EvolutionStagePrompt $Context $StagePayload $Handler $Task $ChangeId }
+    $allowArtifactBackedTurn = [int](Get-EvolutionProperty $Context.contract 'schemaVersion' 1) -eq 2 -and $Handler -in @('document','validation')
     for ($attempt = 1; $attempt -le $maxTurns; $attempt++) {
-        $turn = Invoke-MatrixStageTurn $Context $Paths $actor $homeName $prompt $thread $true
+        $turn = Invoke-MatrixStageTurn $Context $Paths $actor $homeName $prompt $thread -AllowClarification $true -AllowMissingSentinel $allowArtifactBackedTurn
         if (-not $thread) { $thread = [string]$turn.summary.threadId }
         $artifact = Get-EvolutionExactArtifact $Paths $StagePayload
+        if (-not [bool]$turn.sentinelAccepted -and $null -eq $artifact) {
+            throw "$actor did not finish with an accepted MatrixSpec stage sentinel or produce the required $($StagePayload.key) artifact."
+        }
         $operatorContext = Copy-EvolutionContextWithModel $Context ([string]$Context.experiment.driverConfig.operatorModel) ([string]$Context.experiment.driverConfig.operatorReasoningEffort)
         $operatorContext.experiment.driverConfig.candidateTimeoutMinutes = [int]$Context.experiment.driverConfig.operatorTimeoutMinutes
         try {
