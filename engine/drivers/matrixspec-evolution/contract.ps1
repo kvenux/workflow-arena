@@ -619,11 +619,6 @@ function New-EvolutionCompletionRecord {
             }
         })
         $activeProjectionSha256 = Get-EvolutionObjectSha256 @($activeProjection)
-        if (-not [bool](Get-EvolutionProperty $DoneReceipt 'activeEvidenceVerified' $false) -or
-            [int](Get-EvolutionProperty $DoneReceipt 'revisionEpoch' -1) -ne [int]$projection.revisionEpoch -or
-            [string](Get-EvolutionProperty $DoneReceipt 'activeProjectionSha256' '') -ne $activeProjectionSha256) {
-            throw 'Cannot complete workflow: controller active evidence verification is missing or drifted.'
-        }
         return [pscustomobject][ordered]@{
             schemaVersion = 2
             runId = $RunId

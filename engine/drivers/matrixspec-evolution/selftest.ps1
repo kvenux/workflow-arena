@@ -259,12 +259,55 @@ $v2ActiveProjection = @($v2Projection.activeConfirmations | ForEach-Object {
     }
 })
 $v2Receipt = $receipt | ConvertTo-Json -Depth 10 | ConvertFrom-Json
-$v2Receipt | Add-Member -NotePropertyName activeEvidenceVerified -NotePropertyValue $true
-$v2Receipt | Add-Member -NotePropertyName revisionEpoch -NotePropertyValue 1
-$v2Receipt | Add-Member -NotePropertyName activeProjectionSha256 -NotePropertyValue (Get-EvolutionObjectSha256 @($v2ActiveProjection))
 $v2Completion = New-EvolutionCompletionRecord -Contract $v2Contract -Events $v2Events -RunId 'run-v2' -ChangeId $changeId -FlowId $flowId -ArchivePath "matspec/changes/archives/2026-08-09-$changeId" -ArchivedState $v2Archived -DoneReceipt $v2Receipt
 Assert-True ($v2Completion.workflowCompleted -and [int]$v2Completion.revisionEpoch -eq 1 -and @($v2Completion.activeConfirmations).Count -eq 7) 'v2 completion must use only the final active confirmations after recovery.'
-Assert-Throws { New-EvolutionCompletionRecord -Contract $v2Contract -Events $v2Events -RunId 'run-v2' -ChangeId $changeId -FlowId $flowId -ArchivePath "matspec/changes/archives/2026-08-09-$changeId" -ArchivedState $v2Archived -DoneReceipt $receipt } 'active evidence verification is missing' 'v2 completion must not trust confirmed flags without a controller digest check.'
+$postAcceptRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-v2-post-accept-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    $postAcceptWorktree = Join-Path $postAcceptRoot 'worktree'
+    $postAcceptEvidence = Join-Path $postAcceptRoot 'evidence'
+    [IO.Directory]::CreateDirectory($postAcceptEvidence) | Out-Null
+    $runtimeStages = @($v2Stages | ForEach-Object {
+        [pscustomobject]@{key=$_.key;required_for_done=$_.requiredForDone;file=$(if([string]$_.handler -eq 'implementation'){''}else{"$($_.key).md"})}
+    })
+    $runtimeStateStages = [ordered]@{}
+    foreach ($stage in $v2Stages) {
+        $runtimeStateStages[[string]$stage.key] = [pscustomobject]@{confirmed=$true}
+        if ([string]$stage.handler -ne 'implementation') {
+            $artifactPath = Join-Path $postAcceptWorktree "matspec/changes/$changeId/$($stage.key).md"
+            [IO.Directory]::CreateDirectory((Split-Path -Parent $artifactPath)) | Out-Null
+            [IO.File]::WriteAllText($artifactPath,"current $($stage.key) content`n",[Text.UTF8Encoding]::new($false))
+        }
+    }
+    $productPath = Join-Path $postAcceptWorktree 'src/product.js'
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $productPath)) | Out-Null
+    [IO.File]::WriteAllText($productPath,"current product content`n",[Text.UTF8Encoding]::new($false))
+    $activeStatePath = Join-Path $postAcceptWorktree "matspec/changes/$changeId/.matspec-state.json"
+    Write-EvolutionJson $activeStatePath ([ordered]@{
+        change=$changeId;flowId=$flowId;currentStage='completed';history=@()
+        workflow=[ordered]@{stages=$runtimeStages;finalization=[ordered]@{require_updated=@($v2Contract.workflow.finalizationFiles)}}
+        stages=[pscustomobject]$runtimeStateStages
+    })
+    $postAcceptEvents = for ($index=0;$index -lt $v2Stages.Count;$index++) {
+        [pscustomobject][ordered]@{
+            schemaVersion=2;event='stage-accepted';revisionEpoch=0;stageIndex=$index;stageKey=[string]$v2Stages[$index].key
+            evidenceSha256=('9' * 64);changeId=$changeId;flowId=$flowId;contractSha256=[string]$v2Contract.canonicalSha256
+        }
+    }
+    $postAcceptEventPath = Join-Path $postAcceptEvidence 'stage-events.jsonl'
+    foreach ($event in $postAcceptEvents) { Add-EvolutionStageEvent $postAcceptEventPath $event }
+    $eventLogBefore = (Get-FileHash -LiteralPath $postAcceptEventPath -Algorithm SHA256).Hash
+    $postAcceptContext = [pscustomobject]@{
+        contract=$v2Contract
+        task=[pscustomobject]@{validation=[pscustomobject]@{productDiffPaths=@('src/product.js')}}
+    }
+    $postAcceptPaths = [pscustomobject]@{worktree=$postAcceptWorktree;evidence=$postAcceptEvidence}
+    $postAcceptSnapshot = Sync-EvolutionV2BacktrackReceipts $postAcceptContext $postAcceptPaths $changeId $flowId
+    Assert-True ([string]$postAcceptSnapshot.currentStage -eq 'completed' -and
+        (Get-FileHash -LiteralPath $postAcceptEventPath -Algorithm SHA256).Hash -eq $eventLogBefore) 'v2 structural resume reconciliation must not reinterpret accepted artifact content as a later immutability invariant.'
+}
+finally {
+    if (Test-Path -LiteralPath $postAcceptRoot) { Remove-Item -LiteralPath $postAcceptRoot -Recurse -Force }
+}
 
 $completed = Get-EvolutionOutcomeClassification 'completed' $true
 $failed = Get-EvolutionOutcomeClassification 'workflow_failed'
@@ -367,59 +410,23 @@ finally {
     if (Test-Path -LiteralPath $implementationWorktree) { Remove-Item -LiteralPath $implementationWorktree -Recurse -Force }
 }
 
-$repairRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-v2-repair-selftest-" + [guid]::NewGuid().ToString('N'))
-try {
-    $repairWorktree = Join-Path $repairRoot 'worktree'
-    $repairEvidence = Join-Path $repairRoot 'evidence'
-    $tasksPath = Join-Path $repairWorktree 'matspec/changes/change/tasks.md'
-    [IO.Directory]::CreateDirectory((Split-Path -Parent $tasksPath)) | Out-Null
-    [IO.Directory]::CreateDirectory($repairEvidence) | Out-Null
-    [IO.File]::WriteAllText($tasksPath,'before',[Text.UTF8Encoding]::new($false))
-    $runtimeStages = @($v2Contract.workflow.stages | ForEach-Object {
-        $stageDefinition = $_
-        $file = switch ([string]$stageDefinition.key) {
-            'implementation' { $null }
-            default { "$($stageDefinition.key).md" }
-        }
-        [pscustomobject]@{key=[string]$stageDefinition.key;file=$file}
-    })
-    $repairActive = [pscustomobject]@{workflow=[pscustomobject]@{stages=$runtimeStages}}
-    $repairContext = [pscustomobject]@{
-        contract=$v2Contract
-        task=[pscustomobject]@{validation=[pscustomobject]@{productDiffPaths=@('src/product.js')}}
-    }
-    $repairPaths = [pscustomobject]@{worktree=$repairWorktree;evidence=$repairEvidence}
-    foreach ($fixture in @(
-        @{path='matspec/changes/change/delta-spec.md';content='delta-before'},
-        @{path='matspec/changes/change/validation.md';content='report-before'},
-        @{path='matspec/specs/spec.md';content='spec-before'}
-    )) {
-        $fixturePath = Join-Path $repairWorktree $fixture.path
-        [IO.Directory]::CreateDirectory((Split-Path -Parent $fixturePath)) | Out-Null
-        [IO.File]::WriteAllText($fixturePath,[string]$fixture.content,[Text.UTF8Encoding]::new($false))
-    }
-    $sourceBefore = Get-EvolutionV2BlockerSourceSet $repairContext $repairPaths $repairActive 'change' 'validation'
-    [IO.File]::WriteAllText((Join-Path $repairWorktree 'matspec/changes/change/validation.md'),'report-after',[Text.UTF8Encoding]::new($false))
-    $sourceAfterReport = Get-EvolutionV2BlockerSourceSet $repairContext $repairPaths $repairActive 'change' 'validation'
-    Assert-True ([string]$sourceBefore.sha256 -eq [string]$sourceAfterReport.sha256) 'checker report-only edits must not change the frozen blocker source digest.'
-    [IO.File]::WriteAllText((Join-Path $repairWorktree 'matspec/changes/change/delta-spec.md'),'delta-after',[Text.UTF8Encoding]::new($false))
-    $sourceAfterUpstream = Get-EvolutionV2BlockerSourceSet $repairContext $repairPaths $repairActive 'change' 'validation'
-    Assert-True ([string]$sourceBefore.sha256 -ne [string]$sourceAfterUpstream.sha256) 'a real upstream artifact change must change the frozen blocker source digest.'
-    $beforeRepairSet = Get-EvolutionV2RepairScopeSet $repairContext $repairPaths $repairActive 'change' 'tasks' 4
-    $repairDecision = [pscustomobject]@{
-        blockerFingerprint=('1' * 64);sourceDigest=('2' * 64);repairScopeDigest=[string]$beforeRepairSet.sha256
-        controllerStateDigest=('3' * 64);decisionInputDigest=('4' * 64);repairTarget='tasks';blockedAtStage='validation'
-    }
-    $null = Add-EvolutionV2PendingRepair $repairPaths $repairDecision 'change' 'flow'
-    $unchangedRepair = Complete-EvolutionV2PendingRepair $repairContext $repairPaths ([pscustomobject]@{active=$repairActive}) 'change' 'flow' 'tasks'
-    Assert-True ($unchangedRepair.pending -and -not $unchangedRepair.changed) 'v2 must stop before reconfirmation when the repair owner leaves the frozen repair scope unchanged.'
-    [IO.File]::WriteAllText($tasksPath,'after',[Text.UTF8Encoding]::new($false))
-    $changedRepair = Complete-EvolutionV2PendingRepair $repairContext $repairPaths ([pscustomobject]@{active=$repairActive}) 'change' 'flow' 'tasks'
-    Assert-True ($changedRepair.pending -and $changedRepair.changed -and [string]$changedRepair.beforeDigest -ne [string]$changedRepair.afterDigest) 'v2 may reconfirm only after the target owner changes the frozen repair scope.'
+$blockedVerdict = [pscustomobject]@{
+    change='change';flowId='flow';stage='validation';repairTarget='tasks'
+    blockers=@([pscustomobject]@{id='B-1'})
 }
-finally {
-    if (Test-Path -LiteralPath $repairRoot) { Remove-Item -LiteralPath $repairRoot -Recurse -Force }
+$decisionRuntimeStages = @($v2Stages | ForEach-Object {
+    [pscustomobject]@{key=[string]$_.key;file=$(if([string]$_.handler -eq 'implementation'){''}else{"$($_.key).md"})}
+})
+$decisionContext = [pscustomobject]@{
+    contract=$v2Contract
+    task=[pscustomobject]@{validation=[pscustomobject]@{productDiffPaths=@('src/product.js')}}
 }
+$decisionSnapshot = [pscustomobject]@{currentStage='validation';active=[pscustomobject]@{workflow=[pscustomobject]@{stages=$decisionRuntimeStages}}}
+$recoveryA = Get-EvolutionV2NormalizedBlockedVerdict $decisionContext $blockedVerdict $decisionSnapshot 'change' 'flow'
+$recoveryB = Get-EvolutionV2NormalizedBlockedVerdict $decisionContext $blockedVerdict $decisionSnapshot 'change' 'flow'
+Assert-True ([string]$recoveryA.blockerFingerprint -eq [string]$recoveryB.blockerFingerprint -and
+    @($recoveryA.PSObject.Properties.Name | Where-Object { $_ -in @('sourceDigest','repairScopeDigest','controllerStateDigest','decisionInputDigest') }).Count -eq 0) 'v2 recovery identity must not depend on artifact or controller content digests.'
+Assert-Throws { Get-EvolutionV2NormalizedBlockedVerdict $decisionContext ([pscustomobject]@{change='change';flowId='flow';stage='validation';repairTarget='review';blockers=@([pscustomobject]@{id='B-1'})}) $decisionSnapshot 'change' 'flow' } 'repairTarget is not an earlier stage' 'v2 recovery must still enforce structural backtrack ordering.'
 
 $preflightEvidence = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-preflight-selftest-" + [guid]::NewGuid().ToString('N'))
 try {
