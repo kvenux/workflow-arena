@@ -883,7 +883,7 @@ function Sync-EvolutionV2BacktrackReceipts($Context,$Paths,[string]$ChangeId,[st
     foreach ($record in $backtracks) {
         $identity = [string](Get-EvolutionProperty $record 'backtrackRecordDigest' '')
         if ($identity -notmatch '^[a-f0-9]{64}$') { throw 'EVOLUTION_INFRA: runtime backtrack history has no receipt identity.' }
-        $canonicalRecord = $record | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+        $canonicalRecord = $record | ConvertTo-Json -Depth 20 | ConvertFrom-Json -DateKind String
         $canonicalRecord.PSObject.Properties.Remove('backtrackRecordDigest')
         if ((Get-EvolutionObjectSha256 $canonicalRecord) -ne $identity) {
             throw "EVOLUTION_INFRA: runtime backtrack history receipt digest is not canonical: $identity"

@@ -26,7 +26,7 @@ function Resolve-EvolutionPath([string]$Base, [string]$Path) {
 
 function Read-EvolutionJson([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Missing evolution JSON: $Path" }
-    Get-Content -Raw -LiteralPath $Path | ConvertFrom-Json
+    Get-Content -Raw -LiteralPath $Path | ConvertFrom-Json -DateKind String
 }
 
 function Write-EvolutionJson([string]$Path, $Value) {

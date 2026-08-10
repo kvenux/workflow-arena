@@ -304,6 +304,28 @@ try {
     $postAcceptSnapshot = Sync-EvolutionV2BacktrackReceipts $postAcceptContext $postAcceptPaths $changeId $flowId
     Assert-True ([string]$postAcceptSnapshot.currentStage -eq 'completed' -and
         (Get-FileHash -LiteralPath $postAcceptEventPath -Algorithm SHA256).Hash -eq $eventLogBefore) 'v2 structural resume reconciliation must not reinterpret accepted artifact content as a later immutability invariant.'
+
+    $runtimeStateStages.implementation.confirmed = $false
+    $runtimeStateStages.review.confirmed = $false
+    $runtimeBacktrack = [ordered]@{
+        action='backtrack';change=$changeId;flowId=$flowId;backtrackOrdinal=1
+        from='review';to='implementation';reason='arena:selftest'
+        invalidated=@('implementation','review');timestamp='2026-08-10T10:31:42.140Z'
+    }
+    $runtimeBacktrack.backtrackRecordDigest = Get-EvolutionObjectSha256 ([pscustomobject]$runtimeBacktrack)
+    Remove-Item -LiteralPath $postAcceptEventPath
+    foreach ($event in @($postAcceptEvents | Select-Object -First 6)) { Add-EvolutionStageEvent $postAcceptEventPath $event }
+    Write-EvolutionJson $activeStatePath ([ordered]@{
+        change=$changeId;flowId=$flowId;currentStage='implementation';history=@([pscustomobject]$runtimeBacktrack)
+        workflow=[ordered]@{stages=$runtimeStages;finalization=[ordered]@{require_updated=@($v2Contract.workflow.finalizationFiles)}}
+        stages=[pscustomobject]$runtimeStateStages
+    })
+    $timestampParsed = (Read-EvolutionJson $activeStatePath).history[0].timestamp
+    Assert-True ($timestampParsed -is [string] -and [string]$timestampParsed -eq '2026-08-10T10:31:42.140Z') 'Evolution JSON reads must preserve the exact ISO timestamp string used by runtime receipt digests.'
+    $backtrackSnapshot = Sync-EvolutionV2BacktrackReceipts $postAcceptContext $postAcceptPaths $changeId $flowId
+    $backtrackEvents = @(Read-EvolutionStageEvents $postAcceptEventPath | Where-Object event -eq 'backtrack-consumed')
+    Assert-True ([string]$backtrackSnapshot.currentStage -eq 'implementation' -and $backtrackEvents.Count -eq 1 -and
+        [string]$backtrackEvents[0].receiptIdentity -eq [string]$runtimeBacktrack.backtrackRecordDigest) 'v2 backtrack reconciliation must preserve timestamp strings while verifying the runtime receipt digest.'
 }
 finally {
     if (Test-Path -LiteralPath $postAcceptRoot) { Remove-Item -LiteralPath $postAcceptRoot -Recurse -Force }
@@ -315,6 +337,8 @@ $timedOut = Get-EvolutionOutcomeClassification 'workflow_timed_out'
 $invalid = Get-EvolutionOutcomeClassification 'infrastructure_invalid'
 Assert-True ($completed.occupiesCell -and $failed.occupiesCell -and $timedOut.occupiesCell) 'all behavior outcomes must occupy a cell.'
 Assert-True (-not $invalid.occupiesCell -and $null -eq $invalid.behaviorOutcome) 'infrastructure invalid must not occupy a cell or become behavior.'
+Assert-True (-not (Test-MatrixFocusedTestsPassed $null)) 'A missing focused-test result must be false instead of entering the strict-mode null pipeline.'
+Assert-True (Test-MatrixFocusedTestsPassed ([pscustomobject]@{exitCode=0;timedOut=$false})) 'A single passing focused-test result must remain accepted.'
 $runtimeAssetRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-runtime-asset-selftest-" + [guid]::NewGuid().ToString('N'))
 try {
     $asset = Join-Path $runtimeAssetRoot 'task/runtime-version.py'

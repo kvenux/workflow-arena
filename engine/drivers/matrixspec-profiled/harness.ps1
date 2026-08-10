@@ -1759,7 +1759,9 @@ function Test-MatrixSkillRead([string]$EvidenceRoot) {
 }
 
 function Test-MatrixFocusedTestsPassed($Tests) {
-    @($Tests | Where-Object { [int]$_.exitCode -ne 0 -or [bool](Get-MatrixValue $_ 'timedOut' $false) }).Count -eq 0
+    if ($null -eq $Tests) { return $false }
+    $items = @($Tests)
+    $items.Count -gt 0 -and @($items | Where-Object { [int]$_.exitCode -ne 0 -or [bool](Get-MatrixValue $_ 'timedOut' $false) }).Count -eq 0
 }
 
 function Get-MatrixAuditAxes($State,$Findings,$Tests) {
