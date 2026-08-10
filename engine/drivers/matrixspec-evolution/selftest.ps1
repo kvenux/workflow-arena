@@ -118,6 +118,40 @@ $v2Stages = @(
 $v2Contract = Compile-EvolutionWorkflowContract (New-TestV2Descriptor $v2Stages)
 Assert-True ([int]$v2Contract.schemaVersion -eq 2 -and [string]$v2Contract.adapterProtocol -eq 'matrixspec-start-go-accept-back-done-v2' -and
     @($v2Contract.workflow.stages[4].checker.evidenceInputs).Count -eq 2) 'v2 must compile the exact back-capable protocol and frozen checker evidence projection.'
+$checkerPromptContext = [pscustomobject]@{contract=$v2Contract}
+$validationCheckerPrompt = New-EvolutionV2CheckerPrompt $checkerPromptContext ([pscustomobject]@{key='validation';allowedWritePath='matspec/changes/test/validation.md'}) 'validation' 'feature' $changeId
+$reviewCheckerPrompt = New-EvolutionV2CheckerPrompt $checkerPromptContext ([pscustomobject]@{key='review';allowedWritePath='matspec/changes/test/review.md'}) 'review' 'feature' $changeId
+$validationVerdictExample = @"
+---
+matspec:
+  stage: validation
+  verdict: allow
+  blockers: []
+  reviseStages: []
+  repairTarget: null
+---
+"@
+$reviewVerdictExample = @"
+---
+matspec:
+  stage: review
+  verdict: approved
+  blockers: []
+  reviseStages: []
+  repairTarget: null
+---
+"@
+$formalRequirementMarker = 'Formal controller requirement:'
+$validationFormalRequirement = $validationCheckerPrompt.Substring($validationCheckerPrompt.IndexOf($formalRequirementMarker))
+$reviewFormalRequirement = $reviewCheckerPrompt.Substring($reviewCheckerPrompt.IndexOf($formalRequirementMarker))
+Assert-True ($validationFormalRequirement.Contains($validationVerdictExample) -and $validationFormalRequirement -match 'allow.*revise' -and
+    $validationFormalRequirement -notmatch '(?m)^matspec\.(stage|verdict):' -and
+    $validationFormalRequirement -notmatch '\$allowed' -and
+    $validationFormalRequirement -notmatch '[\x00-\x08\x0B\x0C\x0E-\x1F]') 'validation checker prompt must render the runtime-compatible nested YAML schema and exact verdict enum.'
+Assert-True ($reviewFormalRequirement.Contains($reviewVerdictExample) -and $reviewFormalRequirement -match 'approved.*changes-required' -and
+    $reviewFormalRequirement -notmatch '(?m)^matspec\.(stage|verdict):' -and
+    $reviewFormalRequirement -notmatch '\$allowed' -and
+    $reviewFormalRequirement -notmatch '[\x00-\x08\x0B\x0C\x0E-\x1F]') 'review checker prompt must render the runtime-compatible nested YAML schema and exact verdict enum.'
 $emptyV2Projection = Get-EvolutionStageEventProjection $v2Contract $null $changeId $flowId
 Assert-True ($emptyV2Projection.ok -and [int]$emptyV2Projection.nextStageIndex -eq 0 -and
     [string]$emptyV2Projection.nextStageKey -eq 'proposal' -and [int]$emptyV2Projection.revisionEpoch -eq 0 -and

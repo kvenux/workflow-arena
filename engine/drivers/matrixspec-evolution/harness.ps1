@@ -1025,14 +1025,31 @@ function Get-EvolutionV2CurrentStage($Context,$Paths,[string]$ChangeId,[string]$
 
 function New-EvolutionV2CheckerPrompt($Context,$StagePayload,[string]$Handler,[string]$Task,[string]$ChangeId) {
     $prompt = New-EvolutionStagePrompt $Context $StagePayload $Handler $Task $ChangeId
-    $allowed = if ($Handler -eq 'validation') { 'allow | revise' } else { 'approved | changes-required' }
+    $positiveVerdict = if ($Handler -eq 'validation') { 'allow' } else { 'approved' }
+    $negativeVerdict = if ($Handler -eq 'validation') { 'revise' } else { 'changes-required' }
+    $verdictExample = @"
+---
+matspec:
+  stage: $Handler
+  verdict: $positiveVerdict
+  blockers: []
+  reviseStages: []
+  repairTarget: null
+---
+"@
     $verificationRule = if ($Handler -eq 'review') {
         "Read the controller-owned focused verification receipt at ``matspec/changes/$ChangeId/focused-verification.json`` and treat it as review evidence."
     } else { '' }
     @"
 $prompt
 
-Formal controller requirement: the exact artifact must begin with YAML front matter containing `matspec.stage: $Handler` and `matspec.verdict: <value>`, where the only allowed values are `$allowed`. For a negative verdict, include `matspec.blockers` as objects with a unique non-empty `id` and include an explicit earlier-stage `matspec.repairTarget`. For a positive verdict, omit repair metadata or use empty blockers/reviseStages and a null repairTarget. Do not emit a `blocked` field; the runtime derives blocking from the verdict. Actor-provided source references are not controller authority.
+Formal controller requirement: the exact artifact must begin with YAML front matter whose top-level matspec value is a nested object. Never use dotted keys such as matspec.stage or matspec.verdict. The only allowed verdict values for this stage are $positiveVerdict and $negativeVerdict.
+
+Use this exact shape for a positive verdict:
+
+$verdictExample
+
+For a negative verdict, set verdict: $negativeVerdict, include blockers as objects with a unique non-empty id, and include an explicit earlier-stage repairTarget. For a positive verdict, use empty blockers and reviseStages plus a null repairTarget as shown. Do not emit a blocked field; the runtime derives blocking from the verdict. Actor-provided source references are not controller authority.
 $verificationRule
 "@
 }
