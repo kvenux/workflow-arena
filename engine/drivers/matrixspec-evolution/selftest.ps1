@@ -272,6 +272,75 @@ $v2ActiveProjection = @($v2Projection.activeConfirmations | ForEach-Object {
 $v2Receipt = $receipt | ConvertTo-Json -Depth 10 | ConvertFrom-Json
 $v2Completion = New-EvolutionCompletionRecord -Contract $v2Contract -Events $v2Events -RunId 'run-v2' -ChangeId $changeId -FlowId $flowId -ArchivePath "matspec/changes/archives/2026-08-09-$changeId" -ArchivedState $v2Archived -DoneReceipt $v2Receipt
 Assert-True ($v2Completion.workflowCompleted -and [int]$v2Completion.revisionEpoch -eq 1 -and @($v2Completion.activeConfirmations).Count -eq 7) 'v2 completion must use only the final active confirmations after recovery.'
+
+$h02Stages = @(
+    [pscustomobject]@{key='proposal';handler='document';requiredForDone=$true},
+    [pscustomobject]@{key='delta-spec';handler='document';requiredForDone=$true},
+    [pscustomobject]@{key='delta-design';handler='document';requiredForDone=$true},
+    [pscustomobject]@{key='tasks';handler='document';requiredForDone=$true},
+    [pscustomobject]@{key='implementation';handler='implementation';requiredForDone=$true},
+    [pscustomobject]@{
+        key='review';handler='review';requiredForDone=$true
+        checker=[pscustomobject]@{evidenceInputs=@(
+            [pscustomobject]@{kind='stage-artifact';stageKey='proposal'},
+            [pscustomobject]@{kind='stage-artifact';stageKey='delta-spec'},
+            [pscustomobject]@{kind='stage-artifact';stageKey='delta-design'},
+            [pscustomobject]@{kind='stage-artifact';stageKey='tasks'},
+            [pscustomobject]@{kind='full-document';path='matspec/specs/spec.md'},
+            [pscustomobject]@{kind='full-document';path='matspec/specs/design.md'},
+            [pscustomobject]@{kind='product-projection'},
+            [pscustomobject]@{kind='evidence-receipt';path='matspec/changes/{change}/focused-verification.json'}
+        )}
+    }
+)
+$h02Descriptor = New-TestV2Descriptor $h02Stages
+$h02Descriptor.generationId = 'H02'
+$h02Descriptor.parent.generationId = 'H1'
+$h02Contract = Compile-EvolutionWorkflowContract $h02Descriptor
+$h02Runtime = [pscustomobject]@{
+    stages=@($h02Stages | ForEach-Object { [pscustomobject]@{key=$_.key;required_for_done=$_.requiredForDone} })
+    finalization=[pscustomobject]@{require_updated=@('matspec/specs/spec.md','matspec/specs/design.md')}
+}
+$h02ReviewInputs = @($h02Contract.workflow.stages[5].checker.evidenceInputs)
+Assert-True (@($h02Contract.workflow.stages).Count -eq 6 -and
+    (@($h02Contract.workflow.stages | ForEach-Object key) -join ',') -eq 'proposal,delta-spec,delta-design,tasks,implementation,review' -and
+    -not ($h02ReviewInputs | ConvertTo-Json -Depth 10 -Compress).Contains('validation') -and
+    (Assert-EvolutionRuntimeWorkflow $h02Runtime $h02Contract) -eq [string]$h02Contract.workflowSha256) 'H02 must compile and verify the exact six-stage runtime and Review evidence projection.'
+$h02Accepted = for ($index=0;$index -le 4;$index++) {
+    [pscustomobject][ordered]@{
+        schemaVersion=2;event='stage-accepted';revisionEpoch=0;stageIndex=$index;stageKey=[string]$h02Stages[$index].key
+        evidenceSha256=('6' * 64);changeId=$changeId;flowId=$flowId;contractSha256=[string]$h02Contract.canonicalSha256
+    }
+}
+$h02BeforeBack = Get-EvolutionStageEventProjection $h02Contract $h02Accepted $changeId $flowId
+$h02Back = [pscustomobject][ordered]@{
+    schemaVersion=2;event='backtrack-consumed';receiptIdentity=('7' * 64);revisionEpoch=1
+    fromStageKey='review';targetStageKey='implementation';invalidatedStageKeys=@('implementation','review')
+    changeId=$changeId;flowId=$flowId;contractSha256=[string]$h02Contract.canonicalSha256
+}
+$h02Reaccepted = @(
+    [pscustomobject][ordered]@{
+        schemaVersion=2;event='stage-accepted';revisionEpoch=1;stageIndex=4;stageKey='implementation'
+        evidenceSha256=('8' * 64);changeId=$changeId;flowId=$flowId;contractSha256=[string]$h02Contract.canonicalSha256
+    },
+    [pscustomobject][ordered]@{
+        schemaVersion=2;event='stage-accepted';revisionEpoch=1;stageIndex=5;stageKey='review'
+        evidenceSha256=('9' * 64);changeId=$changeId;flowId=$flowId;contractSha256=[string]$h02Contract.canonicalSha256
+    }
+)
+$h02Events = @($h02Accepted + $h02Back + $h02Reaccepted)
+$h02Projection = Get-EvolutionStageEventProjection $h02Contract $h02Events $changeId $flowId
+$h02ResumeProjection = Get-EvolutionStageEventProjection $h02Contract @($h02Events + $h02Back) $changeId $flowId
+Assert-True ([string]$h02BeforeBack.nextStageKey -eq 'review' -and $h02Projection.ok -and $h02Projection.complete -and
+    [int]$h02Projection.revisionEpoch -eq 1 -and @($h02Projection.activeConfirmations).Count -eq 6 -and
+    @($h02Projection.supersededConfirmations).Count -eq 1 -and $h02ResumeProjection.ok -and
+    @($h02ResumeProjection.consumedBacktracks).Count -eq 1) 'H02 event fold must consume the implementation/review suffix once and resume idempotently.'
+$h02StageState = [ordered]@{}
+foreach ($stage in $h02Stages) { $h02StageState[[string]$stage.key] = [pscustomobject]@{confirmed=$true} }
+$h02Archived = [pscustomobject]@{change=$changeId;flowId=$flowId;workflow=$h02Runtime;stages=[pscustomobject]$h02StageState}
+$h02Completion = New-EvolutionCompletionRecord -Contract $h02Contract -Events $h02Events -RunId 'run-h02' -ChangeId $changeId -FlowId $flowId -ArchivePath "matspec/changes/archives/2026-08-10-$changeId" -ArchivedState $h02Archived -DoneReceipt $v2Receipt
+Assert-True ($h02Completion.workflowCompleted -and [int]$h02Completion.revisionEpoch -eq 1 -and
+    @($h02Completion.activeConfirmations).Count -eq 6) 'H02 completion must bind the six final active confirmations after recovery.'
 $postAcceptRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-v2-post-accept-selftest-" + [guid]::NewGuid().ToString('N'))
 try {
     $postAcceptWorktree = Join-Path $postAcceptRoot 'worktree'
@@ -781,4 +850,4 @@ finally {
     if (Test-Path -LiteralPath $summaryRoot) { Remove-Item -LiteralPath $summaryRoot -Recurse -Force }
 }
 
-[pscustomobject]@{status='passed';tests=57;modelCalls=0}
+[pscustomobject]@{status='passed';tests=58;modelCalls=0}

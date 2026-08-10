@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "generationId": "H02",
+  "generationDescriptor": "generations/H02.json",
+  "baselineRegistry": "../matrixspec-harness-evolution-h0/full-baselines.json",
+  "expectedTasks": 8,
+  "replicatesPerTask": 3,
+  "expectedValidCells": 24,
+  "replacementPolicy": {
+    "select": "first-valid-behavior-attempt-per-cell",
+    "infrastructureInvalidConsumesCell": false,
+    "automaticRetry": false
+  },
+  "roles": {
+    "candidateHarness": { "model": "gpt-5.6-terra", "reasoningEffort": "high" },
+    "operator": { "model": "gpt-5.6-terra", "reasoningEffort": "xhigh" },
+    "blindJudge": { "model": "gpt-5.6-terra", "reasoningEffort": "xhigh", "replicates": 2 }
+  },
+  "tasks": [
+    {
+      "taskId": "axum-custom-executor",
+      "experiment": "tasks/axum-custom-executor/experiment.json",
+      "resultPath": "../../campaigns/axum-custom-executor-matrixspec-harness-evolution-h02/reports/matrixspec-evolution-task-summary.json",
+      "cells": [
+        { "cellId": "h02-axum-custom-executor-r1", "runId": "h02-axum-custom-executor-r1", "replicate": 1 },
+        { "cellId": "h02-axum-custom-executor-r2", "runId": "h02-axum-custom-executor-r2", "replicate": 2 },
+        { "cellId": "h02-axum-custom-executor-r3", "runId": "h02-axum-custom-executor-r3", "replicate": 3 }
+      ]
+    },
+    {
+      "taskId": "bat-sanitize",
+      "experiment": "tasks/bat-sanitize/experiment.json",
+      "resultPath": "../../campaigns/bat-sanitize-matrixspec-harness-evolution-h02/reports/matrixspec-evolution-task-summary.json",
+      "cells": [
+        { "cellId": "h02-bat-sanitize-r1", "runId": "h02-bat-sanitize-r1", "replicate": 1 },
+        { "cellId": "h02-bat-sanitize-r2", "runId": "h02-bat-sanitize-r2", "replicate": 2 },
+        { "cellId": "h02-bat-sanitize-r3", "runId": "h02-bat-sanitize-r3", "replicate": 3 }
+      ]
+    },
+    {
+      "taskId": "cli-item-list-fields",
+      "experiment": "tasks/cli-item-list-fields/experiment.json",
+      "resultPath": "../../campaigns/cli-item-list-fields-matrixspec-harness-evolution-h02/reports/matrixspec-evolution-task-summary.json",
+      "cells": [
+        { "cellId": "h02-cli-item-list-fields-r1", "runId": "h02-cli-item-list-fields-r1", "replicate": 1 },
+        { "cellId": "h02-cli-item-list-fields-r2", "runId": "h02-cli-item-list-fields-r2", "replicate": 2 },
+        { "cellId": "h02-cli-item-list-fields-r3", "runId": "h02-cli-item-list-fields-r3", "replicate": 3 }
+      ]
+    },
+    {
+      "taskId": "eslint-preserve-caught-error",
+      "experiment": "tasks/eslint-preserve-caught-error/experiment.json",
+      "resultPath": "../../campaigns/eslint-preserve-caught-error-matrixspec-harness-evolution-h02/reports/matrixspec-evolution-task-summary.json",
+      "cells": [
+        { "cellId": "h02-eslint-preserve-caught-error-r1", "runId": "h02-eslint-preserve-caught-error-r1", "replicate": 1 },
+        { "cellId": "h02-eslint-preserve-caught-error-r2", "runId": "h02-eslint-preserve-caught-error-r2", "replicate": 2 },
+        { "cellId": "h02-eslint-preserve-caught-error-r3", "runId": "h02-eslint-preserve-caught-error-r3", "replicate": 3 }
+      ]
+    },
+    {
+      "taskId": "prometheus-utf8-negotiation",
+      "experiment": "tasks/prometheus-utf8-negotiation/experiment.json",
+      "resultPath": "../../campaigns/prometheus-utf8-negotiation-matrixspec-harness-evolution-h02/reports/matrixspec-evolution-task-summary.json",
+      "cells": [
+        { "cellId": "h02-prometheus-utf8-negotiation-r1", "runId": "h02-prometheus-utf8-negotiation-r1", "replicate": 1 },
+        { "cellId": "h02-prometheus-utf8-negotiation-r2", "runId": "h02-prometheus-utf8-negotiation-r2", "replicate": 2 },
+        { "cellId": "h02-prometheus-utf8-negotiation-r3", "runId": "h02-prometheus-utf8-negotiation-r3", "replicate": 3 }
+      ]
+    },
+    {
+      "taskId": "pytest-addini-type-expressions",
+      "experiment": "tasks/pytest-addini-type-expressions/experiment.json",
+      "resultPath": "../../campaigns/pytest-addini-type-expressions-matrixspec-harness-evolution-h02/reports/matrixspec-evolution-task-summary.json",
+      "cells": [
+        { "cellId": "h02-pytest-addini-type-expressions-r1", "runId": "h02-pytest-addini-type-expressions-r1", "replicate": 1 },
+        { "cellId": "h02-pytest-addini-type-expressions-r2", "runId": "h02-pytest-addini-type-expressions-r2", "replicate": 2 },
+        { "cellId": "h02-pytest-addini-type-expressions-r3", "runId": "h02-pytest-addini-type-expressions-r3", "replicate": 3 }
+      ]
+    },
+    {
+      "taskId": "pytest-plugin-entry-points",
+      "experiment": "tasks/pytest-plugin-entry-points/experiment.json",
+      "resultPath": "../../campaigns/pytest-plugin-entry-points-matrixspec-harness-evolution-h02/reports/matrixspec-evolution-task-summary.json",
+      "cells": [
+        { "cellId": "h02-pytest-plugin-entry-points-r1", "runId": "h02-pytest-plugin-entry-points-r1", "replicate": 1 },
+        { "cellId": "h02-pytest-plugin-entry-points-r2", "runId": "h02-pytest-plugin-entry-points-r2", "replicate": 2 },
+        { "cellId": "h02-pytest-plugin-entry-points-r3", "runId": "h02-pytest-plugin-entry-points-r3", "replicate": 3 }
+      ]
+    },
+    {
+      "taskId": "sqlmodel-field-constraints",
+      "experiment": "tasks/sqlmodel-field-constraints/experiment.json",
+      "resultPath": "../../campaigns/sqlmodel-field-constraints-matrixspec-harness-evolution-h02/reports/matrixspec-evolution-task-summary.json",
+      "cells": [
+        { "cellId": "h02-sqlmodel-field-constraints-r1", "runId": "h02-sqlmodel-field-constraints-r1", "replicate": 1 },
+        { "cellId": "h02-sqlmodel-field-constraints-r2", "runId": "h02-sqlmodel-field-constraints-r2", "replicate": 2 },
+        { "cellId": "h02-sqlmodel-field-constraints-r3", "runId": "h02-sqlmodel-field-constraints-r3", "replicate": 3 }
+      ]
+    }
+  ]
+}
