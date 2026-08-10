@@ -935,7 +935,10 @@ function Get-EvolutionV2NormalizedBlockedVerdict($Context,$Paths,$Payload,$Snaps
 
 function Add-EvolutionV2ProjectedEvent($Context,$Paths,$Event,[string]$ChangeId,[string]$FlowId) {
     $path = Join-Path $Paths.evidence 'stage-events.jsonl'
-    $before = Get-EvolutionStageEventProjection $Context.contract (Read-EvolutionStageEvents $path) $ChangeId $FlowId
+    $pathExisted = Test-Path -LiteralPath $path -PathType Leaf
+    $events = Read-EvolutionStageEvents $path
+    if ($pathExisted -and $null -eq $events) { throw 'EVOLUTION_INFRA: stage event log is empty before append.' }
+    $before = Get-EvolutionStageEventProjection $Context.contract $events $ChangeId $FlowId
     if (-not [bool]$before.ok) { throw "EVOLUTION_INFRA: stage event fold is invalid before append: $($before.reason)" }
     Add-EvolutionStageEvent $path $Event
     $after = Get-EvolutionStageEventProjection $Context.contract (Read-EvolutionStageEvents $path) $ChangeId $FlowId

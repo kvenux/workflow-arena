@@ -318,7 +318,14 @@ function Add-EvolutionStageEvent([string]$Path, $Event) {
 
 function Read-EvolutionStageEvents([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return @() }
-    @([IO.File]::ReadLines($Path) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_ | ConvertFrom-Json })
+    $events = [Collections.Generic.List[object]]::new()
+    foreach ($line in [IO.File]::ReadLines($Path)) {
+        if ([string]::IsNullOrWhiteSpace($line)) { continue }
+        $event = $line | ConvertFrom-Json
+        if ($null -eq $event) { throw "Evolution stage event log contains a null record: $Path" }
+        $events.Add($event)
+    }
+    @($events)
 }
 
 function New-EvolutionStageEventProjectionResult {

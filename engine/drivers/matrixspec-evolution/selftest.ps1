@@ -139,6 +139,25 @@ try {
 finally {
     if (Test-Path -LiteralPath $firstEventRoot) { Remove-Item -LiteralPath $firstEventRoot -Recurse -Force }
 }
+$invalidFirstEventRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-v2-invalid-first-event-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    [IO.Directory]::CreateDirectory($invalidFirstEventRoot) | Out-Null
+    $invalidFirstEventPath = Join-Path $invalidFirstEventRoot 'stage-events.jsonl'
+    $invalidFirstEventPaths = [pscustomobject]@{evidence=$invalidFirstEventRoot}
+    [IO.File]::WriteAllText($invalidFirstEventPath, "null`n", [Text.UTF8Encoding]::new($false))
+    Assert-Throws {
+        Add-EvolutionV2ProjectedEvent $firstEventContext $invalidFirstEventPaths $firstEvent $changeId $flowId
+    } 'null record' 'v2 must not reinterpret a persisted null event record as a missing event log.'
+    Assert-True ([IO.File]::ReadAllText($invalidFirstEventPath) -eq "null`n") 'a rejected null event log must remain unchanged.'
+    [IO.File]::WriteAllText($invalidFirstEventPath, '', [Text.UTF8Encoding]::new($false))
+    Assert-Throws {
+        Add-EvolutionV2ProjectedEvent $firstEventContext $invalidFirstEventPaths $firstEvent $changeId $flowId
+    } 'event log is empty' 'v2 must not reinterpret an existing empty event log as a missing event log.'
+    Assert-True ((Get-Item -LiteralPath $invalidFirstEventPath).Length -eq 0) 'a rejected empty event log must remain unchanged.'
+}
+finally {
+    if (Test-Path -LiteralPath $invalidFirstEventRoot) { Remove-Item -LiteralPath $invalidFirstEventRoot -Recurse -Force }
+}
 $missingCheckerInputs = $v2Stages | ConvertTo-Json -Depth 20 | ConvertFrom-Json
 $missingCheckerInputs[4].checker.evidenceInputs = @()
 Assert-Throws { Compile-EvolutionWorkflowContract (New-TestV2Descriptor $missingCheckerInputs) } 'must declare non-empty checker.evidenceInputs' 'v2 checker stages must not infer evidence scope from actor prose.'
