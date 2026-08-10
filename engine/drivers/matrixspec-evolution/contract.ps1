@@ -345,6 +345,7 @@ function New-EvolutionStageEventProjectionResult {
 }
 
 function Get-EvolutionStageEventProjection($Contract, $Events, [string]$ChangeId, [string]$FlowId) {
+    if ($null -eq $Events) { $Events = @() }
     $schemaVersion = [int](Get-EvolutionProperty $Contract 'schemaVersion' 1)
     $contractStages = @($Contract.workflow.stages)
     $requiredCount = @($contractStages | Where-Object requiredForDone).Count

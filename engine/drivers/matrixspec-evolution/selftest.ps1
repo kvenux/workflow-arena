@@ -118,6 +118,27 @@ $v2Stages = @(
 $v2Contract = Compile-EvolutionWorkflowContract (New-TestV2Descriptor $v2Stages)
 Assert-True ([int]$v2Contract.schemaVersion -eq 2 -and [string]$v2Contract.adapterProtocol -eq 'matrixspec-start-go-accept-back-done-v2' -and
     @($v2Contract.workflow.stages[4].checker.evidenceInputs).Count -eq 2) 'v2 must compile the exact back-capable protocol and frozen checker evidence projection.'
+$emptyV2Projection = Get-EvolutionStageEventProjection $v2Contract $null $changeId $flowId
+Assert-True ($emptyV2Projection.ok -and [int]$emptyV2Projection.nextStageIndex -eq 0 -and
+    [string]$emptyV2Projection.nextStageKey -eq 'proposal' -and [int]$emptyV2Projection.revisionEpoch -eq 0 -and
+    @($emptyV2Projection.activeConfirmations).Count -eq 0) 'v2 must project a missing stage event log as an empty event set.'
+$firstEventRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-v2-first-event-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    $firstEventPaths = [pscustomobject]@{evidence=$firstEventRoot}
+    $firstEventContext = [pscustomobject]@{contract=$v2Contract}
+    $firstEvent = [pscustomobject][ordered]@{
+        schemaVersion=2;event='stage-accepted';revisionEpoch=0;stageIndex=0;stageKey='proposal'
+        evidenceSha256=('e' * 64);changeId=$changeId;flowId=$flowId;contractSha256=[string]$v2Contract.canonicalSha256
+    }
+    $firstEventProjection = Add-EvolutionV2ProjectedEvent $firstEventContext $firstEventPaths $firstEvent $changeId $flowId
+    $persistedFirstEvents = @(Read-EvolutionStageEvents (Join-Path $firstEventRoot 'stage-events.jsonl'))
+    Assert-True ($persistedFirstEvents.Count -eq 1 -and $firstEventProjection.ok -and
+        [string]$firstEventProjection.nextStageKey -eq 'delta-spec' -and
+        @($firstEventProjection.activeConfirmations).Count -eq 1) 'v2 must append and project the first legal stage event when no event log exists.'
+}
+finally {
+    if (Test-Path -LiteralPath $firstEventRoot) { Remove-Item -LiteralPath $firstEventRoot -Recurse -Force }
+}
 $missingCheckerInputs = $v2Stages | ConvertTo-Json -Depth 20 | ConvertFrom-Json
 $missingCheckerInputs[4].checker.evidenceInputs = @()
 Assert-Throws { Compile-EvolutionWorkflowContract (New-TestV2Descriptor $missingCheckerInputs) } 'must declare non-empty checker.evidenceInputs' 'v2 checker stages must not infer evidence scope from actor prose.'
