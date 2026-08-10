@@ -977,6 +977,48 @@ $verificationRule
 "@
 }
 
+function Test-EvolutionV2CorrectableVerdict($ContractStage,[string]$Code) {
+    [string]$ContractStage.handler -in @('validation','review') -and
+        $Code -like 'STAGE_VERDICT_*' -and $Code -ne 'STAGE_VERDICT_BLOCKED'
+}
+
+function New-EvolutionV2VerdictCorrectionPrompt($Context,$StagePayload,$ContractStage,$Payload,[string]$ChangeId) {
+    $stageKey = [string]$ContractStage.key
+    $stageKeys = @($Context.contract.workflow.stages | ForEach-Object { [string]$_.key })
+    $stageIndex = [array]::IndexOf($stageKeys,$stageKey)
+    $earlierStages = if ($stageIndex -gt 0) { @($stageKeys[0..($stageIndex - 1)]) } else { @() }
+    $earlierStageText = @($earlierStages | ForEach-Object { "'$_'" }) -join ', '
+    $payloadJson = $Payload | ConvertTo-Json -Depth 20
+    @"
+MatrixSpec formal confirmation rejected the current `$stageKey` verdict metadata.
+
+Exact runtime response:
+
+$payloadJson
+
+Revise only the matspec YAML front matter in `$([string](Get-EvolutionProperty $StagePayload 'allowedWritePath' ''))`. Preserve the substantive findings and all implementation evidence. Do not guess or rename workflow stages. If the verdict requires repair, repairTarget must be one exact earlier stage key from: $earlierStageText. Keep blockers as objects with unique non-empty ids and use only the verdict enum declared by the current checker prompt.
+
+Do not call matspec confirm, back, done, or archive. The controller owns transitions. When the metadata is corrected, end with exactly:
+MATSPEC_STAGE_READY
+"@
+}
+
+function Invoke-EvolutionV2VerdictCorrection($Context,$Paths,$ContractStage,$StagePayload,$Payload,$Extra,[string]$ChangeId,[int]$Attempt) {
+    $handler = [string]$ContractStage.handler
+    $actor = if ($handler -eq 'validation') { 'candidate-validation' } else { 'candidate-review' }
+    $homeName = if ($handler -eq 'validation') { 'validator' } else { 'reviewer' }
+    $threadId = [string](Get-EvolutionProperty $Extra 'threadId' '')
+    $prompt = New-EvolutionV2VerdictCorrectionPrompt $Context $StagePayload $ContractStage $Payload $ChangeId
+    $turn = Invoke-MatrixStageTurn $Context $Paths $actor $homeName $prompt $threadId
+    if ($null -eq (Get-EvolutionExactArtifact $Paths $StagePayload)) { throw "Verdict correction removed the exact $($ContractStage.key) artifact." }
+    ([ordered]@{
+        schemaVersion=1;stageKey=[string]$ContractStage.key;handler=$handler;attempt=$Attempt
+        code=[string](Get-EvolutionProperty $Payload 'code' '');threadId=[string]$turn.summary.threadId
+        correctedAtUtc=[DateTime]::UtcNow.ToString('o')
+    } | ConvertTo-Json -Compress) | Add-Content -LiteralPath (Join-Path $Paths.evidence 'verdict-corrections.jsonl') -Encoding utf8NoBOM
+    $turn
+}
+
 function Write-EvolutionV2FocusedVerification($Context,$Paths,[string]$ChangeId) {
     $commands = @((Get-EvolutionProperty (Get-EvolutionProperty $Context.task 'validation') 'focusedTests' @()) | ForEach-Object { [string]$_ })
     if (-not $commands.Count) { throw 'EVOLUTION_INFRA: v2 review evidence requires at least one focused verification command.' }
@@ -1004,7 +1046,7 @@ function Invoke-EvolutionV2StageWork($Context,$Paths,$ContractStage,$Current,[st
             $prompt = New-EvolutionV2CheckerPrompt $Context $Current.stage 'validation' $Task $ChangeId
             $result = Invoke-EvolutionOperatorGatedStage $Context $Paths $Current.stage 'validation' $Task $ChangeId $prompt
             if ($null -eq $result.artifact) { throw "Validation stage $($ContractStage.key) omitted its exact artifact." }
-            return [pscustomobject]@{extra=@{}}
+            return [pscustomobject]@{extra=@{threadId=[string]$result.threadId}}
         }
         'implementation' {
             $prompt = New-EvolutionStagePrompt $Context $Current.stage 'implementation' $Task $ChangeId
@@ -1239,6 +1281,19 @@ function Invoke-MatrixEvolutionOneRunV2($Context,$Row,[bool]$Resume=$false) {
             $contractStage = @($Context.contract.workflow.stages)[$stageIndex]
             $work = Invoke-EvolutionV2StageWork $Context $paths $contractStage $current $task $changeId
             $confirm = Invoke-EvolutionV2FormalConfirm $Context $paths $contractStage $changeId $flowId $stageIndex $transitionCount $work.extra
+            $verdictCorrectionCount = 0
+            while (-not [bool]$confirm.accepted -and (Test-EvolutionV2CorrectableVerdict $contractStage ([string](Get-EvolutionProperty $confirm.payload 'code' '')))) {
+                if ($transitionCount -ge $transitionCeiling) {
+                    $details = [pscustomobject][ordered]@{reason='verdict-correction-transition-ceiling';transitionCount=$transitionCount;transitionCeiling=$transitionCeiling;stageKey=$stageKey}
+                    $receipt = Write-EvolutionV2TerminalReceipt $Context $paths 'workflow_blocked' $changeId $flowId $details
+                    $classification = Get-EvolutionOutcomeClassification 'workflow_failed' $blockedTerminal
+                    return Write-EvolutionRunState $Context $paths $Row $attempt $physicalRunId $classification $changeId $flowId $started 'Formal verdict correction reached the transition ceiling.' 'workflow_blocked'
+                }
+                $verdictCorrectionCount++
+                $transitionCount++
+                $null = Invoke-EvolutionV2VerdictCorrection $Context $paths $contractStage $current.stage $confirm.payload $work.extra $changeId $verdictCorrectionCount
+                $confirm = Invoke-EvolutionV2FormalConfirm $Context $paths $contractStage $changeId $flowId $stageIndex $transitionCount $work.extra
+            }
             if ([bool]$confirm.accepted) {
                 $blockedTerminal = $blockedTerminal -or [bool](Get-EvolutionProperty $work.extra 'blockedTerminal' $false)
                 $snapshot = $confirm.snapshot

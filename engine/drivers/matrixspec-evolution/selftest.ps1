@@ -121,6 +121,14 @@ Assert-True ([int]$v2Contract.schemaVersion -eq 2 -and [string]$v2Contract.adapt
 $checkerPromptContext = [pscustomobject]@{contract=$v2Contract}
 $validationCheckerPrompt = New-EvolutionV2CheckerPrompt $checkerPromptContext ([pscustomobject]@{key='validation';allowedWritePath='matspec/changes/test/validation.md'}) 'validation' 'feature' $changeId
 $reviewCheckerPrompt = New-EvolutionV2CheckerPrompt $checkerPromptContext ([pscustomobject]@{key='review';allowedWritePath='matspec/changes/test/review.md'}) 'review' 'feature' $changeId
+$verdictCorrectionPrompt = New-EvolutionV2VerdictCorrectionPrompt $checkerPromptContext ([pscustomobject]@{key='review';allowedWritePath='matspec/changes/test/review.md'}) $v2Contract.workflow.stages[6] ([pscustomobject]@{ok=$false;code='STAGE_VERDICT_REPAIR_TARGET_INVALID';repairTarget='implement'}) $changeId
+Assert-True ((Test-EvolutionV2CorrectableVerdict $v2Contract.workflow.stages[4] 'STAGE_VERDICT_INVALID') -and
+    (Test-EvolutionV2CorrectableVerdict $v2Contract.workflow.stages[6] 'STAGE_VERDICT_REPAIR_TARGET_INVALID') -and
+    -not (Test-EvolutionV2CorrectableVerdict $v2Contract.workflow.stages[6] 'STAGE_VERDICT_BLOCKED') -and
+    -not (Test-EvolutionV2CorrectableVerdict $v2Contract.workflow.stages[0] 'STAGE_VERDICT_INVALID')) 'Only validation/review schema-invalid verdicts may enter the metadata correction loop.'
+Assert-True ($verdictCorrectionPrompt -match 'STAGE_VERDICT_REPAIR_TARGET_INVALID' -and $verdictCorrectionPrompt -match 'matspec/changes/test/review.md' -and
+    $verdictCorrectionPrompt -match "'implementation'" -and $verdictCorrectionPrompt -match 'Preserve the substantive findings' -and
+    $verdictCorrectionPrompt -match 'MATSPEC_STAGE_READY') 'Verdict correction must return the exact error and frozen stage keys to the original checker without guessing semantics.'
 $validationVerdictExample = @"
 ---
 matspec:
