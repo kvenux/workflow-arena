@@ -129,6 +129,9 @@ Assert-True ((Test-EvolutionV2CorrectableVerdict $v2Contract.workflow.stages[4] 
 Assert-True ($verdictCorrectionPrompt -match 'STAGE_VERDICT_REPAIR_TARGET_INVALID' -and $verdictCorrectionPrompt -match 'matspec/changes/test/review.md' -and
     $verdictCorrectionPrompt -match "'implementation'" -and $verdictCorrectionPrompt -match 'Preserve the substantive findings' -and
     $verdictCorrectionPrompt -match 'MATSPEC_STAGE_READY') 'Verdict correction must return the exact error and frozen stage keys to the original checker without guessing semantics.'
+Assert-True ($verdictCorrectionPrompt.Contains("current 'review' verdict metadata") -and
+    $verdictCorrectionPrompt.Contains("front matter in 'matspec/changes/test/review.md'") -and
+    -not $verdictCorrectionPrompt.Contains('$stageKey') -and -not $verdictCorrectionPrompt.Contains('$(')) 'Verdict correction must render the exact stage and write path instead of PowerShell source text.'
 $validationVerdictExample = @"
 ---
 matspec:

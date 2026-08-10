@@ -24,9 +24,43 @@ function Resolve-EvolutionPath([string]$Base, [string]$Path) {
     [IO.Path]::GetFullPath((Join-Path $Base $Path))
 }
 
+function ConvertFrom-EvolutionJsonElement([Text.Json.JsonElement]$Element) {
+    switch ($Element.ValueKind) {
+        ([Text.Json.JsonValueKind]::Object) {
+            $record = [ordered]@{}
+            foreach ($property in $Element.EnumerateObject()) {
+                $record[$property.Name] = ConvertFrom-EvolutionJsonElement $property.Value
+            }
+            return [pscustomobject]$record
+        }
+        ([Text.Json.JsonValueKind]::Array) {
+            $items = [Collections.Generic.List[object]]::new()
+            foreach ($item in $Element.EnumerateArray()) {
+                $items.Add((ConvertFrom-EvolutionJsonElement $item))
+            }
+            return ,$items.ToArray()
+        }
+        ([Text.Json.JsonValueKind]::String) { return $Element.GetString() }
+        ([Text.Json.JsonValueKind]::Number) { return ($Element.GetRawText() | ConvertFrom-Json) }
+        ([Text.Json.JsonValueKind]::True) { return $true }
+        ([Text.Json.JsonValueKind]::False) { return $false }
+        default { return $null }
+    }
+}
+
+function ConvertFrom-EvolutionJsonText([string]$Text) {
+    $document = [Text.Json.JsonDocument]::Parse($Text)
+    try {
+        ConvertFrom-EvolutionJsonElement $document.RootElement
+    }
+    finally {
+        $document.Dispose()
+    }
+}
+
 function Read-EvolutionJson([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Missing evolution JSON: $Path" }
-    Get-Content -Raw -LiteralPath $Path | ConvertFrom-Json -DateKind String
+    ConvertFrom-EvolutionJsonText (Get-Content -Raw -LiteralPath $Path)
 }
 
 function Write-EvolutionJson([string]$Path, $Value) {

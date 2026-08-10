@@ -883,7 +883,7 @@ function Sync-EvolutionV2BacktrackReceipts($Context,$Paths,[string]$ChangeId,[st
     foreach ($record in $backtracks) {
         $identity = [string](Get-EvolutionProperty $record 'backtrackRecordDigest' '')
         if ($identity -notmatch '^[a-f0-9]{64}$') { throw 'EVOLUTION_INFRA: runtime backtrack history has no receipt identity.' }
-        $canonicalRecord = $record | ConvertTo-Json -Depth 20 | ConvertFrom-Json -DateKind String
+        $canonicalRecord = ConvertFrom-EvolutionJsonText ($record | ConvertTo-Json -Depth 20)
         $canonicalRecord.PSObject.Properties.Remove('backtrackRecordDigest')
         if ((Get-EvolutionObjectSha256 $canonicalRecord) -ne $identity) {
             throw "EVOLUTION_INFRA: runtime backtrack history receipt digest is not canonical: $identity"
@@ -984,19 +984,20 @@ function Test-EvolutionV2CorrectableVerdict($ContractStage,[string]$Code) {
 
 function New-EvolutionV2VerdictCorrectionPrompt($Context,$StagePayload,$ContractStage,$Payload,[string]$ChangeId) {
     $stageKey = [string]$ContractStage.key
+    $writePath = [string](Get-EvolutionProperty $StagePayload 'allowedWritePath' '')
     $stageKeys = @($Context.contract.workflow.stages | ForEach-Object { [string]$_.key })
     $stageIndex = [array]::IndexOf($stageKeys,$stageKey)
     $earlierStages = if ($stageIndex -gt 0) { @($stageKeys[0..($stageIndex - 1)]) } else { @() }
     $earlierStageText = @($earlierStages | ForEach-Object { "'$_'" }) -join ', '
     $payloadJson = $Payload | ConvertTo-Json -Depth 20
     @"
-MatrixSpec formal confirmation rejected the current `$stageKey` verdict metadata.
+MatrixSpec formal confirmation rejected the current '$stageKey' verdict metadata.
 
 Exact runtime response:
 
 $payloadJson
 
-Revise only the matspec YAML front matter in `$([string](Get-EvolutionProperty $StagePayload 'allowedWritePath' ''))`. Preserve the substantive findings and all implementation evidence. Do not guess or rename workflow stages. If the verdict requires repair, repairTarget must be one exact earlier stage key from: $earlierStageText. Keep blockers as objects with unique non-empty ids and use only the verdict enum declared by the current checker prompt.
+Revise only the matspec YAML front matter in '$writePath'. Preserve the substantive findings and all implementation evidence. Do not guess or rename workflow stages. If the verdict requires repair, repairTarget must be one exact earlier stage key from: $earlierStageText. Keep blockers as objects with unique non-empty ids and use only the verdict enum declared by the current checker prompt.
 
 Do not call matspec confirm, back, done, or archive. The controller owns transitions. When the metadata is corrected, end with exactly:
 MATSPEC_STAGE_READY
