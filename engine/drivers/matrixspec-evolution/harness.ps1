@@ -466,13 +466,37 @@ function Get-EvolutionCurrentStage($Context,$Paths,[string]$ChangeId,[string]$Fl
 
 function New-EvolutionStagePrompt($Context,$StagePayload,[string]$Handler,[string]$Task,[string]$ChangeId) {
     $stageJson = $StagePayload | ConvertTo-Json -Depth 20
+    $stageKeys = @($Context.contract.workflow.stages | ForEach-Object { [string]$_.key })
+    $implementationIndex = [array]::IndexOf($stageKeys,'implementation')
+    $implementationBackTargets = if ($implementationIndex -gt 0) { @($stageKeys[0..($implementationIndex - 1)]) -join ', ' } else { '' }
     $actorRule = switch ($Handler) {
         'validation' { 'Act as the independent Validator. Produce only the current validation artifact; do not modify product code.' }
-        'implementation' { 'Act as the implementation Candidate. Implement and verify the product change. If this workflow has a native tasks.md plan, execute its tasks and mark every task done or blocked.' }
+        'implementation' { @"
+Act as the implementation Candidate. Read the current stage.inputs and account only for confirmed public observable obligations relevant to this change. Proposal owns scope, non-goals, and confirmed decisions. Delta-spec and the affected full spec own public locations or entry points, names, signatures or data shapes, defaults, allowed values, error behavior, and compatibility boundaries. Tasks must carry those obligations without narrowing them. Delta-design supplies implementation context; purely internal design details are not public obligations by themselves.
+
+Implement and verify the product change. Execute the native tasks.md plan and mark every implementation task done. Before declaring ready, compare each relevant obligation with the implementation and verification evidence. If code, tests, or evidence are missing, continue modifying and testing in this execution; never end with `blocked: implementation` and do not mark a task blocked as a readiness shortcut.
+"@ }
         'review' { 'Act as the independent Reviewer. Inspect the confirmed workflow artifacts, product diff, and verification evidence. Write Decision: Approved only when the implementation satisfies the confirmed documents; otherwise write Decision: Changes Required.' }
         default { 'Act as the MatrixSpec document-stage Candidate. Produce only the current stage artifact.' }
     }
-    $terminal = if ($Handler -in @('implementation','review')) {
+    $terminal = if ($Handler -eq 'implementation') {
+        @"
+There are only two legal readiness results.
+
+When every relevant obligation is implemented and has verification evidence, end with this compact form:
+IMPLEMENTATION_READINESS:
+- <obligation> -> <implementation evidence> -> <verification evidence>
+MATSPEC_READINESS_READY
+MATSPEC_STAGE_READY
+
+Only when confirmed documents are missing, ambiguous, conflicting, or tasks omit an explicit upstream obligation, end with:
+IMPLEMENTATION_READINESS:
+- <unresolved document obligation>
+MATSPEC_READINESS_BACK: <earlier-stage-key>
+
+The back target must be one of: $implementationBackTargets. Do not emit MATSPEC_STAGE_READY for back, and do not silently choose or invent the contract.
+"@
+    } elseif ($Handler -eq 'review') {
         'End with exactly `MATSPEC_STAGE_READY`.'
     } else {
         'When product input, generation permission, or artifact confirmation is needed, end with exactly `OPERATOR_QUESTION: <question>`. Never call matspec accept.'
@@ -606,6 +630,43 @@ function Get-EvolutionImplementationTaskSummary($Paths,[string]$ChangeId) {
         taskPlanPresent=$true;taskCount=$markers.Count;pending=$pending;inProgress=$inProgress
         done=$done;blocked=$blocked;terminal=($pending -eq 0 -and $inProgress -eq 0)
     }
+}
+
+function Get-EvolutionImplementationReadinessDecision($Context,$TaskSummary,[string]$FinalMessage) {
+    $ready = $FinalMessage -match '(?m)^MATSPEC_READINESS_READY\s*$'
+    $back = [regex]::Match($FinalMessage,'(?m)^MATSPEC_READINESS_BACK:\s*([a-z0-9-]+)\s*$')
+    $stageReady = $FinalMessage -match '(?m)^MATSPEC_STAGE_READY\s*$'
+    $summaryMatch = [regex]::Match($FinalMessage,'(?ms)^IMPLEMENTATION_READINESS:\s*\r?\n(?<body>.*?)(?=^MATSPEC_READINESS_(?:READY|BACK:)|\z)')
+    $readinessSummary = if ($summaryMatch.Success) { $summaryMatch.Groups['body'].Value.Trim() } else { '' }
+
+    if ($FinalMessage -match '(?im)^\s*blocked:\s*implementation\b' -or [int]$TaskSummary.blocked -gt 0) {
+        return [pscustomobject]@{action='behavior-failure';reason='implementation-blocked'}
+    }
+    if ($ready -and $back.Success) {
+        return [pscustomobject]@{action='behavior-failure';reason='conflicting-readiness-results'}
+    }
+    if ($back.Success) {
+        if ($stageReady -or [string]::IsNullOrWhiteSpace($readinessSummary)) {
+            return [pscustomobject]@{action='behavior-failure';reason='invalid-back-readiness'}
+        }
+        $target = [string]$back.Groups[1].Value
+        $stageKeys = @($Context.contract.workflow.stages | ForEach-Object { [string]$_.key })
+        $implementationIndex = [array]::IndexOf($stageKeys,'implementation')
+        $targetIndex = [array]::IndexOf($stageKeys,$target)
+        if ($targetIndex -lt 0 -or $targetIndex -ge $implementationIndex) {
+            return [pscustomobject]@{action='behavior-failure';reason='invalid-back-target'}
+        }
+        return [pscustomobject]@{action='back';repairTarget=$target;readinessSummary=$readinessSummary}
+    }
+    if (-not $ready -or -not $stageReady -or [string]::IsNullOrWhiteSpace($readinessSummary)) {
+        return [pscustomobject]@{action='behavior-failure';reason='missing-ready-readiness'}
+    }
+    if (-not [bool]$TaskSummary.taskPlanPresent -or [int]$TaskSummary.taskCount -lt 1 -or
+        [int]$TaskSummary.pending -gt 0 -or [int]$TaskSummary.inProgress -gt 0 -or
+        [int]$TaskSummary.done -ne [int]$TaskSummary.taskCount) {
+        return [pscustomobject]@{action='behavior-failure';reason='implementation-tasks-not-done'}
+    }
+    [pscustomobject]@{action='ready';readinessSummary=$readinessSummary}
 }
 
 function Invoke-EvolutionImplementationHandler($Context,$Paths,$ContractStage,$Current,[string]$Task,[string]$ChangeId,[string]$FlowId,[int]$Index) {
@@ -1051,13 +1112,22 @@ function Invoke-EvolutionV2StageWork($Context,$Paths,$ContractStage,$Current,[st
         }
         'implementation' {
             $prompt = New-EvolutionStagePrompt $Context $Current.stage 'implementation' $Task $ChangeId
-            $turn = Invoke-MatrixStageTurn $Context $Paths 'candidate-main' 'candidate' $prompt ''
+            $turn = Invoke-MatrixStageTurn $Context $Paths 'candidate-main' 'candidate' $prompt '' -AllowMissingSentinel $true
             $summary = Get-EvolutionImplementationTaskSummary $Paths $ChangeId
-            if (-not [bool]$summary.terminal) { throw "Implementation tasks are not terminal: pending=$($summary.pending) in_progress=$($summary.inProgress)" }
+            $readiness = Get-EvolutionImplementationReadinessDecision $Context $summary ([string]$turn.summary.finalMessage)
+            if ([string]$readiness.action -eq 'behavior-failure') {
+                throw "Implementation readiness behavior failure: $($readiness.reason)"
+            }
+            if ([string]$readiness.action -eq 'back') {
+                return [pscustomobject]@{
+                    action='back';repairTarget=[string]$readiness.repairTarget
+                    readinessSummary=[string]$readiness.readinessSummary;threadId=[string]$turn.summary.threadId
+                }
+            }
             $verification = Write-EvolutionV2FocusedVerification $Context $Paths $ChangeId
-            return [pscustomobject]@{extra=@{
+            return [pscustomobject]@{action='confirm';extra=@{
                 taskPlanPresent=[bool]$summary.taskPlanPresent;taskCount=[int]$summary.taskCount
-                blockedTasks=[int]$summary.blocked;blockedTerminal=([int]$summary.blocked -gt 0)
+                blockedTasks=0;blockedTerminal=$false
                 focusedVerificationPassed=[bool]$verification.passed
                 threadId=[string]$turn.summary.threadId
             }}
@@ -1281,6 +1351,22 @@ function Invoke-MatrixEvolutionOneRunV2($Context,$Row,[bool]$Resume=$false) {
             if ($stageIndex -lt 0) { throw "EVOLUTION_INFRA: runtime selected stage outside the contract: $stageKey" }
             $contractStage = @($Context.contract.workflow.stages)[$stageIndex]
             $work = Invoke-EvolutionV2StageWork $Context $paths $contractStage $current $task $changeId
+            if ([string](Get-EvolutionProperty $work 'action' 'confirm') -eq 'back') {
+                $backPayload = [pscustomobject][ordered]@{
+                    ok=$false;change=$changeId;flowId=$flowId;stage=$stageKey
+                    blockers=@([pscustomobject]@{id='IMPLEMENTATION_READINESS'})
+                    repairTarget=[string]$work.repairTarget
+                }
+                $recovery = Get-EvolutionV2NormalizedBlockedVerdict $Context $backPayload $snapshot $changeId $flowId
+                if ([int]$snapshot.revisionEpoch -ge $maxBacktracks) {
+                    $details = [pscustomobject][ordered]@{reason='max-backtracks';maxBacktracks=$maxBacktracks;recovery=$recovery}
+                    $receipt = Write-EvolutionV2TerminalReceipt $Context $paths 'workflow_blocked' $changeId $flowId $details
+                    $classification = Get-EvolutionOutcomeClassification 'workflow_failed' $blockedTerminal
+                    return Write-EvolutionRunState $Context $paths $Row $attempt $physicalRunId $classification $changeId $flowId $started 'Workflow recovery stopped: max-backtracks' 'workflow_blocked'
+                }
+                $snapshot = Invoke-EvolutionV2Back $Context $paths $recovery $snapshot $changeId $flowId $transitionCount
+                continue
+            }
             $confirm = Invoke-EvolutionV2FormalConfirm $Context $paths $contractStage $changeId $flowId $stageIndex $transitionCount $work.extra
             $verdictCorrectionCount = 0
             while (-not [bool]$confirm.accepted -and (Test-EvolutionV2CorrectableVerdict $contractStage ([string](Get-EvolutionProperty $confirm.payload 'code' '')))) {

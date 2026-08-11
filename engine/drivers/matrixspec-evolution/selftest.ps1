@@ -306,6 +306,39 @@ Assert-True (@($h02Contract.workflow.stages).Count -eq 6 -and
     (@($h02Contract.workflow.stages | ForEach-Object key) -join ',') -eq 'proposal,delta-spec,delta-design,tasks,implementation,review' -and
     -not ($h02ReviewInputs | ConvertTo-Json -Depth 10 -Compress).Contains('validation') -and
     (Assert-EvolutionRuntimeWorkflow $h02Runtime $h02Contract) -eq [string]$h02Contract.workflowSha256) 'H02 must compile and verify the exact six-stage runtime and Review evidence projection.'
+$readinessContext = [pscustomobject]@{contract=$h02Contract}
+$doneTasks = [pscustomobject]@{taskPlanPresent=$true;taskCount=2;pending=0;inProgress=0;done=2;blocked=0;terminal=$true}
+$pendingTasks = [pscustomobject]@{taskPlanPresent=$true;taskCount=2;pending=1;inProgress=0;done=1;blocked=0;terminal=$false}
+$blockedTasks = [pscustomobject]@{taskPlanPresent=$true;taskCount=2;pending=0;inProgress=0;done=1;blocked=1;terminal=$true}
+$readyDecision = Get-EvolutionImplementationReadinessDecision $readinessContext $doneTasks @"
+IMPLEMENTATION_READINESS:
+- public contract -> src/feature.ps1 -> focused test passed
+MATSPEC_READINESS_READY
+MATSPEC_STAGE_READY
+"@
+$sentinelOnlyDecision = Get-EvolutionImplementationReadinessDecision $readinessContext $doneTasks 'MATSPEC_STAGE_READY'
+$pendingDecision = Get-EvolutionImplementationReadinessDecision $readinessContext $pendingTasks @"
+IMPLEMENTATION_READINESS:
+- public contract -> incomplete implementation -> no evidence
+MATSPEC_READINESS_READY
+MATSPEC_STAGE_READY
+"@
+$blockedDecision = Get-EvolutionImplementationReadinessDecision $readinessContext $blockedTasks @"
+IMPLEMENTATION_READINESS:
+- public contract -> src/feature.ps1 -> focused test passed
+MATSPEC_READINESS_READY
+MATSPEC_STAGE_READY
+"@
+$backDecision = Get-EvolutionImplementationReadinessDecision $readinessContext $pendingTasks @"
+IMPLEMENTATION_READINESS:
+- delta-spec conflicts with the confirmed public default
+MATSPEC_READINESS_BACK: delta-spec
+"@
+Assert-True ([string]$readyDecision.action -eq 'ready') 'closed readiness with all tasks done must allow the existing implementation confirmation path.'
+Assert-True ([string]$sentinelOnlyDecision.action -eq 'behavior-failure' -and
+    [string]$pendingDecision.action -eq 'behavior-failure' -and
+    [string]$blockedDecision.action -eq 'behavior-failure') 'a generic sentinel, unfinished implementation, or blocked task must not confirm implementation or enter Review.'
+Assert-True ([string]$backDecision.action -eq 'back' -and [string]$backDecision.repairTarget -eq 'delta-spec') 'a documented contract gap must reuse the earlier-stage back route instead of a same-stage retry.'
 $h02Accepted = for ($index=0;$index -le 4;$index++) {
     [pscustomobject][ordered]@{
         schemaVersion=2;event='stage-accepted';revisionEpoch=0;stageIndex=$index;stageKey=[string]$h02Stages[$index].key
