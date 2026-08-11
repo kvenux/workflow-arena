@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 2,
+  "generationId": "H03",
+  "adapterProtocol": "matrixspec-start-go-accept-back-done-v2",
+  "source": {
+    "repository": "local-independent-checkout",
+    "checkout": "tools/matrixspec",
+    "commit": "6a5a17e9a137d5e253b7f427002bbd03bf193546",
+    "tree": "af7251e7b965458a5f61b95a612f6c2acdf91d45"
+  },
+  "parent": {
+    "generationId": "H02",
+    "commit": "af038b14125bfc4d1c89a5dc1148ba1af28e35e5",
+    "tree": "ab8987ac29443e2e058d0939a9ce7208addbb291"
+  },
+  "evolutionSurface": {
+    "allowedPaths": [
+      "workflow-packs/matspec/workflow.yaml",
+      "src/integrations.js",
+      "test/cli.test.js",
+      "test/full-spec.test.js"
+    ]
+  },
+  "workflow": {
+    "stages": [
+      { "key": "proposal", "handler": "document", "requiredForDone": true },
+      { "key": "delta-spec", "handler": "document", "requiredForDone": true },
+      { "key": "delta-design", "handler": "document", "requiredForDone": true },
+      { "key": "tasks", "handler": "document", "requiredForDone": true },
+      { "key": "implementation", "handler": "implementation", "requiredForDone": true },
+      {
+        "key": "review",
+        "handler": "review",
+        "requiredForDone": true,
+        "checker": {
+          "evidenceInputs": [
+            { "kind": "stage-artifact", "stageKey": "proposal" },
+            { "kind": "stage-artifact", "stageKey": "delta-spec" },
+            { "kind": "stage-artifact", "stageKey": "delta-design" },
+            { "kind": "stage-artifact", "stageKey": "tasks" },
+            { "kind": "full-document", "path": "matspec/specs/spec.md" },
+            { "kind": "full-document", "path": "matspec/specs/design.md" },
+            { "kind": "product-projection" },
+            { "kind": "evidence-receipt", "path": "matspec/changes/{change}/focused-verification.json" }
+          ]
+        }
+      }
+    ],
+    "finalizationFiles": [
+      "matspec/specs/spec.md",
+      "matspec/specs/design.md"
+    ]
+  },
+  "billableActors": ["candidate", "validator", "reviewer"]
+}

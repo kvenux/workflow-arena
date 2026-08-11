@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "generationId": "H03",
+  "generationDescriptor": "generations/H03.json",
+  "baselineRegistry": "../matrixspec-harness-evolution-h0/full-baselines.json",
+  "expectedTasks": 2,
+  "replicatesPerTask": 1,
+  "expectedValidCells": 2,
+  "replacementPolicy": {
+    "select": "first-valid-behavior-attempt-per-cell",
+    "infrastructureInvalidConsumesCell": false,
+    "automaticRetry": false
+  },
+  "roles": {
+    "candidateHarness": { "model": "gpt-5.6-terra", "reasoningEffort": "high" },
+    "operator": { "model": "gpt-5.6-terra", "reasoningEffort": "xhigh" },
+    "blindJudge": { "model": "gpt-5.6-terra", "reasoningEffort": "xhigh", "replicates": 2 }
+  },
+  "tasks": [
+    {
+      "taskId": "bat-sanitize",
+      "experiment": "tasks/bat-sanitize/experiment.json",
+      "resultPath": "../../campaigns/bat-sanitize-matrixspec-harness-evolution-h03/reports/matrixspec-evolution-task-summary.json",
+      "cells": [
+        { "cellId": "h03-bat-sanitize-r1", "runId": "h03-bat-sanitize-r1", "replicate": 1 }
+      ]
+    },
+    {
+      "taskId": "pytest-plugin-entry-points",
+      "experiment": "tasks/pytest-plugin-entry-points/experiment.json",
+      "resultPath": "../../campaigns/pytest-plugin-entry-points-matrixspec-harness-evolution-h03/reports/matrixspec-evolution-task-summary.json",
+      "cells": [
+        { "cellId": "h03-pytest-plugin-entry-points-r1", "runId": "h03-pytest-plugin-entry-points-r1", "replicate": 1 }
+      ]
+    }
+  ]
+}

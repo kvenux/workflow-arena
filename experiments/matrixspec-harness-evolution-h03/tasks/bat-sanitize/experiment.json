@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "bat-sanitize-matrixspec-harness-evolution-h03",
+  "workspaceRoot": "../../../..",
+  "taskPack": "../../../../packs/tasks/bat-sanitize/task-dense-spec-v1.json",
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 1,
+  "driver": "../../../../engine/drivers/matrixspec-evolution/driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/bat-sanitize-matrixspec-harness-evolution-h03",
+    "generationDescriptor": "../../generations/H03.json",
+    "baselineRegistry": "../../../matrixspec-harness-evolution-h0/full-baselines.json",
+    "generationManifest": "../../generation.json",
+    "validateWithDriver": true,
+    "maxParallel": 1,
+    "maxStageTurns": 12,
+    "maxBacktracks": 4,
+    "candidateTimeoutMinutes": 180,
+    "operatorTimeoutMinutes": 60,
+    "judgeTimeoutMinutes": 60,
+    "judgeReplicates": 2,
+    "operatorModel": "gpt-5.6-terra",
+    "operatorReasoningEffort": "xhigh",
+    "judgeModel": "gpt-5.6-terra",
+    "judgeReasoningEffort": "xhigh"
+  },
+  "stateRoot": "state/framework/bat-sanitize-matrixspec-harness-evolution-h03",
+  "arms": [
+    {
+      "id": "H03",
+      "runIdPattern": "h03-bat-sanitize-r{replicate}",
+      "trajectoryPattern": "h03-bat-sanitize-r{replicate}",
+      "stage": "final",
+      "prompt": "matrixspec-harness-evolution-h03",
+      "factors": {
+        "generation": "H03",
+        "fullBaseline": true
+      }
+    }
+  ]
+}
