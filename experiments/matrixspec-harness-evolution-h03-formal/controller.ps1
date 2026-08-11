@@ -13,7 +13,7 @@ $workspace = [IO.Path]::GetFullPath((Join-Path $formalRoot '..\..'))
 $manifestPath = Join-Path $formalRoot 'generation.json'
 $generationScript = Join-Path $workspace 'experiments\matrixspec-harness-evolution-h0\generation.ps1'
 $engineScript = Join-Path $workspace 'engine\invoke-experiment.ps1'
-$receiptRoot = Join-Path $workspace '.scratch\matrixspec-h03-formal-20260811'
+$receiptRoot = Join-Path $workspace '.scratch\matrixspec-h03-formal-20260811-r1'
 
 function Read-FormalJson([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Missing JSON input: $Path" }
@@ -147,8 +147,20 @@ function Invoke-FormalPreflight($Manifest) {
     foreach ($info in $infos) {
         $null = & $engineScript -Experiment $info.experimentPath -Action Prepare -PassThru
     }
-    $modelArtifacts = @(Get-ChildItem -LiteralPath (Join-Path $workspace 'campaigns') -File -Recurse -Filter '*.jsonl' -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -like '*matrixspec-harness-evolution-h03-formal-20260811*' })
+    $modelArtifacts = @($infos | ForEach-Object {
+        $campaignRoot = $_.campaignRoot
+        foreach ($path in @((Join-Path $campaignRoot 'state\codex-homes'), (Join-Path $campaignRoot 'evaluation'))) {
+            if (Test-Path -LiteralPath $path) {
+                Get-ChildItem -LiteralPath $path -File -Recurse -Filter '*.jsonl' -ErrorAction SilentlyContinue
+            }
+        }
+        $runsRoot = Join-Path $campaignRoot 'runs'
+        $worktreesRoot = (Join-Path $runsRoot 'worktrees') + [IO.Path]::DirectorySeparatorChar
+        if (Test-Path -LiteralPath $runsRoot) {
+            Get-ChildItem -LiteralPath $runsRoot -File -Recurse -Filter '*.jsonl' -ErrorAction SilentlyContinue |
+                Where-Object { -not $_.FullName.StartsWith($worktreesRoot, [StringComparison]::Ordinal) }
+        }
+    })
     if ($modelArtifacts.Count) { throw 'Formal Prepare unexpectedly created model-call artifacts.' }
 
     $receipt = [ordered]@{

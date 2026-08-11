@@ -4,7 +4,7 @@ set -u
 wave="${1:-}"
 root="${0:A:h}"
 controller="$root/controller.ps1"
-receipt_root="$root/../../.scratch/matrixspec-h03-formal-20260811"
+receipt_root="$root/../../.scratch/matrixspec-h03-formal-20260811-r1"
 
 case "$wave" in
   1)

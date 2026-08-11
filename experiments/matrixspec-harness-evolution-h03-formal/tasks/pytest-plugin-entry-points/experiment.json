@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "pytest-plugin-entry-points-matrixspec-harness-evolution-h03-formal-20260811",
+  "id": "pytest-plugin-entry-points-matrixspec-harness-evolution-h03-formal-20260811-r1",
   "workspaceRoot": "../../../..",
   "taskPack": "../../../../packs/tasks/pytest-plugin-entry-points/task-dense-spec-v1.json",
   "model": "gpt-5.6-terra",
@@ -8,11 +8,11 @@
   "replicates": 3,
   "driver": "../../../../engine/drivers/matrixspec-evolution/driver.ps1",
   "driverConfig": {
-    "campaignRoot": "campaigns/pytest-plugin-entry-points-matrixspec-harness-evolution-h03-formal-20260811",
+    "campaignRoot": "campaigns/pytest-plugin-entry-points-matrixspec-harness-evolution-h03-formal-20260811-r1",
     "generationDescriptor": "../../../matrixspec-harness-evolution-h03/generations/H03.json",
     "baselineRegistry": "../../../matrixspec-harness-evolution-h0/full-baselines.json",
     "generationManifest": "../../generation.json",
-    "generationBundleId": "H03-FORMAL-20260811",
+    "generationBundleId": "H03-FORMAL-20260811-R1",
     "validateWithDriver": true,
     "maxParallel": 3,
     "maxStageTurns": 12,
@@ -26,17 +26,17 @@
     "judgeModel": "gpt-5.6-terra",
     "judgeReasoningEffort": "xhigh"
   },
-  "stateRoot": "state/framework/pytest-plugin-entry-points-matrixspec-harness-evolution-h03-formal-20260811",
+  "stateRoot": "state/framework/pytest-plugin-entry-points-matrixspec-harness-evolution-h03-formal-20260811-r1",
   "arms": [
     {
       "id": "H03",
-      "runIdPattern": "h03-formal-20260811-pytest-plugin-entry-points-r{replicate}",
-      "trajectoryPattern": "h03-formal-20260811-pytest-plugin-entry-points-r{replicate}",
+      "runIdPattern": "h03-formal-20260811-r1-pytest-plugin-entry-points-r{replicate}",
+      "trajectoryPattern": "h03-formal-20260811-r1-pytest-plugin-entry-points-r{replicate}",
       "stage": "final",
-      "prompt": "matrixspec-harness-evolution-h03-formal-20260811",
+      "prompt": "matrixspec-harness-evolution-h03-formal-20260811-r1",
       "factors": {
         "generation": "H03",
-        "generationBundleId": "H03-FORMAL-20260811",
+        "generationBundleId": "H03-FORMAL-20260811-R1",
         "fullBaseline": true
       }
     }
