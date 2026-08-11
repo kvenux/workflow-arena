@@ -81,7 +81,7 @@ function Test-GenerationDefinition($Manifest, [string]$ManifestPath, [switch]$Al
     }
     if ($null -ne $descriptor) {
         if ([string]$descriptor.generationId -ne [string]$Manifest.generationId) { $errors.Add('Generation descriptor ID does not match the generation manifest.') }
-        if ([string]$descriptor.adapterProtocol -ne 'matrixspec-start-go-accept-done-v1') { $errors.Add('Generation descriptor adapter protocol is invalid.') }
+        if ([string]$descriptor.adapterProtocol -notin @('matrixspec-start-go-accept-done-v1','matrixspec-start-go-accept-back-done-v2')) { $errors.Add('Generation descriptor adapter protocol is invalid.') }
         if ((@($descriptor.billableActors | Sort-Object -Unique) -join ',') -ne 'candidate,reviewer,validator') {
             $errors.Add('Generation billable actors must be candidate, validator, and reviewer only.')
         }
@@ -121,7 +121,7 @@ function Test-GenerationDefinition($Manifest, [string]$ManifestPath, [switch]$Al
         catch { $errors.Add("$($task.taskId): invalid experiment JSON"); continue }
         $experimentIds.Add([string]$experiment.id)
         if ([int]$experiment.replicates -ne 3) { $errors.Add("$($task.taskId): experiment replicates must be 3") }
-        if (@($experiment.arms).Count -ne 1 -or [string]$experiment.arms[0].id -ne 'H0') { $errors.Add("$($task.taskId): experiment must contain exactly one H0 arm") }
+        if (@($experiment.arms).Count -ne 1 -or [string]$experiment.arms[0].id -ne [string]$Manifest.generationId) { $errors.Add("$($task.taskId): experiment must contain exactly one arm matching the generation ID") }
         if ([string]$experiment.model -ne [string]$Manifest.roles.candidateHarness.model -or [string]$experiment.reasoningEffort -ne [string]$Manifest.roles.candidateHarness.reasoningEffort) { $errors.Add("$($task.taskId): Candidate role does not match the generation condition") }
         if ([string]$experiment.driverConfig.operatorModel -ne [string]$Manifest.roles.operator.model -or [string]$experiment.driverConfig.operatorReasoningEffort -ne [string]$Manifest.roles.operator.reasoningEffort) { $errors.Add("$($task.taskId): Operator role does not match the generation condition") }
         if ([string]$experiment.driverConfig.judgeModel -ne [string]$Manifest.roles.blindJudge.model -or [string]$experiment.driverConfig.judgeReasoningEffort -ne [string]$Manifest.roles.blindJudge.reasoningEffort -or [int]$experiment.driverConfig.judgeReplicates -ne [int]$Manifest.roles.blindJudge.replicates) { $errors.Add("$($task.taskId): Judge role does not match the generation condition") }
