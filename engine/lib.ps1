@@ -166,6 +166,16 @@ function Test-Experiment($Context) {
         if (-not (Test-Path -LiteralPath $requirements -PathType Leaf)) { $errors.Add("Missing Python runtime lock: $requirements") }
         if (-not (Test-Path -LiteralPath (Get-ArenaVenvPython $target) -PathType Leaf)) { $errors.Add("Missing prepared Python runtime: $target") }
     }
+    $rustRuntime = Get-Property $runtime 'rust'
+    if ($null -ne $rustRuntime) {
+        $rustTarget = Resolve-PathFrom $Context.workspace ([string](Get-Property $rustRuntime 'target'))
+        $rustReceipt = Resolve-PathFrom $Context.workspace ([string](Get-Property $rustRuntime 'receipt'))
+        $cargoName = if ($IsWindows) { 'cargo.exe' } else { 'cargo' }
+        $cargoPath = Join-Path $rustTarget "cargo-home/bin/$cargoName"
+        if ([string](Get-Property $rustRuntime 'version') -ne '1.88.0') { $errors.Add('D5/D7 prepared Rust runtime must pin version 1.88.0.') }
+        if (-not (Test-Path -LiteralPath $cargoPath -PathType Leaf)) { $errors.Add("Missing prepared Rust cargo executable: $cargoPath") }
+        if (-not (Test-Path -LiteralPath $rustReceipt -PathType Leaf)) { $errors.Add("Missing prepared Rust runtime receipt: $rustReceipt") }
+    }
     foreach ($archive in @(Get-Property $runtime 'archives' @())) {
         $archivePath = Resolve-PathFrom $Context.workspace ([string]$archive.path)
         if (-not (Test-Path -LiteralPath $archivePath -PathType Container)) { $errors.Add("Missing restored runtime directory: $archivePath") }

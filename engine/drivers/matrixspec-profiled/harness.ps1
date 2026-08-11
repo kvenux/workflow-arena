@@ -104,6 +104,30 @@ function Resolve-MatrixPath([string]$Base, [string]$Path) {
     [IO.Path]::GetFullPath((Join-Path $Base $Path))
 }
 
+function Get-MatrixTaskRuntimeEnvironment($Context,[string]$Worktree) {
+    $runtime = Get-MatrixValue $Context.task 'runtime' $null
+    $rust = Get-MatrixValue $runtime 'rust' $null
+    if ($null -eq $rust) { return @{} }
+
+    $root = Resolve-MatrixPath $Context.workspace ([string](Get-MatrixValue $rust 'target' ''))
+    $cargoHome = Join-Path $root 'cargo-home'
+    $rustupHome = Join-Path $root 'rustup-home'
+    $pathParts = @(
+        (Join-Path $Worktree '.experiment-bin'),
+        (Join-Path $cargoHome 'bin'),
+        $env:PATH
+    )
+    @{
+        PATH = $pathParts -join [IO.Path]::PathSeparator
+        CARGO_HOME = $cargoHome
+        RUSTUP_HOME = $rustupHome
+        RUSTUP_TOOLCHAIN = [string](Get-MatrixValue $rust 'version' '')
+        CARGO_NET_OFFLINE = 'true'
+        CARGO_TERM_COLOR = 'never'
+        CARGO_TARGET_DIR = Join-Path $Worktree 'target'
+    }
+}
+
 function Get-MatrixContext([string]$ExperimentPath, [string]$PlanPath) {
     $resolvedExperiment = (Resolve-Path -LiteralPath $ExperimentPath).Path
     $experiment = Read-MatrixJson $resolvedExperiment
@@ -306,7 +330,8 @@ function Invoke-MatrixCodexTurn {
     param(
         [string]$Worktree, [string]$CodexHome, [string]$Prompt, [string]$LogRoot,
         [string]$Actor, [int]$Turn, [string]$Model, [string]$Effort,
-        [int]$TimeoutMinutes, [string]$ThreadId = '', [string]$Permissions = ':workspace'
+        [int]$TimeoutMinutes, [string]$ThreadId = '', [string]$Permissions = ':workspace',
+        [hashtable]$RuntimeEnvironment = @{}
     )
     $prefix = '{0}-turn-{1:d2}' -f $Actor,$Turn
     $stdout = Join-Path $LogRoot "$prefix.jsonl"
@@ -314,6 +339,9 @@ function Invoke-MatrixCodexTurn {
     $final = Join-Path $LogRoot "$prefix.final.txt"
     $pathValue = (Join-Path $Worktree '.experiment-bin') + [IO.Path]::PathSeparator + $env:PATH
     $environment = @{ CODEX_HOME=$CodexHome; PATH=$pathValue; MATSPEC_LANG='en'; MATSPEC_NPM_REGISTRY='http://127.0.0.1:9' }
+    foreach ($entry in $RuntimeEnvironment.GetEnumerator()) {
+        $environment[[string]$entry.Key] = [string]$entry.Value
+    }
     $retryThread = $ThreadId
     $result = $null
     $capacityRetries = 3
@@ -803,7 +831,8 @@ function Invoke-MatrixStageTurn {
     $logs = @(Get-ChildItem -LiteralPath $Paths.evidence -Filter "$Actor-turn-*.jsonl" -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -ExpandProperty FullName)
     $turn = $logs.Count + 1
     $controlledPrompt = Add-MatrixControlledPollingRule $Prompt
-    $result = Invoke-MatrixCodexTurn -Worktree $Paths.worktree -CodexHome (Join-Path $Paths.homeRoot $HomeName) -Prompt $controlledPrompt -LogRoot $Paths.evidence -Actor $Actor -Turn $turn -Model ([string]$Context.experiment.model) -Effort ([string]$Context.experiment.reasoningEffort) -TimeoutMinutes ([int]$Context.experiment.driverConfig.candidateTimeoutMinutes) -ThreadId $ThreadId
+    $runtimeEnvironment = Get-MatrixTaskRuntimeEnvironment $Context $Paths.worktree
+    $result = Invoke-MatrixCodexTurn -Worktree $Paths.worktree -CodexHome (Join-Path $Paths.homeRoot $HomeName) -Prompt $controlledPrompt -LogRoot $Paths.evidence -Actor $Actor -Turn $turn -Model ([string]$Context.experiment.model) -Effort ([string]$Context.experiment.reasoningEffort) -TimeoutMinutes ([int]$Context.experiment.driverConfig.candidateTimeoutMinutes) -ThreadId $ThreadId -RuntimeEnvironment $runtimeEnvironment
     Add-MatrixProcessRecord (Join-Path $Paths.evidence 'processes.jsonl') $Actor $Actor $result
     $summary = Get-MatrixLogSummary @($result.stdoutPath)
     $stageReady = $summary.finalMessage -match '(?m)^MATSPEC_STAGE_READY\s*$'
@@ -1634,6 +1663,9 @@ function Invoke-MatrixFocusedTests($Context,$Paths,$Commands=$null) {
         $environment = @{
             GOPROXY='off'; HTTP_PROXY='http://127.0.0.1:9'; HTTPS_PROXY='http://127.0.0.1:9';
             ALL_PROXY='http://127.0.0.1:9'; NO_PROXY=''
+        }
+        foreach ($entry in (Get-MatrixTaskRuntimeEnvironment $Context $Paths.worktree).GetEnumerator()) {
+            $environment[[string]$entry.Key] = [string]$entry.Value
         }
         # Keep runtime temp paths short. Deep campaign/evidence paths can push
         # pytest's nested tmp_path fixtures beyond the Windows path limit and

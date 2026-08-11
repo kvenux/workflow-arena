@@ -56,6 +56,14 @@
       "src/vscreen.rs"
     ]
   },
+  "runtime": {
+    "rust": {
+      "version": "1.88.0",
+      "target": ".scratch/matrixspec-rust-runtime",
+      "receipt": ".scratch/matrixspec-rust-runtime/runtime-receipt.json",
+      "cargoLockSha256": "1bb01d988467e71a177a225214580964ba0ac02bed341c8686666c7e9cb44d0f"
+    }
+  },
   "isolation": {
     "requireSingleCommit": true,
     "requireNoRemotes": true,

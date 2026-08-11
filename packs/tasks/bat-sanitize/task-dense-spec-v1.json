@@ -27,5 +27,11 @@
     "productDiffPaths": ["src/bin/bat/app.rs", "src/bin/bat/clap_app.rs", "src/config.rs", "src/preprocessor.rs", "src/pretty_printer.rs", "src/printer.rs", "src/vscreen.rs", "tests/integration_tests.rs", "README.md", "CHANGELOG.md", "doc/long-help.txt", "assets/completions"],
     "judgeContextPaths": ["src/bin/bat/app.rs", "src/bin/bat/clap_app.rs", "src/config.rs", "src/preprocessor.rs", "src/pretty_printer.rs", "src/printer.rs", "src/vscreen.rs"]
   },
+  "runtime": {"rust": {
+    "version": "1.88.0",
+    "target": ".scratch/matrixspec-rust-runtime",
+    "receipt": ".scratch/matrixspec-rust-runtime/runtime-receipt.json",
+    "cargoLockSha256": "1bb01d988467e71a177a225214580964ba0ac02bed341c8686666c7e9cb44d0f"
+  }},
   "isolation": {"requireSingleCommit": true, "requireNoRemotes": true, "networkDuringRun": false, "hideSiblingRuns": true, "hideGroundTruthFromCandidate": true}
 }

@@ -883,4 +883,41 @@ finally {
     if (Test-Path -LiteralPath $summaryRoot) { Remove-Item -LiteralPath $summaryRoot -Recurse -Force }
 }
 
-[pscustomobject]@{status='passed';tests=58;modelCalls=0}
+$missingRustRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-missing-rust-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    $missingRustCampaign = Join-Path $missingRustRoot 'campaign'
+    $missingRustBaseline = Join-Path $missingRustRoot 'baseline'
+    $missingRustReference = Join-Path $missingRustRoot 'reference'
+    [IO.Directory]::CreateDirectory($missingRustBaseline) | Out-Null
+    [IO.Directory]::CreateDirectory($missingRustReference) | Out-Null
+    [IO.File]::WriteAllText((Join-Path $missingRustBaseline 'Cargo.lock'),'fixture',[Text.UTF8Encoding]::new($false))
+    $missingRustContext = [pscustomobject]@{
+        workspace=$missingRustRoot;campaign=$missingRustCampaign;referenceRoot=$missingRustReference
+        task=[pscustomobject]@{
+            id='rust-fixture';baseline=[pscustomobject]@{checkout='baseline';commit=('a' * 40)}
+            runtime=[pscustomobject]@{rust=[pscustomobject]@{
+                version='1.88.0';target='.scratch/missing-rust';receipt='.scratch/missing-rust/runtime-receipt.json'
+                cargoLockSha256=((Get-FileHash -LiteralPath (Join-Path $missingRustBaseline 'Cargo.lock') -Algorithm SHA256).Hash.ToLowerInvariant())
+            }}
+            validation=[pscustomobject]@{prepareChecks=@('cargo test --locked --offline --no-run')}
+        }
+        plan=[pscustomobject]@{rows=@([pscustomobject]@{runId='rust-fixture-r1'})}
+    }
+    $script:missingRustContext = $missingRustContext
+    $script:missingRustAssetCopies = 0
+    $script:missingRustModelCalls = 0
+    function Invoke-MatrixEvolutionValidate { [pscustomobject]@{valid=$true} }
+    function Get-EvolutionContext { $script:missingRustContext }
+    function Assert-MatrixFrozenGit { 'fixture' }
+    function Copy-MatrixTaskAssets { $script:missingRustAssetCopies++ }
+    Assert-Throws {
+        $null = Invoke-MatrixEvolutionPrepare 'fixture-experiment.json' 'fixture-plan.json' $null $null 0 $false ''
+    } 'prepared Rust 1\.88\.0 cargo executable is missing' 'formal Prepare must reject a missing Rust runtime before allocating an attempt.'
+    Assert-True ($script:missingRustAssetCopies -eq 0 -and $script:missingRustModelCalls -eq 0 -and
+        -not (Test-Path -LiteralPath (Join-Path $missingRustCampaign 'runs'))) 'missing Rust readiness must leave zero attempt roots and zero model calls.'
+}
+finally {
+    if (Test-Path -LiteralPath $missingRustRoot) { Remove-Item -LiteralPath $missingRustRoot -Recurse -Force }
+}
+
+[pscustomobject]@{status='passed';tests=59;modelCalls=0}

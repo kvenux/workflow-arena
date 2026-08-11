@@ -55,7 +55,13 @@
   },
   "runtime": {
     "exclusions": ["/target/"],
-    "links": []
+    "links": [],
+    "rust": {
+      "version": "1.88.0",
+      "target": ".scratch/matrixspec-rust-runtime",
+      "receipt": ".scratch/matrixspec-rust-runtime/runtime-receipt.json",
+      "cargoLockSha256": "32d19b8e19763c63cac7d17a461b74e36f0a2ba140ea590ffbb243187256a9bc"
+    }
   },
   "isolation": {
     "requireSingleCommit": true,

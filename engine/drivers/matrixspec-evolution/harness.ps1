@@ -170,6 +170,7 @@ function Invoke-MatrixEvolutionValidate {
     Assert-EvolutionSourcePin $context
     Assert-EvolutionSurface $context
     $null = Assert-EvolutionBaselineRegistry $context
+    $null = Assert-EvolutionRustRuntimeReady $context
     [pscustomobject][ordered]@{
         valid=$true;driver='matrixspec-evolution';generationId=[string]$context.contract.generationId
         contractSha256=[string]$context.contract.canonicalSha256;workflowSha256=[string]$context.contract.workflowSha256
@@ -232,6 +233,132 @@ function Invoke-EvolutionFocusedPreflight($Context,$Paths) {
     Write-EvolutionJson (Join-Path $Paths.evidence 'prepare-focused-preflight.json') $receipt
     if (-not $passed) { throw 'EVOLUTION_INFRA: focused command preflight failed in the final run worktree.' }
     [pscustomobject]$receipt
+}
+
+function Invoke-EvolutionCapturedProcess([string]$Executable,[string[]]$Arguments,[hashtable]$Environment) {
+    $info = [Diagnostics.ProcessStartInfo]::new()
+    $info.FileName = $Executable
+    $info.UseShellExecute = $false
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    foreach ($argument in $Arguments) { $null = $info.ArgumentList.Add($argument) }
+    foreach ($entry in $Environment.GetEnumerator()) { $info.Environment[[string]$entry.Key] = [string]$entry.Value }
+    $process = [Diagnostics.Process]::new()
+    $process.StartInfo = $info
+    if (-not $process.Start()) { throw "Could not start prepared runtime executable: $Executable" }
+    $stdout = $process.StandardOutput.ReadToEnd()
+    $stderr = $process.StandardError.ReadToEnd()
+    $process.WaitForExit()
+    [pscustomobject]@{exitCode=$process.ExitCode;stdout=$stdout;stderr=$stderr}
+}
+
+function Get-EvolutionRustRuntime($Context) {
+    $runtime = Get-EvolutionProperty $Context.task 'runtime' $null
+    Get-EvolutionProperty $runtime 'rust' $null
+}
+
+function Get-EvolutionRustExecutable([string]$Directory,[string]$Name) {
+    Join-Path $Directory $(if ($IsWindows) { "$Name.exe" } else { $Name })
+}
+
+function Assert-EvolutionRustRuntimeReady($Context) {
+    $rust = Get-EvolutionRustRuntime $Context
+    if ($null -eq $rust) { return $null }
+
+    $version = [string](Get-EvolutionProperty $rust 'version' '')
+    if ($version -ne '1.88.0') { throw "EVOLUTION_INFRA: D5/D7 require prepared Rust 1.88.0; declared '$version'." }
+    $root = Resolve-EvolutionPath $Context.workspace ([string](Get-EvolutionProperty $rust 'target' ''))
+    $receiptPath = Resolve-EvolutionPath $Context.workspace ([string](Get-EvolutionProperty $rust 'receipt' ''))
+    $cargoHome = Join-Path $root 'cargo-home'
+    $rustupHome = Join-Path $root 'rustup-home'
+    $cargoProxy = Get-EvolutionRustExecutable (Join-Path $cargoHome 'bin') 'cargo'
+    if (-not (Test-Path -LiteralPath $cargoProxy -PathType Leaf)) {
+        throw "EVOLUTION_INFRA: prepared Rust 1.88.0 cargo executable is missing: $cargoProxy"
+    }
+    if (-not (Test-Path -LiteralPath $receiptPath -PathType Leaf)) {
+        throw "EVOLUTION_INFRA: prepared Rust runtime receipt is missing: $receiptPath"
+    }
+    $toolchainsRoot = Join-Path $rustupHome 'toolchains'
+    $toolchains = @(if (Test-Path -LiteralPath $toolchainsRoot -PathType Container) {
+        Get-ChildItem -LiteralPath $toolchainsRoot -Directory -Filter "$version-*"
+    })
+    if ($toolchains.Count -ne 1) { throw "EVOLUTION_INFRA: prepared Rust 1.88.0 toolchain is missing or ambiguous under $toolchainsRoot" }
+    $cargo = Get-EvolutionRustExecutable (Join-Path $toolchains[0].FullName 'bin') 'cargo'
+    $rustc = Get-EvolutionRustExecutable (Join-Path $toolchains[0].FullName 'bin') 'rustc'
+    if (-not (Test-Path -LiteralPath $cargo -PathType Leaf) -or -not (Test-Path -LiteralPath $rustc -PathType Leaf)) {
+        throw 'EVOLUTION_INFRA: prepared Rust 1.88.0 cargo/rustc toolchain binaries are incomplete.'
+    }
+
+    $lockPath = Join-Path (Resolve-EvolutionPath $Context.workspace ([string]$Context.task.baseline.checkout)) 'Cargo.lock'
+    $expectedLock = [string](Get-EvolutionProperty $rust 'cargoLockSha256' '')
+    if ($expectedLock -notmatch '^[a-f0-9]{64}$' -or -not (Test-Path -LiteralPath $lockPath -PathType Leaf)) {
+        throw "EVOLUTION_INFRA: prepared Rust runtime has no valid Cargo.lock binding for $($Context.task.id)."
+    }
+    $actualLock = (Get-FileHash -LiteralPath $lockPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($actualLock -ne $expectedLock) { throw "EVOLUTION_INFRA: Cargo.lock hash mismatch for $($Context.task.id)." }
+
+    $receipt = Read-EvolutionJson $receiptPath
+    $taskReceipt = @($receipt.tasks | Where-Object { [string]$_.taskId -eq [string]$Context.task.id })
+    if ([int](Get-EvolutionProperty $receipt 'schemaVersion' 0) -ne 1 -or
+        [string](Get-EvolutionProperty $receipt.runtime 'version' '') -ne $version -or
+        $taskReceipt.Count -ne 1 -or [string]$taskReceipt[0].cargoLockSha256 -ne $actualLock -or
+        -not [bool](Get-EvolutionProperty $taskReceipt[0] 'lockedDependenciesReady' $false)) {
+        throw "EVOLUTION_INFRA: prepared Rust runtime receipt does not close locked dependencies for $($Context.task.id)."
+    }
+    $cargoHash = (Get-FileHash -LiteralPath $cargo -Algorithm SHA256).Hash.ToLowerInvariant()
+    $rustcHash = (Get-FileHash -LiteralPath $rustc -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ([string]$receipt.runtime.cargoSha256 -ne $cargoHash -or [string]$receipt.runtime.rustcSha256 -ne $rustcHash) {
+        throw 'EVOLUTION_INFRA: prepared Rust runtime binary hashes differ from the readiness receipt.'
+    }
+    $environment = Get-MatrixTaskRuntimeEnvironment $Context $Context.workspace
+    $cargoVersion = Invoke-EvolutionCapturedProcess $cargo @('--version') $environment
+    $rustcVersion = Invoke-EvolutionCapturedProcess $rustc @('--version') $environment
+    if ($cargoVersion.exitCode -ne 0 -or $cargoVersion.stdout.Trim() -notmatch '^cargo 1\.88\.0\b' -or
+        $rustcVersion.exitCode -ne 0 -or $rustcVersion.stdout.Trim() -notmatch '^rustc 1\.88\.0\b') {
+        throw 'EVOLUTION_INFRA: prepared Rust runtime version check failed; expected cargo/rustc 1.88.0.'
+    }
+    [pscustomobject]@{
+        version=$version;root=$root;receiptPath=$receiptPath;cargo=$cargo;rustc=$rustc
+        cargoSha256=$cargoHash;rustcSha256=$rustcHash;cargoLockSha256=$actualLock
+    }
+}
+
+function Invoke-EvolutionRustReadinessPreflight($Context) {
+    $runtime = Assert-EvolutionRustRuntimeReady $Context
+    if ($null -eq $runtime) { return $null }
+    $commands = @((Get-EvolutionProperty $Context.task.validation 'prepareChecks' @()))
+    if (-not $commands.Count) { throw "EVOLUTION_INFRA: Rust task $($Context.task.id) has no locked offline Prepare check." }
+
+    $readinessId = '{0}-{1}' -f ([string]$Context.task.id),([guid]::NewGuid().ToString('N'))
+    $evidence = Join-Path $Context.campaign "state\rust-runtime-readiness\$readinessId"
+    $checkout = Join-Path $Context.workspace ".scratch\rust-runtime-readiness\$readinessId"
+    [IO.Directory]::CreateDirectory($evidence) | Out-Null
+    try {
+        $baseline = Resolve-EvolutionPath $Context.workspace ([string]$Context.task.baseline.checkout)
+        & git -c core.autocrlf=false clone --no-hardlinks --quiet $baseline $checkout
+        if ($LASTEXITCODE -ne 0) { throw "EVOLUTION_INFRA: could not create Rust readiness checkout for $($Context.task.id)." }
+        Invoke-MatrixGit $checkout remote remove origin | Out-Null
+        Assert-MatrixFrozenGit $checkout ([string]$Context.task.baseline.commit) | Out-Null
+        $paths = [pscustomobject]@{worktree=$checkout;evidence=$evidence}
+        $results = @(Invoke-MatrixFocusedTests $Context $paths $commands)
+        $passed = $results.Count -gt 0 -and (Test-MatrixFocusedTestsPassed $results)
+        $target = Join-Path $checkout 'target'
+        $receipt = [ordered]@{
+            schemaVersion=1;taskId=[string]$Context.task.id;runtimeVersion=[string]$runtime.version
+            cargoSha256=[string]$runtime.cargoSha256;rustcSha256=[string]$runtime.rustcSha256
+            cargoLockSha256=[string]$runtime.cargoLockSha256;commands=$commands;results=$results
+            cargoNetOffline=$true;cargoTargetDir=$target;targetWithinCheckout=(Test-ArenaPathWithin $target $checkout)
+            passed=$passed;checkedAtUtc=[DateTime]::UtcNow.ToString('o')
+        }
+        Write-EvolutionJson (Join-Path $evidence 'rust-runtime-readiness.json') $receipt
+        if (-not $passed) {
+            throw "EVOLUTION_INFRA: prepared Rust 1.88.0 cache cannot satisfy the locked offline Prepare check for $($Context.task.id)."
+        }
+        [pscustomobject]$receipt
+    }
+    finally {
+        if (Test-Path -LiteralPath $checkout) { Remove-Item -LiteralPath $checkout -Recurse -Force }
+    }
 }
 
 function Get-EvolutionAttemptKey([string]$RunId,[int]$Attempt) {
@@ -316,6 +443,13 @@ function Install-EvolutionTaskRuntimeAssets($Context,$Paths,[string]$SourceCheck
 function Initialize-EvolutionAttempt($Context,$Row,[int]$Attempt) {
     $physicalRunId = Get-EvolutionAttemptKey ([string]$Row.runId) $Attempt
     $paths = Get-MatrixRunPaths $Context $physicalRunId
+    $attemptPreparationPath = Join-Path $paths.evidence 'attempt-preparation.json'
+    if ($null -ne (Get-EvolutionRustRuntime $Context) -and
+        -not (Test-Path -LiteralPath $attemptPreparationPath -PathType Leaf) -and
+        -not [bool](Get-EvolutionProperty $Context 'rustReadinessComplete' $false)) {
+        $null = Invoke-EvolutionRustReadinessPreflight $Context
+        $Context | Add-Member -NotePropertyName rustReadinessComplete -NotePropertyValue $true -Force
+    }
     $baseline = Resolve-EvolutionPath $Context.workspace ([string]$Context.task.baseline.checkout)
     $baselineCommit = [string]$Context.task.baseline.commit
     $auth = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.codex/auth.json'
@@ -335,7 +469,6 @@ function Initialize-EvolutionAttempt($Context,$Row,[int]$Attempt) {
     }
     Assert-MatrixFrozenGit $paths.worktree $baselineCommit -AllowDirty | Out-Null
 
-    $attemptPreparationPath = Join-Path $paths.evidence 'attempt-preparation.json'
     if (Test-Path -LiteralPath $attemptPreparationPath -PathType Leaf) {
         $prepared = Read-EvolutionJson $attemptPreparationPath
         if ([string]$prepared.physicalRunId -ne $physicalRunId -or [int]$prepared.attempt -ne $Attempt -or
@@ -393,14 +526,18 @@ function Invoke-MatrixEvolutionPrepare {
     param($ExperimentPath,$PlanPath,$InternalRunId,$InternalCandidate,$JudgeReplicate,$Resume,$DriverPath)
     $null = Invoke-MatrixEvolutionValidate @PSBoundParameters
     $context = Get-EvolutionContext $ExperimentPath $PlanPath
+    $baseline = Resolve-EvolutionPath $context.workspace ([string]$context.task.baseline.checkout)
+    Assert-MatrixFrozenGit $baseline ([string]$context.task.baseline.commit) | Out-Null
+    if (-not (Test-Path -LiteralPath $context.referenceRoot -PathType Container)) { throw 'Missing Ground Truth reference checkout.' }
+    if ($null -ne (Get-EvolutionRustRuntime $context)) {
+        $null = Invoke-EvolutionRustReadinessPreflight $context
+        $context | Add-Member -NotePropertyName rustReadinessComplete -NotePropertyValue $true -Force
+    }
     Copy-MatrixTaskAssets $context
     [IO.Directory]::CreateDirectory((Join-Path $context.campaign 'state')) | Out-Null
     Write-EvolutionJson (Join-Path $context.campaign 'state\workflow-contract.json') $context.contract
     Copy-Item -LiteralPath $context.descriptorPath -Destination (Join-Path $context.campaign 'state\generation-descriptor.json') -Force
     Copy-Item -LiteralPath $context.generationManifestPath -Destination (Join-Path $context.campaign 'state\generation-manifest.json') -Force
-    $baseline = Resolve-EvolutionPath $context.workspace ([string]$context.task.baseline.checkout)
-    Assert-MatrixFrozenGit $baseline ([string]$context.task.baseline.commit) | Out-Null
-    if (-not (Test-Path -LiteralPath $context.referenceRoot -PathType Container)) { throw 'Missing Ground Truth reference checkout.' }
     foreach ($row in @($context.plan.rows)) {
         $records = @(Get-EvolutionAttemptRecords $context ([string]$row.runId) | ForEach-Object { Get-EvolutionEffectiveAttempt $context $_ })
         $decision = Get-EvolutionAttemptDecision $records $Resume
