@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "generationId": "H04",
+  "generationBundleId": "H04-TARGETED-D1-D5-20260812-A",
+  "generationDescriptor": "generations/H04.json",
+  "baselineRegistry": "../matrixspec-harness-evolution-h0/full-baselines.json",
+  "expectedTasks": 2,
+  "replicatesPerTask": 1,
+  "expectedValidCells": 2,
+  "replacementPolicy": {
+    "select": "first-valid-behavior-attempt-per-cell",
+    "infrastructureInvalidConsumesCell": false,
+    "automaticRetry": false
+  },
+  "roles": {
+    "candidateHarness": {
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "high"
+    },
+    "operator": {
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "xhigh"
+    },
+    "blindJudge": {
+      "model": "gpt-5.6-terra",
+      "reasoningEffort": "xhigh",
+      "replicates": 2
+    }
+  },
+  "tasks": [
+    {
+      "taskId": "cli-item-list-fields",
+      "experiment": "tasks/cli-item-list-fields/experiment.json",
+      "resultPath": "../../campaigns/cli-item-list-fields-matrixspec-harness-evolution-h04-targeted-20260812-a/reports/matrixspec-evolution-task-summary.json",
+      "cells": [
+        {
+          "cellId": "h04-targeted-20260812-a-cli-item-list-fields-r1",
+          "runId": "h04-targeted-20260812-a-cli-item-list-fields-r1",
+          "replicate": 1
+        }
+      ]
+    },
+    {
+      "taskId": "bat-sanitize",
+      "experiment": "tasks/bat-sanitize/experiment.json",
+      "resultPath": "../../campaigns/bat-sanitize-matrixspec-harness-evolution-h04-targeted-20260812-a/reports/matrixspec-evolution-task-summary.json",
+      "cells": [
+        {
+          "cellId": "h04-targeted-20260812-a-bat-sanitize-r1",
+          "runId": "h04-targeted-20260812-a-bat-sanitize-r1",
+          "replicate": 1
+        }
+      ]
+    }
+  ]
+}

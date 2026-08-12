@@ -843,8 +843,28 @@ The independent review for exact change `$ChangeId` requested changes. Read the 
     throw "Review did not reach Decision: Approved after $max attempts."
 }
 
+function Assert-EvolutionV2FinalizationProductProjection($Context,$Paths,[string]$ChangeId,[string]$FlowId,[string]$ExpectedSha256) {
+    if (-not $ExpectedSha256) { return }
+    $actualSha256 = [string](Get-EvolutionV2ProductProjection $Context $Paths).sha256
+    if ($actualSha256 -eq $ExpectedSha256) { return }
+    $details = [pscustomobject][ordered]@{expectedProductProjectionSha256=$ExpectedSha256;actualProductProjectionSha256=$actualSha256}
+    $null = Write-EvolutionV2TerminalReceipt $Context $Paths 'post_review_product_drift' $ChangeId $FlowId $details
+    throw 'Post-Review product projection drifted during finalization.'
+}
+
 function Invoke-EvolutionFinalization($Context,$Paths,[string]$Task,[string]$ChangeId,[string]$FlowId,[bool]$BlockedTerminal) {
     $files = @($Context.contract.workflow.finalizationFiles)
+    $expectedProductSha256 = ''
+    if ($null -ne (Get-EvolutionPositiveGateStage $Context.contract)) {
+        $events = Read-EvolutionStageEvents (Join-Path $Paths.evidence 'stage-events.jsonl')
+        $projection = Get-EvolutionStageEventProjection $Context.contract $events $ChangeId $FlowId
+        $gateProof = Test-EvolutionPositiveGateProof $Context.contract $projection
+        if (-not [bool]$projection.ok -or -not [bool]$projection.complete -or -not [bool]$gateProof.ok) {
+            throw 'EVOLUTION_INFRA: H04 finalization began without a complete controller-evidence-bound confirmation projection.'
+        }
+        $implementation = @($projection.activeConfirmations | Where-Object stageKey -eq ([string]$gateProof.implementationStageKey) | Select-Object -First 1)[0]
+        $expectedProductSha256 = [string]$implementation.evidenceSha256
+    }
     $prompt = @"
 Complete finalization for exact MatrixSpec change `$ChangeId`. Update every controller-frozen finalization file below so it reflects the accepted delta and final implementation:
 
@@ -866,6 +886,7 @@ $Task
             throw 'EVOLUTION_INFRA: v2 finalization began without a complete active confirmation projection.'
         }
     }
+    Assert-EvolutionV2FinalizationProductProjection $Context $Paths $ChangeId $FlowId $expectedProductSha256
     $done = Invoke-MatrixCli $Context $Paths.worktree (Join-Path $Paths.homeRoot 'candidate') @('done',$ChangeId,'--json') $Paths.evidence 'change-done' 10 $true
     Assert-EvolutionCliIdentity $done.payload $ChangeId $FlowId
     $archive = [string](Get-EvolutionProperty $done.payload 'archive' '')
@@ -1218,23 +1239,36 @@ function Invoke-EvolutionV2VerdictCorrection($Context,$Paths,$ContractStage,$Sta
     $turn
 }
 
-function Write-EvolutionV2FocusedVerification($Context,$Paths,[string]$ChangeId) {
+function Write-EvolutionV2FocusedVerification($Context,$Paths,[string]$ChangeId,[string]$FlowId='',$Snapshot=$null) {
     $commands = @((Get-EvolutionProperty (Get-EvolutionProperty $Context.task 'validation') 'focusedTests' @()) | ForEach-Object { [string]$_ })
     if (-not $commands.Count) { throw 'EVOLUTION_INFRA: v2 review evidence requires at least one focused verification command.' }
     $results = @(Invoke-MatrixFocusedTests $Context $Paths $commands)
     $testsLog = Join-Path $Paths.evidence 'tests.log'
     if (-not (Test-Path -LiteralPath $testsLog -PathType Leaf)) { throw 'EVOLUTION_INFRA: focused verification produced no tests.log.' }
-    $receipt = [pscustomobject][ordered]@{
+    $receiptRecord = [ordered]@{
         schemaVersion=2;changeId=$ChangeId;commands=@($commands);results=@($results)
         passed=($results.Count -gt 0 -and (Test-MatrixFocusedTestsPassed $results))
         testsLogSha256=(Get-FileHash -LiteralPath $testsLog -Algorithm SHA256).Hash.ToLowerInvariant()
     }
+    $positiveGateStage = Get-EvolutionPositiveGateStage (Get-EvolutionProperty $Context 'contract')
+    if ($null -ne $positiveGateStage) {
+        if (-not $FlowId -or $null -eq $Snapshot) { throw 'EVOLUTION_INFRA: H04 focused verification requires the current flow snapshot.' }
+        $receiptRecord.flowId = $FlowId
+        $receiptRecord.contractSha256 = [string]$Context.contract.canonicalSha256
+        $receiptRecord.revisionEpoch = [int]$Snapshot.revisionEpoch
+        $receiptRecord.productProjectionSha256 = [string](Get-EvolutionV2ProductProjection $Context $Paths).sha256
+    }
+    $receipt = [pscustomobject]$receiptRecord
     $relative = "matspec/changes/$ChangeId/focused-verification.json"
-    Write-EvolutionJson (Join-Path $Paths.worktree $relative) $receipt
+    $absolute = Join-Path $Paths.worktree $relative
+    Write-EvolutionJson $absolute $receipt
+    if ($null -ne $positiveGateStage) {
+        $receipt | Add-Member -NotePropertyName focusedVerificationReceiptSha256 -NotePropertyValue ((Get-FileHash -LiteralPath $absolute -Algorithm SHA256).Hash.ToLowerInvariant())
+    }
     $receipt
 }
 
-function Invoke-EvolutionV2StageWork($Context,$Paths,$ContractStage,$Current,[string]$Task,[string]$ChangeId) {
+function Invoke-EvolutionV2StageWork($Context,$Paths,$ContractStage,$Current,[string]$Task,[string]$ChangeId,[string]$FlowId='',$Snapshot=$null) {
     switch ([string]$ContractStage.handler) {
         'document' {
             $result = Invoke-EvolutionOperatorGatedStage $Context $Paths $Current.stage 'document' $Task $ChangeId
@@ -1261,13 +1295,16 @@ function Invoke-EvolutionV2StageWork($Context,$Paths,$ContractStage,$Current,[st
                     readinessSummary=[string]$readiness.readinessSummary;threadId=[string]$turn.summary.threadId
                 }
             }
-            $verification = Write-EvolutionV2FocusedVerification $Context $Paths $ChangeId
-            return [pscustomobject]@{action='confirm';extra=@{
+            $verification = Write-EvolutionV2FocusedVerification $Context $Paths $ChangeId $FlowId $Snapshot
+            $extra = [ordered]@{
                 taskPlanPresent=[bool]$summary.taskPlanPresent;taskCount=[int]$summary.taskCount
                 blockedTasks=0;blockedTerminal=$false
                 focusedVerificationPassed=[bool]$verification.passed
                 threadId=[string]$turn.summary.threadId
-            }}
+            }
+            $receiptSha256 = [string](Get-EvolutionProperty $verification 'focusedVerificationReceiptSha256' '')
+            if ($receiptSha256) { $extra.focusedVerificationReceiptSha256 = $receiptSha256 }
+            return [pscustomobject]@{action='confirm';extra=$extra}
         }
         'review' {
             $prompt = New-EvolutionV2CheckerPrompt $Context $Current.stage 'review' $Task $ChangeId
@@ -1280,7 +1317,91 @@ function Invoke-EvolutionV2StageWork($Context,$Paths,$ContractStage,$Current,[st
     }
 }
 
+function Get-EvolutionV2FormalStageVerdict($Context,$Paths,$ContractStage,$Snapshot,[string]$ChangeId,[int]$Sequence) {
+    $relative = Get-EvolutionV2StageArtifactPath $Snapshot.active $ChangeId ([string]$ContractStage.key)
+    if (-not $relative) { throw "EVOLUTION_INFRA: formal verdict stage has no artifact path: $($ContractStage.key)" }
+    $scriptPath = Join-Path $PSScriptRoot 'read-stage-verdict.mjs'
+    $statePath = Join-Path $Paths.worktree "matspec/changes/$ChangeId/.matspec-state.json"
+    $stdout = Join-Path $Paths.evidence ("v2-verdict-probe-{0:d3}-{1}.stdout.txt" -f $Sequence,$ContractStage.key)
+    $stderr = Join-Path $Paths.evidence ("v2-verdict-probe-{0:d3}-{1}.stderr.txt" -f $Sequence,$ContractStage.key)
+    $result = Invoke-MatrixProcess -Executable (Get-Command node -ErrorAction Stop).Source `
+        -Arguments @($scriptPath,$Context.matrixRoot,$statePath,(Join-Path $Paths.worktree $relative),([string]$ContractStage.key)) `
+        -WorkingDirectory $Paths.worktree -StdoutPath $stdout -StderrPath $stderr -TimeoutMinutes 2
+    if ($result.timedOut -or $result.exitCode -ne 0) { throw "EVOLUTION_INFRA: formal verdict probe failed for stage $($ContractStage.key)." }
+    try { ConvertFrom-EvolutionJsonText $result.stdout }
+    catch { throw "EVOLUTION_INFRA: formal verdict probe returned invalid JSON for stage $($ContractStage.key)." }
+}
+
+function Get-EvolutionV2ReviewPositiveGate($Context,$Paths,$ContractStage,[string]$ChangeId,[string]$FlowId,[int]$Sequence) {
+    $gate = [string](Get-EvolutionProperty (Get-EvolutionProperty $ContractStage 'checker') 'positiveGate' '')
+    if ($gate -ne $script:MatrixEvolutionPositiveGate) { return [pscustomobject]@{action='bypass'} }
+    $snapshot = Get-EvolutionV2Snapshot $Context $Paths $ChangeId $FlowId
+    $verdict = Get-EvolutionV2FormalStageVerdict $Context $Paths $ContractStage $snapshot $ChangeId $Sequence
+    if (-not [bool](Get-EvolutionProperty $verdict 'ok' $false) -or [bool](Get-EvolutionProperty $verdict 'blocked' $false)) {
+        return [pscustomobject]@{action='bypass'}
+    }
+
+    $events = Read-EvolutionStageEvents (Join-Path $Paths.evidence 'stage-events.jsonl')
+    $projection = Get-EvolutionStageEventProjection $Context.contract $events $ChangeId $FlowId
+    if (-not [bool]$projection.ok) { throw "EVOLUTION_INFRA: cannot evaluate Review gate from stage events: $($projection.reason)" }
+    $reviewIndex = [array]::IndexOf(@($Context.contract.workflow.stages.key),[string]$ContractStage.key)
+    $implementationStage = @($Context.contract.workflow.stages[0..($reviewIndex - 1)] | Where-Object handler -eq 'implementation' | Select-Object -Last 1)[0]
+    $implementations = @($projection.activeConfirmations | Where-Object stageKey -eq ([string]$implementationStage.key) | Select-Object -First 1)
+    if (-not $implementations.Count) { throw 'EVOLUTION_INFRA: Review gate has no active implementation confirmation.' }
+    $implementation = $implementations[0]
+    $anchoredSha256 = [string](Get-EvolutionProperty $implementation 'focusedVerificationReceiptSha256' '')
+    if ($anchoredSha256 -notmatch '^[a-f0-9]{64}$') { throw 'EVOLUTION_INFRA: Review gate has no controller-anchored focused verification receipt.' }
+
+    $receiptInputs = @((Get-EvolutionProperty (Get-EvolutionProperty $ContractStage 'checker') 'evidenceInputs' @()) | Where-Object kind -eq 'evidence-receipt' | Select-Object -First 1)
+    if (-not $receiptInputs.Count) { throw 'EVOLUTION_INFRA: Review positiveGate has no evidence-receipt input.' }
+    $receiptInput = $receiptInputs[0]
+    $relative = Get-EvolutionV2RelativePath ([string]$receiptInput.path) $ChangeId
+    $absolute = Join-Path $Paths.worktree $relative
+    if (-not (Test-Path -LiteralPath $absolute -PathType Leaf)) { throw "Controller-anchored focused verification receipt is missing: $relative" }
+    if ((Get-FileHash -LiteralPath $absolute -Algorithm SHA256).Hash.ToLowerInvariant() -ne $anchoredSha256) {
+        throw 'Controller-anchored focused verification receipt was modified after implementation confirmation.'
+    }
+    $receipt = Read-EvolutionJson $absolute
+    if ([string](Get-EvolutionProperty $receipt 'changeId' '') -ne $ChangeId -or
+        [string](Get-EvolutionProperty $receipt 'flowId' '') -ne $FlowId -or
+        [string](Get-EvolutionProperty $receipt 'contractSha256' '') -ne [string]$Context.contract.canonicalSha256 -or
+        [int](Get-EvolutionProperty $receipt 'revisionEpoch' -1) -ne [int]$snapshot.revisionEpoch) {
+        throw 'Controller-anchored focused verification receipt is stale for the current change revision.'
+    }
+    $productSha256 = [string](Get-EvolutionV2ProductProjection $Context $Paths).sha256
+    if ([string](Get-EvolutionProperty $receipt 'productProjectionSha256' '') -ne $productSha256 -or [string]$implementation.evidenceSha256 -ne $productSha256) {
+        throw 'Controller-anchored focused verification receipt is stale for the current product projection.'
+    }
+    $commands = @((Get-EvolutionProperty (Get-EvolutionProperty $Context.task 'validation') 'focusedTests' @()) | ForEach-Object { [string]$_ })
+    $receiptCommands = @((Get-EvolutionProperty $receipt 'commands' @()) | ForEach-Object { [string]$_ })
+    $results = @((Get-EvolutionProperty $receipt 'results' @()))
+    if ((ConvertTo-EvolutionCanonicalJson $receiptCommands) -ne (ConvertTo-EvolutionCanonicalJson $commands) -or
+        (ConvertTo-EvolutionCanonicalJson @($results | ForEach-Object { [string](Get-EvolutionProperty $_ 'command' '') })) -ne (ConvertTo-EvolutionCanonicalJson $commands)) {
+        throw 'Controller-anchored focused verification receipt does not match the focused command set.'
+    }
+    $testsLog = Join-Path $Paths.evidence 'tests.log'
+    if (-not (Test-Path -LiteralPath $testsLog -PathType Leaf) -or
+        [string](Get-EvolutionProperty $receipt 'testsLogSha256' '') -ne (Get-FileHash -LiteralPath $testsLog -Algorithm SHA256).Hash.ToLowerInvariant()) {
+        throw 'Controller-anchored focused verification tests.log does not match its receipt.'
+    }
+    $passed = $results.Count -gt 0 -and (Test-MatrixFocusedTestsPassed $results)
+    if ([bool](Get-EvolutionProperty $receipt 'passed' (-not $passed)) -ne $passed) {
+        throw 'Controller-anchored focused verification receipt has an inconsistent passed result.'
+    }
+    if (-not $passed) {
+        return [pscustomobject]@{action='block';payload=[pscustomobject][ordered]@{
+            ok=$false;code='STAGE_CONTROLLER_EVIDENCE_BLOCKED';change=$ChangeId;flowId=$FlowId
+            stage=[string]$ContractStage.key;verdict='approved';verdictSource='structured'
+            blockers=@([pscustomobject]@{id='FOCUSED_VERIFICATION_RED'});repairTarget=[string]$implementationStage.key
+            reviseStages=@([string]$implementationStage.key);message='Controller focused verification is not green for the current implementation.'
+        }}
+    }
+    [pscustomobject]@{action='allow';focusedVerificationReceiptSha256=$anchoredSha256}
+}
+
 function Invoke-EvolutionV2FormalConfirm($Context,$Paths,$ContractStage,[string]$ChangeId,[string]$FlowId,[int]$Index,[int]$Sequence,$Extra) {
+    $gate = Get-EvolutionV2ReviewPositiveGate $Context $Paths $ContractStage $ChangeId $FlowId $Sequence
+    if ([string]$gate.action -eq 'block') { return [pscustomobject]@{accepted=$false;payload=$gate.payload;command=$null} }
     $result = Invoke-MatrixCli $Context $Paths.worktree (Join-Path $Paths.homeRoot 'candidate') @('confirm',([string]$ContractStage.key),$ChangeId,'--formal','--json') $Paths.evidence ("v2-confirm-{0:d3}-{1}" -f $Sequence,$ContractStage.key) 10 $true
     if ($result.process.timedOut) { throw "Formal confirm timed out for stage $($ContractStage.key)." }
     $payload = $result.payload
@@ -1298,6 +1419,7 @@ function Invoke-EvolutionV2FormalConfirm($Context,$Paths,$ContractStage,[string]
         requiredForDone=[bool]$ContractStage.requiredForDone;revisionEpoch=[int]$snapshot.revisionEpoch
         evidenceSha256=[string](@($snapshot.acceptedArtifactDigests | Where-Object stageKey -eq ([string]$ContractStage.key)).sha256 | Select-Object -First 1)
     }
+    if ([string]$gate.action -eq 'allow') { $event.focusedVerificationReceiptSha256 = [string]$gate.focusedVerificationReceiptSha256 }
     foreach ($key in $Extra.Keys) { $event[$key] = $Extra[$key] }
     $null = Add-EvolutionV2ProjectedEvent $Context $Paths ([pscustomobject]$event) $ChangeId $FlowId
     [pscustomobject]@{accepted=$true;payload=$payload;command=$result;snapshot=$snapshot}
@@ -1487,7 +1609,7 @@ function Invoke-MatrixEvolutionOneRunV2($Context,$Row,[bool]$Resume=$false) {
             $stageIndex = [array]::IndexOf($keys,$stageKey)
             if ($stageIndex -lt 0) { throw "EVOLUTION_INFRA: runtime selected stage outside the contract: $stageKey" }
             $contractStage = @($Context.contract.workflow.stages)[$stageIndex]
-            $work = Invoke-EvolutionV2StageWork $Context $paths $contractStage $current $task $changeId
+            $work = Invoke-EvolutionV2StageWork $Context $paths $contractStage $current $task $changeId $flowId $snapshot
             if ([string](Get-EvolutionProperty $work 'action' 'confirm') -eq 'back') {
                 $backPayload = [pscustomobject][ordered]@{
                     ok=$false;change=$changeId;flowId=$flowId;stage=$stageKey
@@ -1524,7 +1646,7 @@ function Invoke-MatrixEvolutionOneRunV2($Context,$Row,[bool]$Resume=$false) {
                 continue
             }
             $code = [string](Get-EvolutionProperty $confirm.payload 'code' '')
-            if ($code -eq 'STAGE_VERDICT_BLOCKED') {
+            if ($code -in @('STAGE_VERDICT_BLOCKED','STAGE_CONTROLLER_EVIDENCE_BLOCKED')) {
                 $recovery = Get-EvolutionV2NormalizedBlockedVerdict $Context $confirm.payload $snapshot $changeId $flowId
                 if ([int]$snapshot.revisionEpoch -ge $maxBacktracks) {
                     $details = [pscustomobject][ordered]@{reason='max-backtracks';maxBacktracks=$maxBacktracks;recovery=$recovery}

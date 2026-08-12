@@ -306,6 +306,17 @@ Assert-True (@($h02Contract.workflow.stages).Count -eq 6 -and
     (@($h02Contract.workflow.stages | ForEach-Object key) -join ',') -eq 'proposal,delta-spec,delta-design,tasks,implementation,review' -and
     -not ($h02ReviewInputs | ConvertTo-Json -Depth 10 -Compress).Contains('validation') -and
     (Assert-EvolutionRuntimeWorkflow $h02Runtime $h02Contract) -eq [string]$h02Contract.workflowSha256) 'H02 must compile and verify the exact six-stage runtime and Review evidence projection.'
+$h04Stages = @($h02Stages | ForEach-Object { $_ | ConvertTo-Json -Depth 20 | ConvertFrom-Json })
+$h04Stages[5].checker | Add-Member -NotePropertyName positiveGate -NotePropertyValue 'current-passed-focused-verification'
+$h04Descriptor = New-TestV2Descriptor $h04Stages
+$h04Descriptor.generationId = 'H04'
+$h04Descriptor.parent.generationId = 'H03'
+$h04Contract = Compile-EvolutionWorkflowContract $h04Descriptor
+Assert-True ([string]$h04Contract.workflow.stages[5].checker.positiveGate -eq 'current-passed-focused-verification' -and
+    $null -eq (Get-EvolutionProperty $h02Contract.workflow.stages[5].checker 'positiveGate')) 'H04 must opt into the Review gate without changing H02/H03 checker shape.'
+$invalidGateStages = @($h04Stages | ForEach-Object { $_ | ConvertTo-Json -Depth 20 | ConvertFrom-Json })
+$invalidGateStages[5].checker.positiveGate = 'generic-cas-gate'
+Assert-Throws { Compile-EvolutionWorkflowContract (New-TestV2Descriptor $invalidGateStages) } 'Unknown evolution checker positiveGate' 'the descriptor must not silently broaden the controller gate contract.'
 $readinessContext = [pscustomobject]@{contract=$h02Contract}
 $doneTasks = [pscustomobject]@{taskPlanPresent=$true;taskCount=2;pending=0;inProgress=0;done=2;blocked=0;terminal=$true}
 $pendingTasks = [pscustomobject]@{taskPlanPresent=$true;taskCount=2;pending=1;inProgress=0;done=1;blocked=0;terminal=$false}
@@ -374,6 +385,30 @@ $h02Archived = [pscustomobject]@{change=$changeId;flowId=$flowId;workflow=$h02Ru
 $h02Completion = New-EvolutionCompletionRecord -Contract $h02Contract -Events $h02Events -RunId 'run-h02' -ChangeId $changeId -FlowId $flowId -ArchivePath "matspec/changes/archives/2026-08-10-$changeId" -ArchivedState $h02Archived -DoneReceipt $v2Receipt
 Assert-True ($h02Completion.workflowCompleted -and [int]$h02Completion.revisionEpoch -eq 1 -and
     @($h02Completion.activeConfirmations).Count -eq 6) 'H02 completion must bind the six final active confirmations after recovery.'
+$gateReceiptSha256 = 'a' * 64
+$h04Events = for ($index=0;$index -lt $h04Stages.Count;$index++) {
+    $event = [ordered]@{
+        schemaVersion=2;event='stage-accepted';revisionEpoch=0;stageIndex=$index;stageKey=[string]$h04Stages[$index].key
+        evidenceSha256=$(if($index -eq 4){'b' * 64}else{'c' * 64});changeId=$changeId;flowId=$flowId;contractSha256=[string]$h04Contract.canonicalSha256
+    }
+    if ($index -in @(4,5)) { $event.focusedVerificationReceiptSha256 = $gateReceiptSha256 }
+    [pscustomobject]$event
+}
+$h04Projection = Get-EvolutionStageEventProjection $h04Contract $h04Events $changeId $flowId
+Assert-True ($h04Projection.complete -and (Test-EvolutionPositiveGateProof $h04Contract $h04Projection).ok -and
+    (Test-EvolutionStageEvents $h04Contract $h04Events $changeId $flowId).ok) 'H04 completion evidence must bind implementation and Review to the same focused receipt.'
+$h04Runtime = [pscustomobject]@{
+    stages=@($h04Stages | ForEach-Object { [pscustomobject]@{key=$_.key;required_for_done=$_.requiredForDone} })
+    finalization=[pscustomobject]@{require_updated=@('matspec/specs/spec.md','matspec/specs/design.md')}
+}
+$h04StageState = [ordered]@{}
+foreach ($stage in $h04Stages) { $h04StageState[[string]$stage.key] = [pscustomobject]@{confirmed=$true} }
+$h04Archived = [pscustomobject]@{change=$changeId;flowId=$flowId;workflow=$h04Runtime;stages=[pscustomobject]$h04StageState}
+$h04Completion = New-EvolutionCompletionRecord -Contract $h04Contract -Events $h04Events -RunId 'run-h04' -ChangeId $changeId -FlowId $flowId -ArchivePath "matspec/changes/archives/2026-08-12-$changeId" -ArchivedState $h04Archived -DoneReceipt $v2Receipt
+Assert-True (@($h04Completion.activeConfirmations | Where-Object { [string](Get-EvolutionProperty $_ 'focusedVerificationReceiptSha256' '') -eq $gateReceiptSha256 }).Count -eq 2) 'H04 completion must preserve the focused receipt proof in both active confirmations.'
+$mismatchedGateEvents = @($h04Events | ForEach-Object { $_ | ConvertTo-Json -Depth 20 | ConvertFrom-Json })
+$mismatchedGateEvents[5].focusedVerificationReceiptSha256 = 'd' * 64
+Assert-True (-not (Test-EvolutionStageEvents $h04Contract $mismatchedGateEvents $changeId $flowId).ok) 'H04 must reject a completed event stream whose Review consumed a different focused receipt.'
 $postAcceptRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-v2-post-accept-selftest-" + [guid]::NewGuid().ToString('N'))
 try {
     $postAcceptWorktree = Join-Path $postAcceptRoot 'worktree'
@@ -604,6 +639,116 @@ try {
 }
 finally {
     if (Test-Path -LiteralPath $verificationRoot) { Remove-Item -LiteralPath $verificationRoot -Recurse -Force }
+}
+
+$verdictProbeRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-verdict-probe-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    [IO.Directory]::CreateDirectory($verdictProbeRoot) | Out-Null
+    $verdictStatePath = Join-Path $verdictProbeRoot 'state.json'
+    $verdictArtifactPath = Join-Path $verdictProbeRoot 'review.md'
+    Write-EvolutionJson $verdictStatePath ([pscustomobject]@{workflow=[pscustomobject]@{stages=@($h04Stages)}})
+    [IO.File]::WriteAllText($verdictArtifactPath,@"
+---
+matspec:
+  stage: review
+  verdict: approved
+  blockers: []
+  reviseStages: []
+  repairTarget: null
+---
+Approved from the evidence reviewed.
+"@,[Text.UTF8Encoding]::new($false))
+    $verdictStdout = Join-Path $verdictProbeRoot 'stdout.txt'
+    $verdictStderr = Join-Path $verdictProbeRoot 'stderr.txt'
+    $matrixRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../tools/matrixspec'))
+    $verdictProcess = Invoke-MatrixProcess -Executable (Get-Command node -ErrorAction Stop).Source `
+        -Arguments @((Join-Path $PSScriptRoot 'read-stage-verdict.mjs'),$matrixRoot,$verdictStatePath,$verdictArtifactPath,'review') `
+        -WorkingDirectory $verdictProbeRoot -StdoutPath $verdictStdout -StderrPath $verdictStderr -TimeoutMinutes 2
+    $parsedVerdict = ConvertFrom-EvolutionJsonText $verdictProcess.stdout
+    Assert-True ($verdictProcess.exitCode -eq 0 -and $parsedVerdict.ok -and -not $parsedVerdict.blocked -and [string]$parsedVerdict.verdict -eq 'approved') 'the controller must reuse the pinned MatrixSpec formal verdict parser before a mutating Review confirm.'
+}
+finally {
+    if (Test-Path -LiteralPath $verdictProbeRoot) { Remove-Item -LiteralPath $verdictProbeRoot -Recurse -Force }
+}
+
+$reviewGateRoot = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-h04-review-gate-selftest-" + [guid]::NewGuid().ToString('N'))
+try {
+    $reviewGateWorktree = Join-Path $reviewGateRoot 'worktree'
+    $reviewGateEvidence = Join-Path $reviewGateRoot 'evidence'
+    $reviewGatePaths = [pscustomobject]@{worktree=$reviewGateWorktree;evidence=$reviewGateEvidence}
+    [IO.Directory]::CreateDirectory((Join-Path $reviewGateWorktree "matspec/changes/$changeId")) | Out-Null
+    [IO.Directory]::CreateDirectory((Join-Path $reviewGateWorktree 'src')) | Out-Null
+    [IO.Directory]::CreateDirectory($reviewGateEvidence) | Out-Null
+    [IO.File]::WriteAllText((Join-Path $reviewGateWorktree 'src/product.txt'),"current-product`n",[Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $reviewGateEvidence 'tests.log'),"focused-result`n",[Text.UTF8Encoding]::new($false))
+    $reviewGateContext = [pscustomobject]@{
+        contract=$h04Contract
+        task=[pscustomobject]@{validation=[pscustomobject]@{focusedTests=@('focused-one');productDiffPaths=@('src/product.txt')}}
+    }
+    $script:reviewGateSnapshot = [pscustomobject]@{revisionEpoch=0;active=[pscustomobject]@{}}
+    function Get-EvolutionV2Snapshot($Context,$Paths,[string]$ChangeId,[string]$FlowId) { $script:reviewGateSnapshot }
+    $script:reviewGateVerdict = [pscustomobject]@{ok=$true;required=$true;verdict='approved';blocked=$false}
+    function Get-EvolutionV2FormalStageVerdict($Context,$Paths,$ContractStage,$Snapshot,[string]$ChangeId,[int]$Sequence) { $script:reviewGateVerdict }
+    $productSha256 = [string](Get-EvolutionV2ProductProjection $reviewGateContext $reviewGatePaths).sha256
+    $testsLogSha256 = (Get-FileHash -LiteralPath (Join-Path $reviewGateEvidence 'tests.log') -Algorithm SHA256).Hash.ToLowerInvariant()
+    $focusedReceiptPath = Join-Path $reviewGateWorktree "matspec/changes/$changeId/focused-verification.json"
+    $focusedReceipt = [pscustomobject][ordered]@{
+        schemaVersion=2;changeId=$changeId;commands=@('focused-one')
+        results=@([pscustomobject]@{command='focused-one';exitCode=0;timedOut=$false});passed=$true
+        testsLogSha256=$testsLogSha256;flowId=$flowId;contractSha256=[string]$h04Contract.canonicalSha256
+        revisionEpoch=0;productProjectionSha256=$productSha256
+    }
+    Write-EvolutionJson $focusedReceiptPath $focusedReceipt
+    $focusedReceiptSha256 = (Get-FileHash -LiteralPath $focusedReceiptPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $reviewGateEvents = for ($index=0;$index -le 4;$index++) {
+        $event = [ordered]@{
+            schemaVersion=2;event='stage-accepted';revisionEpoch=0;stageIndex=$index;stageKey=[string]$h04Stages[$index].key
+            evidenceSha256=$(if($index -eq 4){$productSha256}else{'e' * 64});changeId=$changeId;flowId=$flowId;contractSha256=[string]$h04Contract.canonicalSha256
+        }
+        if ($index -eq 4) { $event.focusedVerificationReceiptSha256 = $focusedReceiptSha256 }
+        [pscustomobject]$event
+    }
+    [IO.File]::WriteAllLines((Join-Path $reviewGateEvidence 'stage-events.jsonl'),@($reviewGateEvents | ForEach-Object { $_ | ConvertTo-Json -Depth 20 -Compress }),[Text.UTF8Encoding]::new($false))
+    $greenGate = Get-EvolutionV2ReviewPositiveGate $reviewGateContext $reviewGatePaths $h04Contract.workflow.stages[5] $changeId $flowId 1
+    Assert-True ([string]$greenGate.action -eq 'allow' -and [string]$greenGate.focusedVerificationReceiptSha256 -eq $focusedReceiptSha256) 'H04 must allow an approved Review only with the exact current green receipt.'
+    $script:reviewGateVerdict = [pscustomobject]@{ok=$true;required=$true;verdict='changes-required';blocked=$true}
+    Assert-True ([string](Get-EvolutionV2ReviewPositiveGate $reviewGateContext $reviewGatePaths $h04Contract.workflow.stages[5] $changeId $flowId 2).action -eq 'bypass') 'Reviewer changes-required must retain the existing MatrixSpec negative-verdict back path.'
+    $script:reviewGateVerdict = [pscustomobject]@{ok=$true;required=$true;verdict='approved';blocked=$false}
+
+    $focusedReceipt.results = @([pscustomobject]@{command='focused-one';exitCode=1;timedOut=$false})
+    $focusedReceipt.passed = $false
+    Write-EvolutionJson $focusedReceiptPath $focusedReceipt
+    $redReceiptSha256 = (Get-FileHash -LiteralPath $focusedReceiptPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $reviewGateEvents[4].focusedVerificationReceiptSha256 = $redReceiptSha256
+    [IO.File]::WriteAllLines((Join-Path $reviewGateEvidence 'stage-events.jsonl'),@($reviewGateEvents | ForEach-Object { $_ | ConvertTo-Json -Depth 20 -Compress }),[Text.UTF8Encoding]::new($false))
+    $redGate = Get-EvolutionV2ReviewPositiveGate $reviewGateContext $reviewGatePaths $h04Contract.workflow.stages[5] $changeId $flowId 2
+    Assert-True ([string]$redGate.action -eq 'block' -and [string]$redGate.payload.code -eq 'STAGE_CONTROLLER_EVIDENCE_BLOCKED' -and
+        [string]$redGate.payload.repairTarget -eq 'implementation') 'a trustworthy red focused receipt must use the existing implementation back route instead of positive confirmation.'
+
+    $focusedReceipt.results = @([pscustomobject]@{command='focused-one';exitCode=0;timedOut=$true})
+    Write-EvolutionJson $focusedReceiptPath $focusedReceipt
+    $timeoutReceiptSha256 = (Get-FileHash -LiteralPath $focusedReceiptPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $reviewGateEvents[4].focusedVerificationReceiptSha256 = $timeoutReceiptSha256
+    [IO.File]::WriteAllLines((Join-Path $reviewGateEvidence 'stage-events.jsonl'),@($reviewGateEvents | ForEach-Object { $_ | ConvertTo-Json -Depth 20 -Compress }),[Text.UTF8Encoding]::new($false))
+    $timeoutGate = Get-EvolutionV2ReviewPositiveGate $reviewGateContext $reviewGatePaths $h04Contract.workflow.stages[5] $changeId $flowId 3
+    Assert-True ([string]$timeoutGate.action -eq 'block') 'a trustworthy focused timeout must remain behavioral red and use the implementation back route.'
+
+    $script:reviewGateSnapshot.revisionEpoch = 1
+    Assert-Throws { Get-EvolutionV2ReviewPositiveGate $reviewGateContext $reviewGatePaths $h04Contract.workflow.stages[5] $changeId $flowId 4 } 'stale for the current change revision' 'a receipt from an earlier revision epoch must not authorize positive Review confirmation.'
+    $script:reviewGateSnapshot.revisionEpoch = 0
+    $focusedReceipt.changeId = 'tampered-after-anchor'
+    Write-EvolutionJson $focusedReceiptPath $focusedReceipt
+    $tamperWasInfrastructure = $true
+    try { $null = Get-EvolutionV2ReviewPositiveGate $reviewGateContext $reviewGatePaths $h04Contract.workflow.stages[5] $changeId $flowId 5 }
+    catch { $tamperWasInfrastructure = Test-EvolutionInfrastructureError $_.Exception }
+    Assert-True (-not $tamperWasInfrastructure) 'a receipt modified after controller anchoring must be a workflow evidence-integrity failure, not infrastructure_invalid.'
+
+    [IO.File]::WriteAllText((Join-Path $reviewGateWorktree 'src/product.txt'),"post-review-drift`n",[Text.UTF8Encoding]::new($false))
+    Assert-Throws { Assert-EvolutionV2FinalizationProductProjection $reviewGateContext $reviewGatePaths $changeId $flowId $productSha256 } 'Post-Review product projection drifted' 'finalization must stop before done when the accepted product projection changes.'
+    Assert-True ([string](Read-EvolutionJson (Join-Path $reviewGateEvidence 'terminal-receipt.json')).failureKind -eq 'post_review_product_drift') 'finalization product drift must leave a typed controller terminal receipt.'
+}
+finally {
+    if (Test-Path -LiteralPath $reviewGateRoot) { Remove-Item -LiteralPath $reviewGateRoot -Recurse -Force }
 }
 
 $temporary = Join-Path ([IO.Path]::GetTempPath()) ("matrixspec-evolution-selftest-" + [guid]::NewGuid().ToString('N'))
@@ -920,4 +1065,4 @@ finally {
     if (Test-Path -LiteralPath $missingRustRoot) { Remove-Item -LiteralPath $missingRustRoot -Recurse -Force }
 }
 
-[pscustomobject]@{status='passed';tests=59;modelCalls=0}
+[pscustomobject]@{status='passed';tests=73;modelCalls=0}

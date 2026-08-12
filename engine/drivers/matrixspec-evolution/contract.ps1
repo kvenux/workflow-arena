@@ -6,6 +6,7 @@ $script:MatrixEvolutionBackAdapterProtocol = 'matrixspec-start-go-accept-back-do
 $script:MatrixEvolutionHandlers = @('document','validation','implementation','review')
 $script:MatrixEvolutionFormalBillableActors = @('candidate','validator','reviewer')
 $script:MatrixEvolutionEvidenceInputKinds = @('stage-artifact','full-document','product-projection','evidence-receipt')
+$script:MatrixEvolutionPositiveGate = 'current-passed-focused-verification'
 
 function Get-EvolutionProperty($Object, [string]$Name, $Default = $null) {
     if ($null -eq $Object) { return $Default }
@@ -251,12 +252,31 @@ function Compile-EvolutionWorkflowContract($Descriptor) {
             if (-not $inputIdentities.Add($identity)) { throw "Duplicate evolution checker evidence input for '$key': $identity" }
             $inputs.Add($input)
         }
+        $positiveGate = [string](Get-EvolutionProperty $checker 'positiveGate' '')
+        if ($positiveGate) {
+            if ($positiveGate -ne $script:MatrixEvolutionPositiveGate) {
+                throw "Unknown evolution checker positiveGate '$positiveGate' for '$key'."
+            }
+            if ($handler -ne 'review') { throw "Evolution checker positiveGate is only supported for a review stage: $key" }
+            if (-not @($inputs | Where-Object kind -eq 'evidence-receipt').Count -or
+                -not @($inputs | Where-Object kind -eq 'product-projection').Count) {
+                throw "Evolution review positiveGate for '$key' requires evidence-receipt and product-projection inputs."
+            }
+            if (-not @($stages | Where-Object handler -eq 'implementation').Count) {
+                throw "Evolution review positiveGate for '$key' requires an earlier implementation stage."
+            }
+        }
+        $compiledChecker = [ordered]@{evidenceInputs=@($inputs)}
+        if ($positiveGate) { $compiledChecker.positiveGate = $positiveGate }
         $stages.Add([pscustomobject][ordered]@{
             key=$key;handler=$handler;requiredForDone=$required
-            checker=[pscustomobject][ordered]@{evidenceInputs=@($inputs)}
+            checker=[pscustomobject]$compiledChecker
         })
     }
     if (-not @($stages | Where-Object requiredForDone).Count) { throw 'generation workflow must contain at least one requiredForDone stage.' }
+    if (@($stages | Where-Object { [string](Get-EvolutionProperty (Get-EvolutionProperty $_ 'checker') 'positiveGate' '') }).Count -gt 1) {
+        throw 'generation workflow may declare only one checker positiveGate.'
+    }
 
     $finalizationFiles = @((Get-EvolutionProperty $workflow 'finalizationFiles' @()) | ForEach-Object { [string]$_ })
     foreach ($file in $finalizationFiles) {
@@ -299,6 +319,36 @@ function Compile-EvolutionWorkflowContract($Descriptor) {
         billableActors = @($billableActors)
         canonicalSha256 = Get-EvolutionObjectSha256 (Get-EvolutionContractCanonicalPayload $contractWithoutHash)
     }
+}
+
+function Get-EvolutionPositiveGateStage($Contract) {
+    if ($null -eq $Contract) { return $null }
+    $workflow = Get-EvolutionProperty $Contract 'workflow'
+    $matches = @((Get-EvolutionProperty $workflow 'stages' @()) | Where-Object {
+        [string](Get-EvolutionProperty (Get-EvolutionProperty $_ 'checker') 'positiveGate' '') -eq $script:MatrixEvolutionPositiveGate
+    } | Select-Object -First 1)
+    if (-not $matches.Count) { return $null }
+    $matches[0]
+}
+
+function Test-EvolutionPositiveGateProof($Contract,$Projection) {
+    $reviewStage = Get-EvolutionPositiveGateStage $Contract
+    if ($null -eq $reviewStage) { return [pscustomobject]@{ok=$true;required=$false;reason=$null} }
+    $reviewIndex = [array]::IndexOf(@($Contract.workflow.stages.key),[string]$reviewStage.key)
+    $implementationStage = @($Contract.workflow.stages[0..($reviewIndex - 1)] | Where-Object handler -eq 'implementation' | Select-Object -Last 1)[0]
+    $implementations = @($Projection.activeConfirmations | Where-Object stageKey -eq ([string]$implementationStage.key) | Select-Object -First 1)
+    $reviews = @($Projection.activeConfirmations | Where-Object stageKey -eq ([string]$reviewStage.key) | Select-Object -First 1)
+    if (-not $implementations.Count -or -not $reviews.Count) {
+        return [pscustomobject]@{ok=$false;required=$true;reason='positive-gate-confirmation-missing'}
+    }
+    $implementation = $implementations[0]
+    $review = $reviews[0]
+    $implementationReceipt = [string](Get-EvolutionProperty $implementation 'focusedVerificationReceiptSha256' '')
+    $reviewReceipt = [string](Get-EvolutionProperty $review 'focusedVerificationReceiptSha256' '')
+    if ($implementationReceipt -notmatch '^[a-f0-9]{64}$' -or $reviewReceipt -ne $implementationReceipt) {
+        return [pscustomobject]@{ok=$false;required=$true;reason='positive-gate-receipt-mismatch'}
+    }
+    [pscustomobject]@{ok=$true;required=$true;reason=$null;receiptSha256=$implementationReceipt;implementationStageKey=[string]$implementationStage.key;reviewStageKey=[string]$reviewStage.key}
 }
 
 function Get-EvolutionRuntimeWorkflowProjection($RuntimeWorkflow, $Contract) {
@@ -480,16 +530,23 @@ function Get-EvolutionStageEventProjection($Contract, $Events, [string]$ChangeId
             if ($evidenceSha256 -notmatch '^[a-f0-9]{64}$') {
                 return New-EvolutionStageEventProjectionResult $schemaVersion $false "invalid-stage-evidence-digest:$key" $revisionEpoch @($active.Values) @($superseded) @($consumedBacktracks) ($cursorIndex + 1) $key $false $requiredCount $acceptedCount
             }
-            $confirmation = [pscustomobject][ordered]@{
+            $receiptSha256 = [string](Get-EvolutionProperty $event 'focusedVerificationReceiptSha256' '')
+            if ($receiptSha256 -and $receiptSha256 -notmatch '^[a-f0-9]{64}$') {
+                return New-EvolutionStageEventProjectionResult $schemaVersion $false "invalid-focused-verification-receipt-digest:$key" $revisionEpoch @($active.Values) @($superseded) @($consumedBacktracks) ($cursorIndex + 1) $key $false $requiredCount $acceptedCount
+            }
+            $confirmationPayload = [ordered]@{
+                changeId=$ChangeId;flowId=$FlowId;contractSha256=[string]$Contract.canonicalSha256
+                revisionEpoch=$revisionEpoch;stageIndex=$stageIndex;stageKey=$key
+                evidenceSha256=$(if($evidenceSha256){$evidenceSha256}else{$null})
+            }
+            if ($receiptSha256) { $confirmationPayload.focusedVerificationReceiptSha256 = $receiptSha256 }
+            $confirmation = [ordered]@{
                 stageIndex=$stageIndex;stageKey=$key;revisionEpoch=$revisionEpoch
                 evidenceSha256=$(if($evidenceSha256){$evidenceSha256}else{$null})
-                confirmationSha256=Get-EvolutionObjectSha256 ([pscustomobject][ordered]@{
-                    changeId=$ChangeId;flowId=$FlowId;contractSha256=[string]$Contract.canonicalSha256
-                    revisionEpoch=$revisionEpoch;stageIndex=$stageIndex;stageKey=$key
-                    evidenceSha256=$(if($evidenceSha256){$evidenceSha256}else{$null})
-                })
+                confirmationSha256=Get-EvolutionObjectSha256 ([pscustomobject]$confirmationPayload)
             }
-            $active[$key] = $confirmation
+            if ($receiptSha256) { $confirmation.focusedVerificationReceiptSha256 = $receiptSha256 }
+            $active[$key] = [pscustomobject]$confirmation
             $null = $acceptedIdentities.Add($acceptIdentity)
             $acceptedCount++
             $cursorIndex = $stageIndex
@@ -537,11 +594,14 @@ function Get-EvolutionStageEventProjection($Contract, $Events, [string]$ChangeId
             $stageKey = [string]$stage.key
             if (-not $active.Contains($stageKey)) { continue }
             $prior = $active[$stageKey]
-            $superseded.Add([pscustomobject][ordered]@{
+            $supersededRecord = [ordered]@{
                 stageIndex=[int]$prior.stageIndex;stageKey=$stageKey;revisionEpoch=[int]$prior.revisionEpoch
                 evidenceSha256=$prior.evidenceSha256;confirmationSha256=[string]$prior.confirmationSha256
                 supersededAtRevisionEpoch=$backEpoch;receiptIdentity=$receiptIdentity;failureKind=$failureKind
-            })
+            }
+            $priorReceiptSha256 = [string](Get-EvolutionProperty $prior 'focusedVerificationReceiptSha256' '')
+            if ($priorReceiptSha256) { $supersededRecord.focusedVerificationReceiptSha256 = $priorReceiptSha256 }
+            $superseded.Add([pscustomobject]$supersededRecord)
             $active.Remove($stageKey)
         }
         $receiptDigests[$receiptIdentity] = $receiptDigest
@@ -572,6 +632,8 @@ function Test-EvolutionStageEvents($Contract, $Events, [string]$ChangeId, [strin
                 return [pscustomobject]@{ok=$false;reason="missing-required-stage-event:$($stage.key)"}
             }
         }
+        $gateProof = Test-EvolutionPositiveGateProof $Contract $projection
+        if (-not [bool]$gateProof.ok) { return [pscustomobject]@{ok=$false;reason=[string]$gateProof.reason} }
         return [pscustomobject]@{
             ok=$true;requiredCount=[int]$projection.requiredCount;acceptedCount=[int]$projection.acceptedCount
             revisionEpoch=[int]$projection.revisionEpoch;activeCount=@($projection.activeConfirmations).Count
@@ -625,6 +687,8 @@ function New-EvolutionCompletionRecord {
             }
             throw 'Cannot complete workflow: final active stage confirmations are incomplete.'
         }
+        $gateProof = Test-EvolutionPositiveGateProof $Contract $projection
+        if (-not [bool]$gateProof.ok) { throw "Cannot complete workflow: $($gateProof.reason)" }
         if ([string]::IsNullOrWhiteSpace($ArchivePath) -or $ArchivePath -notmatch '^matspec/changes/archives/.+') {
             throw "Cannot complete workflow: invalid archive path '$ArchivePath'."
         }
@@ -647,10 +711,13 @@ function New-EvolutionCompletionRecord {
             }
         }
         $activeProjection = @($projection.activeConfirmations | ForEach-Object {
-            [pscustomobject][ordered]@{
+            $record = [ordered]@{
                 stageIndex=[int]$_.stageIndex;stageKey=[string]$_.stageKey;revisionEpoch=[int]$_.revisionEpoch
                 evidenceSha256=$_.evidenceSha256;confirmationSha256=[string]$_.confirmationSha256
             }
+            $receiptSha256 = [string](Get-EvolutionProperty $_ 'focusedVerificationReceiptSha256' '')
+            if ($receiptSha256) { $record.focusedVerificationReceiptSha256 = $receiptSha256 }
+            [pscustomobject]$record
         })
         $activeProjectionSha256 = Get-EvolutionObjectSha256 @($activeProjection)
         return [pscustomobject][ordered]@{
