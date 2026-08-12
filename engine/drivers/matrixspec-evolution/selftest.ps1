@@ -917,12 +917,16 @@ try {
     $script:capturedOperatorPermissions = ''
     $script:capturedAllowClarification = $false
     $script:capturedAllowMissingSentinel = $false
+    $script:capturedStagePrompts = [Collections.Generic.List[string]]::new()
+    $script:testOperatorRevisionHandoff = $false
+    $script:testOperatorCalls = 0
     $script:operatorArtifact = [pscustomobject]@{relativePath='matspec/changes/change/proposal.md';content='# Proposal'}
     function New-EvolutionStagePrompt { 'stage prompt' }
     function Invoke-MatrixStageTurn {
         param($Context,$Paths,[string]$Actor,[string]$HomeName,[string]$Prompt,[string]$ThreadId='',[bool]$AllowClarification=$false,[bool]$AllowMissingSentinel=$false)
         $script:capturedAllowClarification = $AllowClarification
         $script:capturedAllowMissingSentinel = $AllowMissingSentinel
+        $script:capturedStagePrompts.Add($Prompt)
         if (-not $AllowMissingSentinel) { throw "$Actor did not finish with an accepted MatrixSpec stage sentinel." }
         [pscustomobject]@{sentinelAccepted=$false;summary=[pscustomobject]@{threadId='thread-1';finalMessage='Created the requested artifact.'}}
     }
@@ -933,6 +937,10 @@ try {
     function Invoke-MatrixOperatorAnswer {
         param($Context,$Paths,[string]$CandidateTurn,[string]$Phase,[string]$Stage,$Artifact=$null,[string]$Permissions=':workspace')
         $script:capturedOperatorPermissions = $Permissions
+        $script:testOperatorCalls++
+        if ($script:testOperatorRevisionHandoff -and $script:testOperatorCalls -eq 1) {
+            return [pscustomobject]@{answer='OPERATOR_ANSWER: replace the conflicting rule';decision='CONTINUE';raw='continue'}
+        }
         [pscustomobject]@{answer='OPERATOR_ANSWER: confirmed';decision='CONFIRM';raw='confirmed'}
     }
     $operatorContext = [pscustomobject]@{
@@ -945,6 +953,16 @@ try {
     Assert-True ($script:capturedOperatorPermissions -eq ':read-only') 'evolution Operator must invoke Codex with read-only permissions.'
     Assert-True $script:capturedAllowClarification 'evolution document stages must retain clarification sentinel handling.'
     Assert-True $script:capturedAllowMissingSentinel 'evolution document stages must allow an exact artifact to reach the Operator without a chat sentinel.'
+    $script:testOperatorRevisionHandoff = $true
+    $script:testOperatorCalls = 0
+    $script:capturedStagePrompts.Clear()
+    $operatorContext.experiment.driverConfig.maxStageTurns = 2
+    $null = Invoke-EvolutionOperatorGatedStage $operatorContext $operatorPaths $stagePayload 'document' 'task' 'change'
+    Assert-True ($script:capturedStagePrompts.Count -eq 2) 'an Operator correction for an existing artifact must continue to a revision turn.'
+    Assert-True ($script:capturedStagePrompts[1] -match 'authorized revision turn' -and $script:capturedStagePrompts[1] -match 'Do not ask for generation authorization again') 'the revision turn must authorize editing the existing artifact without another generation-approval loop.'
+    $script:testOperatorRevisionHandoff = $false
+    $script:testOperatorCalls = 0
+    $operatorContext.experiment.driverConfig.maxStageTurns = 1
     $null = Invoke-EvolutionOperatorGatedStage $operatorContext $operatorPaths $stagePayload 'validation' 'task' 'change'
     Assert-True $script:capturedAllowMissingSentinel 'evolution validation stages must allow an exact artifact to reach the Operator without a chat sentinel.'
     $script:operatorArtifact = $null

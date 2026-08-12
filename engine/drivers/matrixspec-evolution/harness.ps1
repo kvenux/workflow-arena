@@ -695,10 +695,14 @@ function Invoke-EvolutionOperatorGatedStage($Context,$Paths,$StagePayload,[strin
             return [pscustomobject]@{threadId=$thread;artifact=$artifact}
         }
         $formalReminder = if ($PromptOverride) { 'Preserve the required formal matspec YAML verdict front matter and do not emit a blocked field.' } else { '' }
+        $revisionInstruction = if ($Handler -eq 'document' -and $null -ne $artifact) {
+            'The exact stage artifact already exists. This is an authorized revision turn, not an initial generation turn. Apply the Operator corrections directly to the existing artifact now, then request confirmation of the written artifact. Do not ask for generation authorization again.'
+        } else { '' }
         $prompt = @"
 $($operator.answer)
 
 Continue exact change `$ChangeId` and revise only stage `$($StagePayload.key)` at `$([string](Get-EvolutionProperty $StagePayload 'allowedWritePath' ''))`.
+$revisionInstruction
 When the next product decision or confirmation is needed, end with exactly `OPERATOR_QUESTION: <question>`.
 Do not call matspec accept, done, or archive.
 $formalReminder
