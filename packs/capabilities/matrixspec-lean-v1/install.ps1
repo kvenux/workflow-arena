@@ -23,6 +23,29 @@ foreach ($required in @('bin\matspec.js','package-lock.json','node_modules\yaml\
     if (-not (Test-Path -LiteralPath (Join-Path $sourceRoot $required))) { throw "MatrixSpec Lean runtime input is missing: $required" }
 }
 
+$overlayInputs = @()
+foreach ($overlay in @($manifest.overlays)) {
+    $sourceRelative = ([string]$overlay.source).Replace('\','/')
+    $destinationRelative = ([string]$overlay.destination).Replace('\','/')
+    if ([IO.Path]::IsPathRooted($sourceRelative) -or @($sourceRelative -split '/' | Where-Object { $_ -in @('','..') }).Count) {
+        throw "Unsafe MatrixSpec Lean overlay source: $sourceRelative"
+    }
+    if ([IO.Path]::IsPathRooted($destinationRelative) -or @($destinationRelative -split '/' | Where-Object { $_ -in @('','..') }).Count) {
+        throw "Unsafe MatrixSpec Lean overlay destination: $destinationRelative"
+    }
+    $overlaySource = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $sourceRelative))
+    if (-not (Test-Path -LiteralPath $overlaySource -PathType Leaf)) { throw "Missing MatrixSpec Lean overlay: $sourceRelative" }
+    $overlayInputs += [pscustomobject]@{
+        source=$sourceRelative;destination=$destinationRelative;path=$overlaySource
+        sha256=(Get-FileHash -LiteralPath $overlaySource -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+}
+$requiredOverlayDestinations = @('.matspec-cli/workflows/project.yaml','matspec/templates/delta-spec.md')
+if (($overlayInputs.destination | Sort-Object -CaseSensitive | ConvertTo-Json -Compress) -ne
+    ($requiredOverlayDestinations | Sort-Object -CaseSensitive | ConvertTo-Json -Compress)) {
+    throw 'MatrixSpec Lean capability must install exactly the workflow and Change Spec overlays.'
+}
+
 $result = [ordered]@{
     valid = $true
     capability = [string]$manifest.id
@@ -30,6 +53,7 @@ $result = [ordered]@{
     profile = [string]$treatmentConfig.Value.profile
     sourceCommit = $head
     version = [string]$manifest.source.version
+    overlays = @($overlayInputs | ForEach-Object { [ordered]@{source=$_.source;destination=$_.destination;sha256=$_.sha256} })
     validateOnly = $ValidateOnly.IsPresent
 }
 if ($ValidateOnly) { return [pscustomobject]$result }
@@ -59,6 +83,19 @@ if ($null -eq $gitignoreBefore) {
 }
 else { [IO.File]::WriteAllBytes($gitignorePath, $gitignoreBefore) }
 
+$overlayRecords = @()
+foreach ($overlay in $overlayInputs) {
+    $overlayDestination = [IO.Path]::GetFullPath((Join-Path $worktreeRoot $overlay.destination))
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $overlayDestination)) | Out-Null
+    Copy-Item -LiteralPath $overlay.path -Destination $overlayDestination -Force
+    $sourceSha256 = [string]$overlay.sha256
+    $destinationSha256 = (Get-FileHash -LiteralPath $overlayDestination -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($sourceSha256 -ne $destinationSha256) { throw "MatrixSpec Lean overlay copy mismatch: $($overlay.destination)" }
+    $overlayRecords += [ordered]@{
+        source=[string]$overlay.source;destination=[string]$overlay.destination;sha256=$sourceSha256
+    }
+}
+
 $binRoot = Join-Path $worktreeRoot '.experiment-bin'
 New-ArenaCommandWrapper -Directory $binRoot -Name 'matspec' -Executable (Get-Command node -ErrorAction Stop).Source -PrefixArguments @((Join-Path $sourceRoot 'bin/matspec.js'),'--path',$worktreeRoot) | Out-Null
 
@@ -83,6 +120,7 @@ $record = [ordered]@{
     version = [string]$manifest.source.version
     packageLockSha256 = (Get-FileHash -LiteralPath (Join-Path $sourceRoot 'package-lock.json') -Algorithm SHA256).Hash.ToLowerInvariant()
     entrySkillSha256 = (Get-FileHash -LiteralPath $entrySkill -Algorithm SHA256).Hash.ToLowerInvariant()
+    overlays = @($overlayRecords)
     installedAtUtc = [DateTime]::UtcNow.ToString('o')
 }
 [IO.File]::WriteAllText((Join-Path $worktreeRoot '.experiment-capability.json'), (($record | ConvertTo-Json -Depth 5) + "`n"), [Text.UTF8Encoding]::new($false))

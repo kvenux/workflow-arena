@@ -5,8 +5,8 @@
   "source": {
     "repository": "local-frozen-snapshot",
     "checkout": "tools/matrixspec-lean-v1",
-    "commit": "0221672ab8083cf4783cb480fd75eda9cb808884",
-    "version": "0.4.1-beta.3+lean-v1"
+    "commit": "7290445e7cfab5427899f521ec263407426e44b6",
+    "version": "0.4.1-beta.3+h052-smoke.7290445"
   },
   "installer": "install.ps1",
   "installRoot": ".agents/skills",
@@ -16,6 +16,16 @@
       "requiredPaths": ["node_modules/yaml/package.json"]
     }
   },
+  "overlays": [
+    {
+      "source": "overlays/workflow.lean.yaml",
+      "destination": ".matspec-cli/workflows/project.yaml"
+    },
+    {
+      "source": "overlays/delta-spec.md",
+      "destination": "matspec/templates/delta-spec.md"
+    }
+  ],
   "treatments": {
     "lean": {
       "profile": "lean",
@@ -33,6 +43,9 @@
     "requireDistinctSpecificationAndImplementationThreads": true,
     "requireEntrySkillReadPerSession": true,
     "requireSingleDeltaSpecReadInImplementation": true,
+    "requireExactConfirmedSpecDigest": true,
+    "requireControllerOwnedImplementationReadiness": true,
+    "requireCurrentFocusedVerificationReceipt": true,
     "requireNoCollaborationCalls": true,
     "sourceOfTruth": "raw-session-jsonl-and-matspec-state"
   }

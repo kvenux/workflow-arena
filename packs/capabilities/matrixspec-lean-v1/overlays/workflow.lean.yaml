@@ -1,0 +1,59 @@
+version: 1
+extends: matspec
+stages:
+  - key: delta-spec
+    file: delta-spec.md
+    label: Change Spec
+    command: matspec.lean-spec
+    agentCommand: /matspec.lean-spec
+    objective: Produce one confirmed behavioral Change Spec for direct implementation.
+    template: matspec/templates/delta-spec.md
+    inputs: []
+    requiresFullSpec: false
+    requiresFullDesign: false
+    required_for_done: true
+    checks:
+      - code: H052001
+        type: must_contain_heading
+        value: "## 1. 目标、范围与非目标"
+        message: Change Spec must define goal, scope, and non-goals.
+        enforceOnAccept: true
+      - code: H052002
+        type: must_contain_heading
+        value: "## 2. 变更义务"
+        message: Change Spec must contain changed obligations.
+        enforceOnAccept: true
+      - code: H052003
+        type: must_contain_heading
+        value: "## 3. 必须保持不变的行为"
+        message: Change Spec must state preserved behavior.
+        enforceOnAccept: true
+      - code: H052004
+        type: must_contain_heading
+        value: "## 4. 跨义务语义"
+        message: Change Spec must close cross-obligation semantics.
+        enforceOnAccept: true
+      - code: H052005
+        type: must_contain_heading
+        value: "## 5. 决策闭合"
+        message: Change Spec must close product decisions and conflicts.
+        enforceOnAccept: true
+      - code: H052006
+        type: must_match_regex
+        value: "\\bREQ-[A-Za-z0-9][A-Za-z0-9._-]*\\b"
+        message: Change Spec must contain at least one stable REQ identifier.
+        enforceOnAccept: true
+  - key: implementation
+    label: 实现与验证
+    command: matspec.lean-implement
+    agentCommand: /matspec.lean-implement
+    objective: Implement the confirmed Change Spec and verify every applicable oracle.
+    delegate: null
+    noFile: true
+    manualAccept: true
+    inputs:
+      - delta-spec.md
+    required_for_done: true
+finalization:
+  require_updated: []
+  coverage: []

@@ -862,11 +862,31 @@ function Get-MatrixStageArtifact {
     param($Paths,[string]$Stage)
     $artifact = Get-ChildItem -LiteralPath (Join-Path $Paths.worktree 'matspec\changes') -Filter "$Stage.md" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($null -eq $artifact) { return $null }
-    [pscustomobject]@{ path=$artifact.FullName; content=(Get-Content -Raw -LiteralPath $artifact.FullName) }
+    $bytes = [IO.File]::ReadAllBytes($artifact.FullName)
+    $content = [Text.Encoding]::UTF8.GetString($bytes)
+    $digest = ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))).ToLowerInvariant()
+    [pscustomobject]@{
+        path=$artifact.FullName
+        relativePath=[IO.Path]::GetRelativePath($Paths.worktree,$artifact.FullName).Replace('\','/')
+        content=$content
+        sha256=$digest
+    }
+}
+
+function Assert-MatrixStageArtifactIdentity {
+    param($Paths,[string]$Stage,$Expected)
+    if ($null -eq $Expected) { return Get-MatrixStageArtifact $Paths $Stage }
+    $current = Get-MatrixStageArtifact $Paths $Stage
+    if ($null -eq $current -or
+        [string]$current.relativePath -ne [string](Get-MatrixValue $Expected 'relativePath' '') -or
+        [string]$current.sha256 -ne [string](Get-MatrixValue $Expected 'sha256' '')) {
+        throw "MatrixSpec $Stage artifact changed after Operator confirmation."
+    }
+    $current
 }
 
 function Invoke-MatrixOperatorAnswer {
-    param($Context,$Paths,[string]$CandidateTurn,[string]$Phase,[string]$Stage,$Artifact=$null,[string]$Permissions=':workspace')
+    param($Context,$Paths,[string]$CandidateTurn,[string]$Phase,[string]$Stage,$Artifact=$null,[string]$Permissions=':workspace',[string]$ConfirmationCriteria='')
     $materials = @('operator-guide.md','contract.md','rubric.md') | ForEach-Object {
         $path = Join-Path $Context.campaign "ground-truth\$_"
         "# $_`n`n$(Get-Content -Raw -LiteralPath $path)"
@@ -890,6 +910,10 @@ $CandidateTurn
 
 $(if ($null -eq $Artifact) { '(not written yet)' } else { $Artifact.content })
 
+# Current stage artifact SHA-256
+
+$(if ($null -eq $Artifact) { '(not written yet)' } else { $Artifact.sha256 })
+
 Act as the product owner for the MatrixSpec `$Stage` stage, using the hidden
 Ground Truth as the authority. Your working directory is the complete frozen
 reference implementation; inspect it whenever the documents do not determine
@@ -908,6 +932,8 @@ artifact exists and its complete contents appear above.
 Before returning CONTINUE, audit the complete current artifact against Ground
 Truth and include every material correction currently identifiable for this
 stage in one concise answer. Do not defer a known correction to a later turn.
+
+$ConfirmationCriteria
 
 Do not reveal code, paths, symbols, patches, exact tests, oracle, rubric, or
 treatment identity. Return exactly two single-line markers:
@@ -938,7 +964,7 @@ function Resolve-MatrixOperatorDecision {
 function Invoke-MatrixDocumentStage {
     param(
         $Context,$Paths,[string]$Stage,[string]$Actor,[string]$HomeName,
-        [string]$Prompt,[string]$ThreadId=''
+        [string]$Prompt,[string]$ThreadId='',[string]$OperatorCriteria=''
     )
     $maxTurns = [int](Get-MatrixValue $Context.experiment.driverConfig 'maxTurns' 40)
     $thread = $ThreadId
@@ -949,16 +975,19 @@ function Invoke-MatrixDocumentStage {
         $turn = Invoke-MatrixStageTurn $Context $Paths $Actor $HomeName $nextPrompt $thread $true
         if (-not $thread) { $thread = [string]$turn.summary.threadId }
         $artifact = Get-MatrixStageArtifact $Paths $Stage
-        $operator = Invoke-MatrixOperatorAnswer $Context $Paths ([string]$turn.summary.finalMessage) "$Stage-product-owner" $Stage $artifact
+        $operator = Invoke-MatrixOperatorAnswer $Context $Paths ([string]$turn.summary.finalMessage) "$Stage-product-owner" $Stage $artifact ':workspace' $OperatorCriteria
         $operator = Resolve-MatrixOperatorDecision $operator $artifact $Stage
         $record = [ordered]@{
             timestampUtc=[DateTime]::UtcNow.ToString('o'); stage=$Stage; actor=$Actor
             candidateTurn=@(Get-ChildItem -LiteralPath $Paths.evidence -Filter 'candidate-*.jsonl' -File -ErrorAction SilentlyContinue).Count
-            decision=$operator.decision; answer=$operator.answer
+            decision=$operator.decision
             artifactExists=($null -ne $artifact)
+            artifactPath=if($artifact){[string]$artifact.relativePath}else{$null}
+            artifactSha256=if($artifact){[string]$artifact.sha256}else{$null}
             rawDecision=(Get-MatrixValue $operator 'rawDecision' $operator.decision)
             normalizedReason=(Get-MatrixValue $operator 'normalizedReason' '')
         }
+        if ($operator.decision -ne 'CONFIRM') { $record.answer = $operator.answer }
         ($record | ConvertTo-Json -Compress) | Add-Content -LiteralPath (Join-Path $Paths.evidence 'operator-decisions.jsonl') -Encoding utf8NoBOM
         if ($operator.decision -eq 'CONFIRM') {
             return [pscustomobject]@{threadId=$thread;artifact=$artifact;operator=$operator}
@@ -990,14 +1019,25 @@ function Invoke-MatrixStageAcceptance {
     param(
         $Context,$Paths,[string]$Stage,[string]$ThreadId,
         [string]$Actor = 'candidate-main',[string]$HomeName = 'candidate',
-        [int]$MaxRepairs = 2
+        [int]$MaxRepairs = 2,$ConfirmedArtifact=$null,[string]$OperatorCriteria='',
+        [string]$ConfirmedArtifactValidatorName='',$ConfirmedArtifactValidatorArguments=@(),
+        [string]$PreAcceptValidatorName='',$PreAcceptValidatorArguments=@()
     )
     $thread = $ThreadId
     for ($attempt = 0; $attempt -le $MaxRepairs; $attempt++) {
+        if ($null -ne $ConfirmedArtifact) {
+            $ConfirmedArtifact = Assert-MatrixStageArtifactIdentity $Paths $Stage $ConfirmedArtifact
+            if ($ConfirmedArtifactValidatorName) { $null = & $ConfirmedArtifactValidatorName $ConfirmedArtifact @ConfirmedArtifactValidatorArguments }
+        }
+        if ($PreAcceptValidatorName) { $null = & $PreAcceptValidatorName $Stage $attempt @PreAcceptValidatorArguments }
         $name = if ($attempt -eq 0) { "accept-$Stage" } else { "accept-$Stage-repair-$attempt" }
         $accepted = Accept-MatrixStage $Context $Paths $name $true
         if ($null -ne $accepted -and $accepted.ok) {
-            return [pscustomobject]@{ payload=$accepted; threadId=$thread; repairCount=$attempt }
+            if ($null -ne $ConfirmedArtifact) {
+                $ConfirmedArtifact = Assert-MatrixStageArtifactIdentity $Paths $Stage $ConfirmedArtifact
+                if ($ConfirmedArtifactValidatorName) { $null = & $ConfirmedArtifactValidatorName $ConfirmedArtifact @ConfirmedArtifactValidatorArguments }
+            }
+            return [pscustomobject]@{ payload=$accepted; threadId=$thread; repairCount=$attempt;confirmedArtifact=$ConfirmedArtifact }
         }
         if ($null -eq $accepted -or [string]$accepted.code -ne 'STAGE_CHECKS_FAILED' -or $attempt -eq $MaxRepairs) {
             $code = if ($null -eq $accepted) { 'NO_JSON_PAYLOAD' } else { [string]$accepted.code }
@@ -1018,8 +1058,9 @@ broaden scope, and do not restart discovery. When the artifact is ready for
 product-owner confirmation, end with exactly:
 OPERATOR_QUESTION: Please confirm the repaired $Stage artifact.
 "@
-        $repair = Invoke-MatrixDocumentStage $Context $Paths $Stage $Actor $HomeName $repairPrompt $thread
+        $repair = Invoke-MatrixDocumentStage $Context $Paths $Stage $Actor $HomeName $repairPrompt $thread $OperatorCriteria
         $thread = [string]$repair.threadId
+        if ($null -ne $ConfirmedArtifact) { $ConfirmedArtifact = $repair.artifact }
     }
 }
 
@@ -1651,7 +1692,7 @@ function Invoke-MatrixSpecRun {
     [pscustomobject]@{action='Run';campaign=$context.campaign;completed=$outcomes.Count;failed=$failures.Count;status='complete'}
 }
 
-function Invoke-MatrixFocusedTests($Context,$Paths,$Commands=$null) {
+function Invoke-MatrixFocusedTests($Context,$Paths,$Commands=$null,[string]$TestsLogName='tests.log') {
     $results = @()
     $combined = [Text.StringBuilder]::new()
     $index = 0
@@ -1691,7 +1732,7 @@ function Invoke-MatrixFocusedTests($Context,$Paths,$Commands=$null) {
         $null = $combined.AppendLine("EXIT_CODE: $($result.exitCode)")
         $results += [ordered]@{command=[string]$command;exitCode=$result.exitCode;timedOut=$result.timedOut}
     }
-    Write-MatrixText (Join-Path $Paths.evidence 'tests.log') $combined.ToString()
+    Write-MatrixText (Join-Path $Paths.evidence $TestsLogName) $combined.ToString()
     $results
 }
 
