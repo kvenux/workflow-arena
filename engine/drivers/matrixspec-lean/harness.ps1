@@ -467,7 +467,8 @@ function Get-LeanSafeRelativePath([string]$Path) {
 }
 
 function Test-LeanLoggedFileRead([string]$Command,[string]$FilePattern) {
-    return $Command -match "(?i)(?:Get-Content|\btype\b|\bcat\b|\bsed\b)[^\r\n]*$FilePattern"
+    $pattern = '(?im)(?:(?:Get-Content|\btype\b|\bcat\b|\bsed\b)[^\r\n]*' + $FilePattern + '|<[^\r\n]*' + $FilePattern + '(?=[''"\s]|$))'
+    return $Command -match $pattern
 }
 
 function Get-LeanDeclaredProductProjection($Context,$Paths) {

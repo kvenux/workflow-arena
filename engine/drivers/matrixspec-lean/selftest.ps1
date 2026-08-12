@@ -227,6 +227,7 @@ try {
     Assert-LeanSelfTest ($checkpoint.receiptPath -eq 'matspec/changes/change-1/focused-verification.json') 'Receipt storage must follow the active Spec directory rather than the logical change ID.'
     Assert-LeanSelfTest (Test-LeanLoggedFileRead '/bin/zsh -lc "sed -n ''1,240p'' .agents/skills/matspec/SKILL.md"' '\.agents[/\\]+skills[/\\]+matspec[/\\]+SKILL\.md') 'Audit must recognize a sed-based skill read.'
     Assert-LeanSelfTest (Test-LeanLoggedFileRead '/bin/zsh -lc "sed -n ''1,260p'' matspec/changes/change-1/delta-spec.md"' 'delta-spec\.md') 'Audit must recognize a sed-based Change Spec read.'
+    Assert-LeanSelfTest (Test-LeanLoggedFileRead '/bin/zsh -lc ''tee /private/tmp/spec.md < matspec/changes/change-1/delta-spec.md''' 'delta-spec\.md') 'Audit must recognize an input-redirection Change Spec read.'
     Assert-LeanSelfTest (-not (Test-LeanLoggedFileRead '/bin/zsh -lc "printf delta-spec.md"' 'delta-spec\.md')) 'Audit must not treat a path mention as a file read.'
     Assert-LeanSelfTest (Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint) 'Current receipt and product projection must pass the terminal gate.'
     Write-MatrixText (Join-Path $worktree 'outside-declared-projection.txt') "unrelated`n"
