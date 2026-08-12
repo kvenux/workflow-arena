@@ -96,6 +96,8 @@ $sharedNaEscapeSpec = $sharedNaSpec.Replace('N/A：本变更只有一个 REQ，�
 Assert-LeanThrows { Assert-LeanChangeSpec $sharedNaEscapeSpec 'change-1' 'base-1' } 'only section entry' 'A justified N/A must not hide additional rules.'
 $sharedTableSpec = [regex]::Replace($validSpec,'(?s)(## 4\. 跨义务语义\s*).*?(\s*## 5\. 决策闭合)',"`$1`n| 适用于 | 共享语义 |`n|---|---|`n| REQ-FIELDS / CLI list | 空值使用现有默认字段 |`n`$2")
 Assert-LeanSelfTest (@(Get-LeanChangeSpecFindings $sharedTableSpec 'change-1' 'base-1').Count -eq 0) 'Cross-obligation rules may use a scoped Markdown table.'
+$combinedSharedBulletSpec = $validSpec.Replace("- 适用于：REQ-FIELDS / CLI list JSON`n- 共享语义：字段顺序以用户输入为准；空值使用现有默认字段。",'- 适用于：REQ-FIELDS / CLI list JSON；共享语义：字段顺序以用户输入为准；空值使用现有默认字段。')
+Assert-LeanSelfTest (@(Get-LeanChangeSpecFindings $combinedSharedBulletSpec 'change-1' 'base-1').Count -eq 0) 'A scoped shared-semantics rule may keep both labels in one bullet.'
 $closureTableSpec = [regex]::Replace($validSpec,'(?s)(## 5\. 决策闭合\s*).*$',"`$1`n| 项目 | 状态 |`n|---|---|`n| 开放决策 | 无 |`n| 已知合同冲突 | 无 |")
 Assert-LeanSelfTest (@(Get-LeanChangeSpecFindings $closureTableSpec 'change-1' 'base-1').Count -eq 0) 'Decision closure may use a Markdown table without creating another authority.'
 Assert-LeanThrows { Assert-LeanChangeSpec ($validSpec.Replace('baseRevision: base-1',"baseRevision: base-1`nauthority: second")) 'change-1' 'base-1' } 'unsupported fields' 'Extra operational authority metadata must be rejected.'
@@ -126,11 +128,22 @@ function Invoke-MatrixStageTurn {
     [pscustomobject]@{summary=[pscustomobject]@{finalMessage=$script:stubFinalMessage;threadId=$script:stubThreadId}}
 }
 $binding = [pscustomobject]@{path='matspec/changes/change-1/delta-spec.md';sha256=('a' * 64)}
-Assert-LeanThrows { Invoke-LeanImplementationStage @{} @{} 'change-1' $binding 'specification-thread' } 'did not return MATSPEC_STAGE_READY' 'Legacy-only completion must fail before acceptance.'
-$script:stubFinalMessage = 'MATSPEC_STAGE_READY'
+$legacyTurn = Invoke-LeanImplementationStage @{} @{} 'change-1' $binding 'specification-thread'
+Assert-LeanSelfTest (-not $legacyTurn.terminalClassification.conformant -and $legacyTurn.terminalClassification.findings -contains 'competing-implementation-complete-line') 'Legacy-only completion must be recorded without terminating the implementation session.'
+$script:stubFinalMessage = "Implemented and verified the change.`n`nMATSPEC_STAGE_READY"
 $readyTurn = Invoke-LeanImplementationStage @{} @{} 'change-1' $binding 'specification-thread'
-Assert-LeanSelfTest ($readyTurn.summary.threadId -eq 'implementation-thread') 'READY must return the fresh implementation thread.'
+Assert-LeanSelfTest ($readyTurn.summary.threadId -eq 'implementation-thread' -and $readyTurn.terminalClassification.conformant) 'One standalone READY line may accompany an implementation summary.'
 Assert-LeanSelfTest ($script:capturedInvocation.actor -eq 'candidate-main' -and $script:capturedInvocation.homeName -eq 'candidate' -and $script:capturedInvocation.threadId -eq '') 'Implement must use candidate-main in candidate home with an empty requested thread.'
+$script:stubFinalMessage = "MATSPEC_STAGE_READY`nMATSPEC_STAGE_READY"
+$duplicateReadyTurn = Invoke-LeanImplementationStage @{} @{} 'change-1' $binding 'specification-thread'
+Assert-LeanSelfTest (-not $duplicateReadyTurn.terminalClassification.conformant -and $duplicateReadyTurn.terminalClassification.findings -contains 'duplicate-ready-line') 'Duplicate READY lines must be recorded without throwing.'
+$script:stubFinalMessage = 'Implementation work is complete.'
+$missingReadyTurn = Invoke-LeanImplementationStage @{} @{} 'change-1' $binding 'specification-thread'
+Assert-LeanSelfTest (-not $missingReadyTurn.terminalClassification.conformant -and $missingReadyTurn.terminalClassification.findings -contains 'missing-ready-line') 'A missing READY line must be recorded without throwing.'
+$script:stubFinalMessage = "MATSPEC_STAGE_READY`nIMPLEMENTATION_COMPLETE"
+$competingTurn = Invoke-LeanImplementationStage @{} @{} 'change-1' $binding 'specification-thread'
+Assert-LeanSelfTest (-not $competingTurn.terminalClassification.conformant -and $competingTurn.terminalClassification.readyLineCount -eq 1 -and $competingTurn.terminalClassification.competingMarkerLineCount -eq 1) 'READY plus a competing legacy marker must be recorded without throwing.'
+$script:stubFinalMessage = 'MATSPEC_STAGE_READY'
 $script:stubThreadId = ''
 Assert-LeanThrows { Invoke-LeanImplementationStage @{} @{} 'change-1' $binding 'specification-thread' } 'must both be present' 'An empty implementation thread must fail.'
 $script:stubThreadId = 'specification-thread'
@@ -174,46 +187,21 @@ try {
     Assert-LeanThrows { Invoke-MatrixStageAcceptance @{} $paths 'delta-spec' 'specification-thread' 'candidate-spec' 'generation' 2 $artifact } 'changed after Operator confirmation' 'Spec mutation after confirmation must fail before accept.'
     Assert-LeanSelfTest ($script:acceptCalls -eq 0) 'Mutated confirmed bytes must not reach MatrixSpec accept.'
 
-    Write-MatrixText $specPath $validSpec
+    Write-MatrixText $specPath ($validSpec.Replace('- 变更类型：modified','- 变更类型：TBD'))
     $artifact = Get-MatrixStageArtifact $paths 'delta-spec'
-    $repairedSpec = $validSpec.Replace('让列表命令返回已选字段','让列表命令稳定返回已选字段')
     $script:acceptCalls = 0
+    $script:runtimeStage = 'delta-spec'
     function Accept-MatrixStage {
         param($Context,$Paths,[string]$Name,[bool]$AllowFailure=$false)
         $script:acceptCalls++
-        if ($script:acceptCalls -eq 1) {
-            return [pscustomobject]@{ok=$false;code='STAGE_CHECKS_FAILED';findings=@([pscustomobject]@{code='H052';message='repair'})}
-        }
         [pscustomobject]@{ok=$true;completed=$false}
     }
-    function Invoke-MatrixDocumentStage {
-        param($Context,$Paths,[string]$Stage,[string]$Actor,[string]$HomeName,[string]$Prompt,[string]$ThreadId='',[string]$OperatorCriteria='')
-        Write-MatrixText (Join-Path $Paths.worktree 'matspec/changes/change-1/delta-spec.md') $script:repairedSpecForStub
-        if ($script:advanceRuntimeAfterRepair) { $script:runtimeStage = 'implementation' }
-        [pscustomobject]@{threadId=$ThreadId;artifact=(Get-MatrixStageArtifact $Paths $Stage)}
-    }
-    $script:advanceRuntimeAfterRepair = $false
-    $script:repairedSpecForStub = $validSpec.Replace('- 变更类型：modified','- 变更类型：TBD')
-    Assert-LeanThrows { Invoke-LeanChangeSpecAcceptance @{} $paths 'specification-thread' $artifact 'change-1' 'base-1' } '变更类型' 'A MatrixSpec repair must satisfy Lean structure before the next accept.'
-    Assert-LeanSelfTest ($script:acceptCalls -eq 1) 'An invalid repaired Change Spec must not reach a second accept.'
-    Write-MatrixText $specPath $validSpec
-    $artifact = Get-MatrixStageArtifact $paths 'delta-spec'
-    $script:acceptCalls = 0
-    $script:runtimeStage = 'delta-spec'
-    $script:advanceRuntimeAfterRepair = $true
-    $script:repairedSpecForStub = $repairedSpec
-    Assert-LeanThrows { Invoke-LeanChangeSpecAcceptance @{} $paths 'specification-thread' $artifact 'change-1' 'base-1' } 'runtime is at implementation' 'Every repaired Spec accept attempt must recheck the runtime stage.'
-    Assert-LeanSelfTest ($script:acceptCalls -eq 1) 'Runtime stage drift after repair must block the second accept.'
-    Write-MatrixText $specPath $validSpec
-    $artifact = Get-MatrixStageArtifact $paths 'delta-spec'
-    $script:acceptCalls = 0
-    $script:runtimeStage = 'delta-spec'
-    $script:advanceRuntimeAfterRepair = $false
-    $script:repairedSpecForStub = $repairedSpec
-    $repaired = Invoke-LeanChangeSpecAcceptance @{} $paths 'specification-thread' $artifact 'change-1' 'base-1'
-    Assert-LeanSelfTest ($script:acceptCalls -eq 2 -and $repaired.confirmedArtifact.sha256 -ne $artifact.sha256) 'A repaired artifact must receive a new Operator-bound digest before acceptance.'
+    $acceptedWithFinding = Invoke-LeanChangeSpecAcceptance @{} $paths 'specification-thread' $artifact 'change-1' 'base-1'
+    Assert-LeanSelfTest ($script:acceptCalls -eq 1) 'A Controller structure finding must not stop the Spec handoff.'
+    Assert-LeanSelfTest (@($acceptedWithFinding.structureFindings | Where-Object { $_ -match '变更类型' }).Count -eq 1) 'A non-blocking Spec structure finding must remain recorded.'
 
-    $specBinding = New-LeanConfirmedSpecBinding $paths $repaired.confirmedArtifact 'change-1' 'base-1'
+    $specBinding = New-LeanConfirmedSpecBinding $paths $acceptedWithFinding.confirmedArtifact 'change-1' 'base-1'
+    $repairedSpec = Get-Content -Raw -LiteralPath $specPath
     $productRoot = Join-Path $worktree 'src'
     [IO.Directory]::CreateDirectory($productRoot) | Out-Null
     $productFile = Join-Path $productRoot 'feature.txt'
@@ -229,9 +217,9 @@ try {
     Assert-LeanSelfTest (Test-LeanLoggedFileRead '/bin/zsh -lc "sed -n ''1,260p'' matspec/changes/change-1/delta-spec.md"' 'delta-spec\.md') 'Audit must recognize a sed-based Change Spec read.'
     Assert-LeanSelfTest (Test-LeanLoggedFileRead '/bin/zsh -lc ''tee /private/tmp/spec.md < matspec/changes/change-1/delta-spec.md''' 'delta-spec\.md') 'Audit must recognize an input-redirection Change Spec read.'
     Assert-LeanSelfTest (-not (Test-LeanLoggedFileRead '/bin/zsh -lc "printf delta-spec.md"' 'delta-spec\.md')) 'Audit must not treat a path mention as a file read.'
-    Assert-LeanSelfTest (Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint) 'Current receipt and product projection must pass the terminal gate.'
+    Assert-LeanSelfTest ([bool](Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint).passed) 'Current receipt and product projection must pass the terminal gate.'
     Write-MatrixText (Join-Path $worktree 'outside-declared-projection.txt') "unrelated`n"
-    Assert-LeanSelfTest (Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint) 'Files outside declared productDiffPaths must not stale focused evidence.'
+    Assert-LeanSelfTest ([bool](Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint).passed) 'Files outside declared productDiffPaths must not stale focused evidence.'
     $implementationLogPath = Join-Path $evidence 'implementation-focused-tests.log'
     $implementationLog = Get-Content -Raw -LiteralPath $implementationLogPath
     Write-MatrixText $implementationLogPath 'tampered log'
@@ -256,7 +244,8 @@ try {
     }
     $redCheckpoint = Write-LeanFocusedVerificationReceipt $redContext $paths 'logical-change-id' $specBinding
     Assert-LeanSelfTest ($redCheckpoint.status -eq 'red') 'A failed controller test command must produce a red checkpoint.'
-    Assert-LeanThrows { Assert-LeanCurrentFocusedVerification $redContext $paths 'logical-change-id' $specBinding $redCheckpoint } 'no controller-owned green' 'A red checkpoint must never reach terminal acceptance.'
+    $redReceipt = Assert-LeanCurrentFocusedVerification $redContext $paths 'logical-change-id' $specBinding $redCheckpoint
+    Assert-LeanSelfTest (-not [bool]$redReceipt.passed) 'A current red receipt must pass evidence-integrity checks while preserving passed=false.'
 
     $overlayRecords = @()
     foreach ($entry in @(

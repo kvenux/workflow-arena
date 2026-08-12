@@ -586,6 +586,51 @@ function Initialize-MatrixPythonRuntime($Context,$Paths,$Runtime,[string]$Baseli
     [pscustomobject]$receipt
 }
 
+function Install-MatrixTaskRuntimeVersion($Context,$Paths,[string]$SourceCheckout) {
+    $assets = Get-MatrixValue $Context.task 'assets' $null
+    $declared = [string](Get-MatrixValue $assets 'runtimeVersion' '')
+    $source = if ([string]::IsNullOrWhiteSpace($declared)) {
+        Join-Path $SourceCheckout 'src\_pytest\_version.py'
+    }
+    else {
+        Resolve-MatrixPath $Context.workspace $declared
+    }
+    $target = Join-Path $Paths.worktree 'src\_pytest\_version.py'
+
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+        if (-not [string]::IsNullOrWhiteSpace($declared)) {
+            throw "Missing declared runtimeVersion asset: $declared"
+        }
+        return $null
+    }
+
+    $sourceSha256 = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()
+    if (Test-Path -LiteralPath $target) {
+        if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
+            throw "Runtime version target is not a file: $target"
+        }
+        $targetSha256 = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($targetSha256 -ne $sourceSha256) {
+            throw "Runtime version target hash mismatch: $target"
+        }
+    }
+    else {
+        [IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
+        Copy-Item -LiteralPath $source -Destination $target
+        $targetSha256 = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($targetSha256 -ne $sourceSha256) {
+            throw "Runtime version copy hash mismatch: $target"
+        }
+    }
+
+    [pscustomobject][ordered]@{
+        source = $source
+        target = $target
+        sha256 = $sourceSha256
+        declared = -not [string]::IsNullOrWhiteSpace($declared)
+    }
+}
+
 function Copy-MatrixTaskAssets($Context) {
     [IO.Directory]::CreateDirectory($Context.campaign) | Out-Null
     $copies = [ordered]@{
@@ -670,13 +715,10 @@ function Invoke-MatrixSpecPrepare {
             }
         }
 
-        # Hatch-generated pytest checkouts need this untracked module. It is
-        # present in the sealed baseline but is not created by git worktree.
-        $baselineVersion = Join-Path $sourceCheckout 'src\_pytest\_version.py'
-        $worktreeVersion = Join-Path $paths.worktree 'src\_pytest\_version.py'
-        if ((Test-Path -LiteralPath $baselineVersion -PathType Leaf) -and -not (Test-Path -LiteralPath $worktreeVersion)) {
-            Copy-Item -LiteralPath $baselineVersion -Destination $worktreeVersion
-        }
+        # Hatch-generated pytest checkouts need this untracked module. Prefer
+        # an explicitly frozen task asset; older task packs fall back to the
+        # pinned source checkout that historically supplied the same file.
+        $null = Install-MatrixTaskRuntimeVersion $context $paths $sourceCheckout
         # Run the final-worktree interpreter and optional focused command
         # preflight only after every declared runtime link and task-specific
         # untracked input has been materialized.

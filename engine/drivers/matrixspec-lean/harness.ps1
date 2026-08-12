@@ -188,6 +188,15 @@ function Get-LeanSharedSemanticsFindings([string[]]$Lines) {
     $ruleCount = 0
     while ($index -lt $items.Count) {
         if ($items[$index].trim -match '^#{3,6}\s+') { $index++; continue }
+        $combined = [regex]::Match($items[$index].trim,'^(?:-\s*)?适用于\s*[：:]\s*(.+?)\s*[；;]\s*共享语义\s*[：:]\s*(.+)$')
+        if ($combined.Success) {
+            $ruleCount++
+            if (-not (Test-LeanConcreteValue $combined.Groups[1].Value) -or -not (Test-LeanConcreteValue $combined.Groups[2].Value)) {
+                $findings.Add("shared-semantics: rule $ruleCount has incomplete applicability or semantics")
+            }
+            $index++
+            continue
+        }
         $inline = [regex]::Match($items[$index].trim,'^(?:-\s*)?适用于\s+(.+?)\s*[：:]\s*(.+)$')
         if ($inline.Success) {
             $ruleCount++
@@ -352,40 +361,15 @@ function Assert-LeanStageBeforeAccept([string]$ExpectedStage,[int]$Attempt,$Cont
 
 function Invoke-LeanChangeSpecAcceptance {
     param($Context,$Paths,[string]$ThreadId,$Artifact,[string]$ChangeId,[string]$BaseRevision,[int]$MaxRepairs=2)
-    $thread = $ThreadId
-    $currentArtifact = $Artifact
-    $criteria = Get-LeanOperatorConfirmationCriteria
-    for ($attempt = 0; $attempt -le $MaxRepairs; $attempt++) {
-        if ($null -eq $currentArtifact) { throw 'Lean Change Spec is missing after Operator confirmation.' }
-        $findings = @(Get-LeanChangeSpecFindings ([string]$currentArtifact.content) $ChangeId $BaseRevision)
-        if (-not $findings.Count) {
-            $accepted = Invoke-MatrixStageAcceptance $Context $Paths 'delta-spec' $thread 'candidate-spec' 'generation' `
-                -MaxRepairs 2 -ConfirmedArtifact $currentArtifact -OperatorCriteria $criteria `
-                -ConfirmedArtifactValidatorName 'Assert-LeanChangeSpecArtifact' `
-                -ConfirmedArtifactValidatorArguments @($ChangeId,$BaseRevision) `
-                -PreAcceptValidatorName 'Assert-LeanStageBeforeAccept' `
-                -PreAcceptValidatorArguments @($Context,$Paths)
-            $acceptedArtifact = $accepted.confirmedArtifact
-            if ($null -eq $acceptedArtifact) { throw 'Lean Change Spec acceptance lost the Operator-confirmed artifact identity.' }
-            $null = Assert-LeanChangeSpec ([string]$acceptedArtifact.content) $ChangeId $BaseRevision
-            return $accepted
-        }
-        if ($attempt -eq $MaxRepairs) { throw "Lean Change Spec remained structurally incomplete after $MaxRepairs repairs." }
-        $repairPrompt = @"
-The controller cannot accept the Operator-confirmed Change Spec because its
-semi-fixed structure is incomplete:
-
-- $($findings -join "`n- ")
-
-Revise only the current delta-spec.md. Preserve confirmed product decisions and
-do not broaden scope. When the exact artifact is ready for semantic confirmation,
-end with exactly:
-OPERATOR_QUESTION: Please confirm the repaired Lean Change Spec artifact.
-"@
-        $repair = Invoke-MatrixDocumentStage $Context $Paths 'delta-spec' 'candidate-spec' 'generation' $repairPrompt $thread $criteria
-        $thread = [string]$repair.threadId
-        $currentArtifact = $repair.artifact
-    }
+    if ($null -eq $Artifact) { throw 'Lean Change Spec is missing after Operator confirmation.' }
+    $findings = @(Get-LeanChangeSpecFindings ([string]$Artifact.content) $ChangeId $BaseRevision)
+    $accepted = Invoke-MatrixStageAcceptance $Context $Paths 'delta-spec' $ThreadId 'candidate-spec' 'generation' `
+        -MaxRepairs 0 -ConfirmedArtifact $Artifact -OperatorCriteria (Get-LeanOperatorConfirmationCriteria) `
+        -PreAcceptValidatorName 'Assert-LeanStageBeforeAccept' `
+        -PreAcceptValidatorArguments @($Context,$Paths)
+    if ($null -eq $accepted.confirmedArtifact) { throw 'Lean Change Spec acceptance lost the Operator-confirmed artifact identity.' }
+    $accepted | Add-Member -NotePropertyName structureFindings -NotePropertyValue $findings -Force
+    $accepted
 }
 
 function Assert-LeanRuntimeStage($Context,$Paths,[string]$ExpectedStage,[string]$EvidenceName) {
@@ -408,7 +392,6 @@ function Assert-LeanSpecificationResumeAllowed($Context,$Paths,$Existing) {
 
 function New-LeanConfirmedSpecBinding($Paths,$Artifact,[string]$ChangeId,[string]$BaseRevision) {
     $current = Assert-MatrixStageArtifactIdentity $Paths 'delta-spec' $Artifact
-    $null = Assert-LeanChangeSpec ([string]$current.content) $ChangeId $BaseRevision
     $frozenName = 'frozen-delta-spec.md'
     $frozenPath = Join-Path $Paths.evidence $frozenName
     Copy-Item -LiteralPath $current.path -Destination $frozenPath -Force
@@ -448,13 +431,27 @@ function Assert-LeanInstalledOverlays($Paths) {
     $true
 }
 
+function Get-LeanImplementationTerminalClassification([string]$FinalMessage) {
+    $lines = @(([string]$FinalMessage -split '\r?\n') | ForEach-Object { $_.Trim() })
+    $readyLineCount = @($lines | Where-Object { $_ -ceq 'MATSPEC_STAGE_READY' }).Count
+    $legacyLineCount = @($lines | Where-Object { $_ -ceq 'IMPLEMENTATION_COMPLETE' }).Count
+    $findings = [Collections.Generic.List[string]]::new()
+    if ($readyLineCount -eq 0) { $findings.Add('missing-ready-line') }
+    elseif ($readyLineCount -gt 1) { $findings.Add('duplicate-ready-line') }
+    if ($legacyLineCount -gt 0) { $findings.Add('competing-implementation-complete-line') }
+    [pscustomobject][ordered]@{
+        conformant=($readyLineCount -eq 1 -and $legacyLineCount -eq 0)
+        readyLineCount=$readyLineCount
+        competingMarkerLineCount=$legacyLineCount
+        findings=@($findings)
+    }
+}
+
 function Invoke-LeanImplementationStage($Context,$Paths,[string]$ChangeId,$SpecBinding,[string]$SpecificationThreadId) {
     $prompt = New-LeanImplementationPrompt $ChangeId ([string]$SpecBinding.path) ([string]$SpecBinding.sha256)
     $turn = Invoke-MatrixStageTurn $Context $Paths 'candidate-main' 'candidate' $prompt '' -AllowMissingSentinel $true
-    if ([string]$turn.summary.finalMessage.Trim() -ne 'MATSPEC_STAGE_READY') {
-        throw 'Lean implementation did not return MATSPEC_STAGE_READY.'
-    }
     $null = Assert-LeanFreshImplementationThread $SpecificationThreadId ([string]$turn.summary.threadId)
+    $turn | Add-Member -NotePropertyName terminalClassification -NotePropertyValue (Get-LeanImplementationTerminalClassification ([string]$turn.summary.finalMessage)) -Force
     $turn
 }
 
@@ -541,9 +538,9 @@ function Write-LeanFocusedVerificationReceipt($Context,$Paths,[string]$ChangeId,
 }
 
 function Assert-LeanCurrentFocusedVerification($Context,$Paths,[string]$ChangeId,$SpecBinding,$Checkpoint) {
-    if ($null -eq $Checkpoint -or [string](Get-MatrixValue $Checkpoint 'status' '') -ne 'green') {
-        throw 'Lean implementation has no controller-owned green focused verification checkpoint.'
-    }
+    if ($null -eq $Checkpoint) { throw 'Lean implementation has no controller-owned focused verification checkpoint.' }
+    $checkpointStatus = [string](Get-MatrixValue $Checkpoint 'status' '')
+    if ($checkpointStatus -notin @('green','red')) { throw 'Lean focused verification checkpoint has an invalid status.' }
     $receiptRelative = Get-LeanSafeRelativePath ([string](Get-MatrixValue $Checkpoint 'receiptPath' ''))
     $receiptPath = Join-Path $Paths.worktree $receiptRelative
     if (-not (Test-Path -LiteralPath $receiptPath -PathType Leaf)) { throw 'Lean focused verification receipt is missing.' }
@@ -576,11 +573,13 @@ function Assert-LeanCurrentFocusedVerification($Context,$Paths,[string]$ChangeId
         throw 'Lean focused verification test log does not match its receipt.'
     }
     $passed = @($receipt.results).Count -gt 0 -and (Test-MatrixFocusedTestsPassed @($receipt.results))
-    if ([bool]$receipt.passed -ne $passed -or -not $passed) { throw 'Lean focused verification is not green.' }
+    if ([bool]$receipt.passed -ne $passed) { throw 'Lean focused verification receipt has an inconsistent passed result.' }
+    $expectedStatus = if ($passed) { 'green' } else { 'red' }
+    if ($checkpointStatus -ne $expectedStatus) { throw 'Lean focused verification checkpoint status does not match its receipt.' }
     $projection = Get-LeanDeclaredProductProjection $Context $Paths
     if ([string]$projection.sha256 -ne [string]$receipt.productProjectionSha256 -or
         [string]$projection.sha256 -ne [string](Get-MatrixValue $Checkpoint 'productProjectionSha256' '')) {
         throw 'Lean focused verification is stale for the current product projection.'
     }
-    $true
+    $receipt
 }

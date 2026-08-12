@@ -60,6 +60,50 @@ try {
         if (@($failedRuntimeAudit.commands).Count -ne 1 -or $failedRuntimeAudit.commands[0].exitCode -ne 17) { throw 'A failed runtime command preflight did not leave an evidence receipt.' }
     }
 
+    $runtimeAssetRoot = Join-Path $testRoot 'runtime-version-assets'
+    $declaredAsset = Join-Path $runtimeAssetRoot 'declared-version.py'
+    $sourceCheckout = Join-Path $runtimeAssetRoot 'source-checkout'
+    $fallbackVersion = Join-Path $sourceCheckout 'src\_pytest\_version.py'
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $declaredAsset)) | Out-Null
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $fallbackVersion)) | Out-Null
+    Write-MatrixText $declaredAsset "version = 'declared'`n"
+    Write-MatrixText $fallbackVersion "version = 'fallback'`n"
+
+    $declaredPaths = [pscustomobject]@{worktree=Join-Path $runtimeAssetRoot 'declared-worktree'}
+    [IO.Directory]::CreateDirectory($declaredPaths.worktree) | Out-Null
+    $declaredContext = [pscustomobject]@{
+        workspace=$testRoot
+        task=[pscustomobject]@{assets=[pscustomobject]@{runtimeVersion='runtime-version-assets/declared-version.py'}}
+    }
+    $declaredRecord = Install-MatrixTaskRuntimeVersion $declaredContext $declaredPaths $sourceCheckout
+    $declaredTarget = Join-Path $declaredPaths.worktree 'src\_pytest\_version.py'
+    if (-not $declaredRecord.declared -or (Get-Content -Raw -LiteralPath $declaredTarget) -ne "version = 'declared'`n") {
+        throw 'Declared runtimeVersion asset did not override the source fallback.'
+    }
+    if ([string]$declaredRecord.sha256 -ne (Get-FileHash -LiteralPath $declaredTarget -Algorithm SHA256).Hash.ToLowerInvariant()) {
+        throw 'Declared runtimeVersion materialization did not preserve its hash.'
+    }
+    $null = Install-MatrixTaskRuntimeVersion $declaredContext $declaredPaths $sourceCheckout
+    Write-MatrixText $declaredTarget "version = 'drift'`n"
+    Assert-Throws { $null = Install-MatrixTaskRuntimeVersion $declaredContext $declaredPaths $sourceCheckout } 'A drifted runtimeVersion target was accepted.'
+
+    $missingContext = [pscustomobject]@{
+        workspace=$testRoot
+        task=[pscustomobject]@{assets=[pscustomobject]@{runtimeVersion='runtime-version-assets/missing.py'}}
+    }
+    $missingPaths = [pscustomobject]@{worktree=Join-Path $runtimeAssetRoot 'missing-worktree'}
+    [IO.Directory]::CreateDirectory($missingPaths.worktree) | Out-Null
+    Assert-Throws { $null = Install-MatrixTaskRuntimeVersion $missingContext $missingPaths $sourceCheckout } 'A missing declared runtimeVersion asset was accepted.'
+
+    $fallbackContext = [pscustomobject]@{workspace=$testRoot;task=[pscustomobject]@{assets=[pscustomobject]@{}}}
+    $fallbackPaths = [pscustomobject]@{worktree=Join-Path $runtimeAssetRoot 'fallback-worktree'}
+    [IO.Directory]::CreateDirectory($fallbackPaths.worktree) | Out-Null
+    $fallbackRecord = Install-MatrixTaskRuntimeVersion $fallbackContext $fallbackPaths $sourceCheckout
+    $fallbackTarget = Join-Path $fallbackPaths.worktree 'src\_pytest\_version.py'
+    if ($fallbackRecord.declared -or (Get-Content -Raw -LiteralPath $fallbackTarget) -ne "version = 'fallback'`n") {
+        throw 'Undeclared runtimeVersion source fallback was not preserved.'
+    }
+
     $campaign = Join-Path $testRoot 'judge-campaign'
     $baselineRoot = Join-Path $testRoot 'judge-baseline'
     foreach ($directory in @(
@@ -136,9 +180,12 @@ try {
     foreach ($directory in @($stageTurnPaths.evidence,$stageTurnPaths.worktree,$stageTurnPaths.homeRoot)) {
         [IO.Directory]::CreateDirectory($directory) | Out-Null
     }
-    $stageTurnContext = [pscustomobject]@{experiment=[pscustomobject]@{
-        model='model';reasoningEffort='high';driverConfig=[pscustomobject]@{candidateTimeoutMinutes=1}
-    }}
+    $stageTurnContext = [pscustomobject]@{
+        task=[pscustomobject]@{}
+        experiment=[pscustomobject]@{
+            model='model';reasoningEffort='high';driverConfig=[pscustomobject]@{candidateTimeoutMinutes=1}
+        }
+    }
     $script:stageTurnFinalMessage = 'Created the requested artifact.'
     function Invoke-MatrixCodexTurn {
         param($Worktree,$CodexHome,$Prompt,$LogRoot,$Actor,$Turn,$Model,$Effort,$TimeoutMinutes,$ThreadId)

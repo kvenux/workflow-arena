@@ -17,7 +17,7 @@ $ErrorActionPreference = 'Stop'
 function Write-LeanRunState {
     param(
         [string]$StatePath,$Paths,$Row,[string]$RunId,[string]$Status,[DateTime]$Started,
-        [string]$SpecificationThreadId,[string]$ImplementationThreadId,$ConfirmedSpec,$ControllerGate
+        [string]$SpecificationThreadId,[string]$ImplementationThreadId,$ConfirmedSpec,$ControllerGate,$TerminalClassification,$ControllerRecovery
     )
     $candidateLogs = @(Get-ChildItem -LiteralPath $Paths.evidence -Filter 'candidate-*.jsonl' -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -ExpandProperty FullName)
     $specLogs = @(Get-ChildItem -LiteralPath $Paths.evidence -Filter 'candidate-spec-*.jsonl' -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -ExpandProperty FullName)
@@ -29,6 +29,12 @@ function Write-LeanRunState {
         wallClockSeconds=[math]::Round(([DateTime]::UtcNow-$Started).TotalSeconds,3)
         specificationThreadId=$SpecificationThreadId;mainThreadId=$ImplementationThreadId
         confirmedSpec=$ConfirmedSpec;controllerGate=$ControllerGate
+        terminalClassification=$TerminalClassification
+        productVerification=if ($null -eq $ControllerGate) { $null } else { [ordered]@{
+            status=if ([string]$ControllerGate.status -eq 'green') { 'passed' } else { 'failed' }
+            workflowBlocking=$false
+        }}
+        controllerRecovery=$ControllerRecovery
         candidate=(Get-MatrixLogSummary $candidateLogs)
         specAgent=(Get-MatrixLogSummary $specLogs)
         implementationAgent=(Get-MatrixLogSummary $implementationLogs)
@@ -45,18 +51,25 @@ function Invoke-LeanOneRun($Context, $Row, [bool]$Resume = $false) {
     if ([string]::IsNullOrWhiteSpace($baseRevision)) { throw 'Lean Change Spec requires the controller baseline revision.' }
     $candidateHome = Join-Path $paths.homeRoot 'candidate'
     $resumeSpecification = $false
+    $resumeImplementation = $false
     $existing = $null
     $specThread = ''
     $implementationThread = ''
     $specBinding = $null
     $controllerGate = $null
+    $terminalClassification = $null
+    $controllerRecovery = $null
     if (Test-Path -LiteralPath $statePath -PathType Leaf) {
         $existing = Read-MatrixJson $statePath
         if ($existing.status -eq 'completed') { return $existing }
         $specThread = [string](Get-MatrixValue $existing 'specificationThreadId' '')
         $implementationThread = [string](Get-MatrixValue $existing 'mainThreadId' '')
+        if ([string]::IsNullOrWhiteSpace($implementationThread)) {
+            $implementationThread = [string](Get-MatrixValue (Get-MatrixValue $existing 'implementationAgent' $null) 'threadId' '')
+        }
         $specBinding = Get-MatrixValue $existing 'confirmedSpec' $null
         $controllerGate = Get-MatrixValue $existing 'controllerGate' $null
+        $terminalClassification = Get-MatrixValue $existing 'terminalClassification' $null
         $acceptedPath = Join-Path $paths.evidence 'accept-implementation.stdout.txt'
         if ($Resume -and (Test-Path -LiteralPath $acceptedPath -PathType Leaf)) {
             $accepted = Read-MatrixJson $acceptedPath
@@ -82,17 +95,26 @@ function Invoke-LeanOneRun($Context, $Row, [bool]$Resume = $false) {
                 return $existing
             }
         }
-        if ($Resume) { $resumeSpecification = Assert-LeanSpecificationResumeAllowed $Context $paths $existing }
+        if ($Resume -and $null -ne $specBinding -and -not [string]::IsNullOrWhiteSpace($implementationThread)) {
+            $null = Assert-LeanRuntimeStage $Context $paths 'implementation' 'resume-implementation-stage'
+            $resumeImplementation = $true
+            $controllerRecovery = [ordered]@{
+                reason='resume completed Implement evidence under non-blocking Controller policy'
+                previousStatus=[string]$existing.status
+                recoveredAtUtc=$null
+            }
+        }
+        elseif ($Resume) { $resumeSpecification = Assert-LeanSpecificationResumeAllowed $Context $paths $existing }
         else { throw "$runId has partial state; pass -Resume for stage-aware recovery." }
     }
 
-    $started = if ($resumeSpecification) { ([DateTime]$existing.startedAtUtc).ToUniversalTime() } else { [DateTime]::UtcNow }
+    $started = if ($resumeSpecification -or $resumeImplementation) { ([DateTime]$existing.startedAtUtc).ToUniversalTime() } else { [DateTime]::UtcNow }
     $status = 'running'
     try {
         $currentRevision = ([string](Invoke-MatrixGit $paths.worktree rev-parse HEAD)).Trim()
         if ($currentRevision -ne $baseRevision) { throw 'Lean candidate worktree does not match the controller-provided base revision.' }
         $null = Assert-LeanInstalledOverlays $paths
-        if (-not $resumeSpecification) {
+        if (-not $resumeSpecification -and -not $resumeImplementation) {
             foreach ($file in @('matspec\specs\spec.md','matspec\specs\design.md')) {
                 if (Test-Path -LiteralPath (Join-Path $paths.worktree $file)) { throw "Lean unexpectedly exposes $file." }
             }
@@ -111,24 +133,55 @@ function Invoke-LeanOneRun($Context, $Row, [bool]$Resume = $false) {
 
         }
 
-        $specPrompt = if ($resumeSpecification) {
-            'Continue the current Lean Change Spec stage. Re-read only the current delta-spec artifact, close any remaining product decisions with the Operator, and request exact-artifact confirmation.'
-        }
-        else { New-LeanSpecificationPrompt $task $changeId $baseRevision }
-        $operatorCriteria = Get-LeanOperatorConfirmationCriteria
-        $specification = Invoke-MatrixDocumentStage $Context $paths 'delta-spec' 'candidate-spec' 'generation' $specPrompt $specThread $operatorCriteria
-        $specThread = [string]$specification.threadId
-        $acceptedSpec = Invoke-LeanChangeSpecAcceptance $Context $paths $specThread $specification.artifact $changeId $baseRevision
-        $specThread = [string]$acceptedSpec.threadId
-        $specBinding = New-LeanConfirmedSpecBinding $paths $acceptedSpec.confirmedArtifact $changeId $baseRevision
-        if ([string]$acceptedSpec.payload.continuation.nextAction -ne 'implement-from-spec') {
-            throw 'Lean did not hand the confirmed delta-spec directly to implementation.'
-        }
+        if (-not $resumeImplementation) {
+            $specPrompt = if ($resumeSpecification) {
+                'Continue the current Lean Change Spec stage. Re-read only the current delta-spec artifact, close any remaining product decisions with the Operator, and request exact-artifact confirmation.'
+            }
+            else { New-LeanSpecificationPrompt $task $changeId $baseRevision }
+            $operatorCriteria = Get-LeanOperatorConfirmationCriteria
+            $specification = Invoke-MatrixDocumentStage $Context $paths 'delta-spec' 'candidate-spec' 'generation' $specPrompt $specThread $operatorCriteria
+            $specThread = [string]$specification.threadId
+            $acceptedSpec = Invoke-LeanChangeSpecAcceptance $Context $paths $specThread $specification.artifact $changeId $baseRevision
+            $specThread = [string]$acceptedSpec.threadId
+            $specBinding = New-LeanConfirmedSpecBinding $paths $acceptedSpec.confirmedArtifact $changeId $baseRevision
+            $specBinding | Add-Member -NotePropertyName structureFindings -NotePropertyValue @($acceptedSpec.structureFindings) -Force
+            if ([string]$acceptedSpec.payload.continuation.nextAction -ne 'implement-from-spec') {
+                throw 'Lean did not hand the confirmed delta-spec directly to implementation.'
+            }
 
-        $implementation = Invoke-LeanImplementationStage $Context $paths $changeId $specBinding $specThread
-        $implementationThread = [string]$implementation.summary.threadId
+            $implementation = Invoke-LeanImplementationStage $Context $paths $changeId $specBinding $specThread
+            $implementationThread = [string]$implementation.summary.threadId
+            $terminalClassification = Get-MatrixValue $implementation 'terminalClassification' $null
+        }
+        else {
+            $implementationLogs = @(Get-ChildItem -LiteralPath $paths.evidence -Filter 'candidate-main-*.jsonl' -File | Sort-Object Name | Select-Object -ExpandProperty FullName)
+            $implementationSummary = Get-MatrixLogSummary $implementationLogs
+            if ([string]::IsNullOrWhiteSpace([string]$implementationSummary.threadId)) { throw 'Lean implementation recovery has no recorded Implement thread.' }
+            $null = Assert-LeanFreshImplementationThread $specThread ([string]$implementationSummary.threadId)
+            $terminalClassification = Get-LeanImplementationTerminalClassification ([string]$implementationSummary.finalMessage)
+            $preRecoveryState = Join-Path $paths.evidence 'state.pre-controller-recovery.json'
+            if (-not (Test-Path -LiteralPath $preRecoveryState -PathType Leaf)) { Copy-Item -LiteralPath $statePath -Destination $preRecoveryState }
+            $oldTestLog = Join-Path $paths.evidence 'implementation-focused-tests.log'
+            $oldTestLogCopy = Join-Path $paths.evidence 'implementation-focused-tests.pre-controller-recovery.log'
+            if ((Test-Path -LiteralPath $oldTestLog -PathType Leaf) -and -not (Test-Path -LiteralPath $oldTestLogCopy -PathType Leaf)) {
+                Copy-Item -LiteralPath $oldTestLog -Destination $oldTestLogCopy
+            }
+            $oldReceiptRelative = [string](Get-MatrixValue $controllerGate 'receiptPath' '')
+            if (-not [string]::IsNullOrWhiteSpace($oldReceiptRelative)) {
+                $oldReceipt = Join-Path $paths.worktree (Get-LeanSafeRelativePath $oldReceiptRelative)
+                $oldReceiptCopy = Join-Path $paths.evidence 'focused-verification.pre-controller-recovery.json'
+                if ((Test-Path -LiteralPath $oldReceipt -PathType Leaf) -and -not (Test-Path -LiteralPath $oldReceiptCopy -PathType Leaf)) {
+                    Copy-Item -LiteralPath $oldReceipt -Destination $oldReceiptCopy
+                }
+            }
+            $sourceCheckout = Resolve-MatrixPath $Context.workspace ([string]$Context.task.source.checkout)
+            $runtimeVersion = Install-MatrixTaskRuntimeVersion $Context $paths $sourceCheckout
+            if ($null -ne $runtimeVersion) {
+                Write-MatrixJson (Join-Path $paths.evidence 'runtime-version.controller-recovery.json') $runtimeVersion
+            }
+        }
         $controllerGate = Write-LeanFocusedVerificationReceipt $Context $paths $changeId $specBinding
-        Write-LeanRunState $statePath $paths $Row $runId 'running' $started $specThread $implementationThread $specBinding $controllerGate
+        Write-LeanRunState $statePath $paths $Row $runId 'running' $started $specThread $implementationThread $specBinding $controllerGate $terminalClassification $controllerRecovery
         $null = Assert-LeanCurrentFocusedVerification $Context $paths $changeId $specBinding $controllerGate
         $null = Assert-LeanRuntimeStage $Context $paths 'implementation' 'pre-accept-implementation'
         $acceptedImplementation = Accept-MatrixStage $Context $paths 'accept-implementation'
@@ -136,6 +189,7 @@ function Invoke-LeanOneRun($Context, $Row, [bool]$Resume = $false) {
         $null = Assert-LeanCurrentFocusedVerification $Context $paths $changeId $specBinding $controllerGate
         $done = Invoke-MatrixCli $Context $paths.worktree $candidateHome @('done','--json') $paths.evidence 'change-done'
         if ($null -eq $done.payload -or -not $done.payload.ok) { throw 'Lean change archive failed.' }
+        if ($null -ne $controllerRecovery) { $controllerRecovery.recoveredAtUtc = [DateTime]::UtcNow.ToString('o') }
 
         $forbidden = @('proposal.md','delta-design.md','tasks.md','validation.md','review.md')
         $unexpected = @(Get-ChildItem -LiteralPath (Join-Path $paths.worktree 'matspec') -File -Recurse -ErrorAction SilentlyContinue |
@@ -149,7 +203,7 @@ function Invoke-LeanOneRun($Context, $Row, [bool]$Resume = $false) {
         throw
     }
     finally {
-        Write-LeanRunState $statePath $paths $Row $runId $status $started $specThread $implementationThread $specBinding $controllerGate
+        Write-LeanRunState $statePath $paths $Row $runId $status $started $specThread $implementationThread $specBinding $controllerGate $terminalClassification $controllerRecovery
     }
     Read-MatrixJson $statePath
 }
@@ -162,17 +216,23 @@ function Invoke-LeanRun($ExperimentPath, $PlanPath, $InternalRunId, $Resume, $Dr
         return Invoke-LeanOneRun $context $row[0] $Resume
     }
     $pending = @($context.plan.rows | Where-Object {
-        -not (Test-Path -LiteralPath (Join-Path $context.campaign "runs\$($_.runId)\state.json") -PathType Leaf)
+        $candidateStatePath = Join-Path $context.campaign "runs\$($_.runId)\state.json"
+        if (-not (Test-Path -LiteralPath $candidateStatePath -PathType Leaf)) { return $true }
+        if (-not $Resume) { return $false }
+        $candidateState = Read-MatrixJson $candidateStatePath
+        [string]$candidateState.status -ne 'completed'
     })
     $experimentValue = $context.experimentPath
     $planValue = $PlanPath
     $driverValue = $DriverPath
+    $resumeValue = [bool]$Resume
     $outcomes = @($pending | ForEach-Object -Parallel {
+        $runId = [string]$_.runId
         try {
-            $null = & $using:driverValue -Action Run -ExperimentPath $using:experimentValue -PlanPath $using:planValue -InternalRunId ([string]$_.runId)
-            [pscustomobject]@{runId=[string]$_.runId;ok=$true;error=$null}
+            $null = & $using:driverValue -Action Run -ExperimentPath $using:experimentValue -PlanPath $using:planValue -InternalRunId $runId -Resume:$using:resumeValue
+            [pscustomobject]@{runId=$runId;ok=$true;error=$null}
         }
-        catch { [pscustomobject]@{runId=[string]$_.runId;ok=$false;error=$_.Exception.Message} }
+        catch { [pscustomobject]@{runId=$runId;ok=$false;error=$_.Exception.Message} }
     } -ThrottleLimit ([int]$context.experiment.driverConfig.maxParallel))
     Write-MatrixJson (Join-Path $context.campaign 'reports\run-outcomes.json') ([ordered]@{generatedAtUtc=[DateTime]::UtcNow.ToString('o');outcomes=$outcomes})
     $failures = @($outcomes | Where-Object { -not $_.ok })
@@ -239,7 +299,7 @@ function Invoke-LeanAudit($ExperimentPath, $PlanPath) {
         }
         if ($deltaReads -ne 1) { $findings += "implementation-delta-spec-read-count:$deltaReads" }
         $implementationSummary = Get-MatrixLogSummary @($implementationLogs.FullName)
-        if ([string]$implementationSummary.finalMessage.Trim() -ne 'MATSPEC_STAGE_READY') { $findings += 'implementation-ready-marker-missing' }
+        $terminalClassification = Get-LeanImplementationTerminalClassification ([string]$implementationSummary.finalMessage)
 
         $confirmedSpec = Get-MatrixValue $state 'confirmedSpec' $null
         $controllerGate = Get-MatrixValue $state 'controllerGate' $null
@@ -277,22 +337,24 @@ function Invoke-LeanAudit($ExperimentPath, $PlanPath) {
             $currentProjection = Get-LeanDeclaredProductProjection $context $paths
             if ([string]$receipt.deltaSpecSha256 -ne $confirmedSha256 -or
                 [string]$receipt.productProjectionSha256 -ne [string]$currentProjection.sha256 -or
-                [string](Get-MatrixValue $controllerGate 'productProjectionSha256' '') -ne [string]$currentProjection.sha256 -or
-                -not [bool]$receipt.passed -or -not (Test-MatrixFocusedTestsPassed @($receipt.results))) {
-                $findings += 'focused-receipt-not-current-green'
+                [string](Get-MatrixValue $controllerGate 'productProjectionSha256' '') -ne [string]$currentProjection.sha256) {
+                $findings += 'focused-receipt-not-current'
             }
         }
         if ($allSessionText -match '(?i)collaboration\.(?:spawn_agent|send_message|followup_task)|spawn_agent') { $findings += 'collaboration-call-observed' }
         if (@($allCommands | Where-Object { $_ -match '(?i)\bgit\s+(?:log|show|blame|reflog|rev-list)\b' }).Count) { $findings += 'git-history-access-observed' }
         if (@($allCommands | Where-Object { $_ -match '(?i)\b(?:curl|wget|Invoke-WebRequest|gh\s+api|gh\s+repo)\b' }).Count) { $findings += 'network-command-observed' }
         if ($unexpected.Count) { $findings += "forbidden-artifacts:$((@($unexpected.Name | Sort-Object -Unique)) -join ',')" }
-        if (@($tests | Where-Object { [int]$_.exitCode -ne 0 -or $_.timedOut }).Count) { $findings += 'focused-tests-failed' }
+        $focusedTestsPassed = @($tests | Where-Object { [int]$_.exitCode -ne 0 -or $_.timedOut }).Count -eq 0
         $audit = [ordered]@{
             runId=[string]$row.runId;profile='lean';passed=($findings.Count -eq 0);findings=$findings
             specificationThreadId=[string]$state.specificationThreadId;implementationThreadId=[string]$state.mainThreadId
             observedSpecificationThreadIds=@($specObservedThreads);observedImplementationThreadIds=@($implementationObservedThreads)
             confirmedDeltaSpecSha256=$confirmedSha256;controllerReceiptSha256=$checkpointReceiptSha256
-            implementationDeltaSpecReadCount=$deltaReads;focusedTestsPassed=(@($tests | Where-Object { [int]$_.exitCode -ne 0 -or $_.timedOut }).Count -eq 0)
+            implementationDeltaSpecReadCount=$deltaReads;focusedTestsPassed=$focusedTestsPassed
+            productVerificationStatus=if ($focusedTestsPassed) { 'passed' } else { 'failed' }
+            terminalConformant=[bool]$terminalClassification.conformant
+            terminalFindings=@($terminalClassification.findings)
         }
         Write-MatrixJson (Join-Path $paths.evidence 'treatment-audit.json') $audit
         $audit

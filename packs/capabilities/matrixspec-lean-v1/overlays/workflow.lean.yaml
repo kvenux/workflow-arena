@@ -17,32 +17,32 @@ stages:
         type: must_contain_heading
         value: "## 1. 目标、范围与非目标"
         message: Change Spec must define goal, scope, and non-goals.
-        enforceOnAccept: true
+        enforceOnAccept: false
       - code: H052002
         type: must_contain_heading
         value: "## 2. 变更义务"
         message: Change Spec must contain changed obligations.
-        enforceOnAccept: true
+        enforceOnAccept: false
       - code: H052003
         type: must_contain_heading
         value: "## 3. 必须保持不变的行为"
         message: Change Spec must state preserved behavior.
-        enforceOnAccept: true
+        enforceOnAccept: false
       - code: H052004
         type: must_contain_heading
         value: "## 4. 跨义务语义"
         message: Change Spec must close cross-obligation semantics.
-        enforceOnAccept: true
+        enforceOnAccept: false
       - code: H052005
         type: must_contain_heading
         value: "## 5. 决策闭合"
         message: Change Spec must close product decisions and conflicts.
-        enforceOnAccept: true
+        enforceOnAccept: false
       - code: H052006
         type: must_match_regex
         value: "\\bREQ-[A-Za-z0-9][A-Za-z0-9._-]*\\b"
         message: Change Spec must contain at least one stable REQ identifier.
-        enforceOnAccept: true
+        enforceOnAccept: false
   - key: implementation
     label: 实现与验证
     command: matspec.lean-implement
