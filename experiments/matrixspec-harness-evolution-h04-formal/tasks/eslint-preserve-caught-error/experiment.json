@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "eslint-preserve-caught-error-matrixspec-harness-evolution-h04-formal-20260812-r1",
+  "workspaceRoot": "../../../..",
+  "taskPack": "../../../../packs/tasks/eslint-preserve-caught-error/task-dense-spec-v1.json",
+  "model": "gpt-5.6-terra",
+  "reasoningEffort": "high",
+  "replicates": 3,
+  "driver": "../../../../engine/drivers/matrixspec-evolution/driver.ps1",
+  "driverConfig": {
+    "campaignRoot": "campaigns/eslint-preserve-caught-error-matrixspec-harness-evolution-h04-formal-20260812-r1",
+    "generationDescriptor": "../../../matrixspec-harness-evolution-h04/generations/H04.json",
+    "baselineRegistry": "../../../matrixspec-harness-evolution-h0/full-baselines.json",
+    "generationManifest": "../../generation.json",
+    "generationBundleId": "H04-FORMAL-20260812-R1",
+    "validateWithDriver": true,
+    "maxParallel": 3,
+    "maxStageTurns": 12,
+    "maxBacktracks": 4,
+    "candidateTimeoutMinutes": 120,
+    "operatorTimeoutMinutes": 60,
+    "judgeTimeoutMinutes": 60,
+    "judgeReplicates": 2,
+    "operatorModel": "gpt-5.6-terra",
+    "operatorReasoningEffort": "xhigh",
+    "judgeModel": "gpt-5.6-terra",
+    "judgeReasoningEffort": "xhigh"
+  },
+  "stateRoot": "state/framework/eslint-preserve-caught-error-matrixspec-harness-evolution-h04-formal-20260812-r1",
+  "arms": [
+    {
+      "id": "H04",
+      "runIdPattern": "h04-formal-20260812-r1-eslint-preserve-caught-error-r{replicate}",
+      "trajectoryPattern": "h04-formal-20260812-r1-eslint-preserve-caught-error-r{replicate}",
+      "stage": "final",
+      "prompt": "matrixspec-harness-evolution-h04-formal-20260812-r1",
+      "factors": {
+        "generation": "H04",
+        "generationBundleId": "H04-FORMAL-20260812-R1",
+        "fullBaseline": true
+      }
+    }
+  ]
+}
