@@ -199,7 +199,14 @@ try {
     $checksRoot = Join-Path $worktree 'checks'
     [IO.Directory]::CreateDirectory($checksRoot) | Out-Null
     Write-MatrixText (Join-Path $checksRoot 'typecheck-red.ps1') "[Console]::Out.WriteLine('typecheck-out')`n[Console]::Error.WriteLine('typecheck-err')`nexit 7`n"
-    Write-MatrixText (Join-Path $checksRoot 'runtime-green.ps1') "[Console]::Out.WriteLine('runtime-out')`n[Console]::Error.WriteLine('runtime-err')`nexit 0`n"
+    $runtimeGreenScript = @'
+[Console]::Out.WriteLine('runtime-out')
+[Console]::Out.WriteLine("GOTOOLCHAIN=$env:GOTOOLCHAIN")
+[Console]::Out.WriteLine("GOSUMDB=$env:GOSUMDB")
+[Console]::Error.WriteLine('runtime-err')
+exit 0
+'@
+    Write-MatrixText (Join-Path $checksRoot 'runtime-green.ps1') $runtimeGreenScript
     Write-MatrixText (Join-Path $checksRoot 'timeout.ps1') "Start-Sleep -Seconds 3`nexit 0`n"
     $pwshPath = (Get-Command pwsh -ErrorAction Stop).Source
     $capabilityRoot = Join-Path $PSScriptRoot '..\..\..\packs\capabilities\matrixspec-lean-v1'
@@ -382,7 +389,9 @@ try {
     Assert-LeanSelfTest ($receiptText -notmatch 'HIDDEN-CANARY') 'task.validation.focusedTests must not enter Candidate-visible verification evidence.'
     $typingStdoutPath = Join-Path $evidence ([string]$visibleReceipt.results[0].stdout.path)
     $typingStderrPath = Join-Path $evidence ([string]$visibleReceipt.results[0].stderr.path)
+    $runtimeStdoutPath = Join-Path $evidence ([string]$visibleReceipt.results[1].stdout.path)
     Assert-LeanSelfTest ((Get-Content -Raw -LiteralPath $typingStdoutPath) -match 'typecheck-out' -and (Get-Content -Raw -LiteralPath $typingStderrPath) -match 'typecheck-err') 'stdout and stderr must be captured independently.'
+    Assert-LeanSelfTest ((Get-Content -Raw -LiteralPath $runtimeStdoutPath) -match '(?m)^GOTOOLCHAIN=local$' -and (Get-Content -Raw -LiteralPath $runtimeStdoutPath) -match '(?m)^GOSUMDB=off$') 'Visible verification must reuse the prepared host Go runtime and caches without network-dependent toolchain or sumdb resolution.'
     Assert-LeanSelfTest ([long]$visibleReceipt.results[0].stdout.bytes -eq (Get-Item -LiteralPath $typingStdoutPath).Length -and [string]$visibleReceipt.results[0].stdout.sha256 -eq (Get-FileHash -LiteralPath $typingStdoutPath -Algorithm SHA256).Hash.ToLowerInvariant()) 'Per-item stdout bytes and hash must be auditable.'
     Assert-LeanSelfTest (Test-LeanLoggedFileRead '/bin/zsh -lc "sed -n ''1,240p'' .agents/skills/matspec/SKILL.md"' '\.agents[/\\]+skills[/\\]+matspec[/\\]+SKILL\.md') 'Audit must recognize a sed-based skill read.'
     Assert-LeanSelfTest (Test-LeanLoggedFileRead '/bin/zsh -lc "sed -n ''1,260p'' matspec/changes/change-1/delta-spec.md"' 'delta-spec\.md') 'Audit must recognize a sed-based Change Spec read.'

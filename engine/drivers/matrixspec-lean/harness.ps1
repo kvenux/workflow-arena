@@ -403,6 +403,12 @@ function Get-LeanVerificationEnvironment($Context,$Paths,$Declaration) {
     foreach ($property in @($Declaration.env.PSObject.Properties)) {
         $environment[[string]$property.Name] = [string]$property.Value
     }
+    if (-not $environment.ContainsKey('GOTOOLCHAIN')) {
+        $environment.GOTOOLCHAIN = 'local'
+    }
+    if (-not $environment.ContainsKey('GOSUMDB')) {
+        $environment.GOSUMDB = 'off'
+    }
     foreach ($entry in @{
         GOPROXY='off';HTTP_PROXY='http://127.0.0.1:9';HTTPS_PROXY='http://127.0.0.1:9'
         ALL_PROXY='http://127.0.0.1:9';NO_PROXY=''
