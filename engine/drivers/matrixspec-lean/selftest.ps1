@@ -35,6 +35,8 @@ Assert-LeanSelfTest (-not $implementationPrompt.Contains('IMPLEMENTATION_COMPLET
 Assert-LeanSelfTest (-not $implementationPrompt.Contains('# Frozen feature request')) 'Implement prompt must not contain a raw-task section.'
 Assert-LeanSelfTest (([regex]::Matches($implementationPrompt,'MATSPEC_STAGE_READY')).Count -eq 1) 'Implement prompt must expose one readiness marker.'
 Assert-LeanSelfTest ($specificationPrompt -match 'not-product-contract' -and $specificationPrompt -match 'authorized product-owner input' -and $specificationPrompt -match 'Hidden evaluator cases' -and $specificationPrompt -match 'structured JSON') 'Spec prompt must require public identity, visible verification, authorized Operator decisions, and evaluator isolation.'
+Assert-LeanSelfTest ($specificationPrompt -match 'Only when you believe the Change Spec is complete' -and $specificationPrompt -match 'validate-lean-change-spec\.ps1' -and $specificationPrompt -match 'repair your own Change Spec' -and $specificationPrompt -match 'zero exit proves machine structure\s+only') 'Spec Agent must own the completion-time structural self-check and understand that it is not semantic confirmation.'
+Assert-LeanSelfTest ($specificationPrompt -match 'Do not run it during preliminary product exploration') 'The structural self-check must not push preliminary Spec work toward early closure.'
 Assert-LeanSelfTest ($operatorCriteria -match 'authorized private or public' -and $operatorCriteria -match 'test/evaluator failures' -and $operatorCriteria -match 'changelog decisions' -and $operatorCriteria -match 'structured verification') 'Operator criteria must allow private product authority while preserving semantic and hidden-evaluator boundaries.'
 
 $validSpec = @'
@@ -200,6 +202,36 @@ try {
     Write-MatrixText (Join-Path $checksRoot 'runtime-green.ps1') "[Console]::Out.WriteLine('runtime-out')`n[Console]::Error.WriteLine('runtime-err')`nexit 0`n"
     Write-MatrixText (Join-Path $checksRoot 'timeout.ps1') "Start-Sleep -Seconds 3`nexit 0`n"
     $pwshPath = (Get-Command pwsh -ErrorAction Stop).Source
+    $capabilityRoot = Join-Path $PSScriptRoot '..\..\..\packs\capabilities\matrixspec-lean-v1'
+    $validatorSource = Join-Path $capabilityRoot 'overlays/validate-lean-change-spec.ps1'
+    $validatorPath = Join-Path $worktree '.agents/skills/matspec/scripts/validate-lean-change-spec.ps1'
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $validatorPath)) | Out-Null
+    Copy-Item -LiteralPath $validatorSource -Destination $validatorPath
+    $validSelfCheckSpec = Join-Path $changeRoot 'delta-spec-selfcheck-valid.md'
+    Write-MatrixText $validSelfCheckSpec $validSpec
+    $validSelfCheck = Invoke-MatrixProcess -Executable $pwshPath -Arguments @(
+        '-NoProfile','-File',$validatorPath,'-SpecPath',$validSelfCheckSpec,'-ChangeId','change-1','-BaseRevision','base-1'
+    ) -WorkingDirectory $worktree -StdoutPath (Join-Path $evidence 'selfcheck-valid.stdout.txt') -StderrPath (Join-Path $evidence 'selfcheck-valid.stderr.txt') -TimeoutSeconds 10
+    Assert-LeanSelfTest ([int]$validSelfCheck.exitCode -eq 0 -and -not [bool]$validSelfCheck.timedOut) 'The Candidate-visible self-check must accept the fixed-label valid Change Spec.'
+    $englishLabelSpec = $validSpec.
+        Replace('- 变更类型：modified','- Change type: modified').
+        Replace('- 受影响合同表面或消费者：公开 CLI `list --fields` 及其 JSON stdout consumer。','- Affected contract surface or consumer: public CLI `list --fields` and its JSON stdout consumer.').
+        Replace('- 公开名称/签名：`list --fields <field,...>`','- Public name/signature: `list --fields <field,...>`').
+        Replace('- 修改后的有效行为：返回请求的字段且保持顺序。','- Effective behavior after modification: return the requested fields in order.').
+        Replace('- 端到端观测路径：CLI argument → list projection → JSON stdout。','- End-to-end observation path: CLI argument → list projection → JSON stdout.').
+        Replace('- 可观察验收：输入 --fields id,name 时输出只有 id,name 且顺序相同。','- Observable acceptance: --fields id,name returns only id,name in that order.').
+        Replace('- 验证：{"category":"runtime-api","argv":["/usr/bin/true"],"env":{},"cwd":".","timeoutSeconds":10}','- Verification: {"category":"runtime-api","argv":["/usr/bin/true"],"env":{},"cwd":".","timeoutSeconds":10}').
+        Replace('- 开放决策：无','- Open decisions: none.').
+        Replace('- 已知合同冲突：无','- Known contract conflicts: none.')
+    $englishSelfCheckSpec = Join-Path $changeRoot 'delta-spec-selfcheck-english-labels.md'
+    Write-MatrixText $englishSelfCheckSpec $englishLabelSpec
+    $englishSelfCheck = Invoke-MatrixProcess -Executable $pwshPath -Arguments @(
+        '-NoProfile','-File',$validatorPath,'-SpecPath',$englishSelfCheckSpec,'-ChangeId','change-1','-BaseRevision','base-1'
+    ) -WorkingDirectory $worktree -StdoutPath (Join-Path $evidence 'selfcheck-english.stdout.txt') -StderrPath (Join-Path $evidence 'selfcheck-english.stderr.txt') -TimeoutSeconds 10
+    $englishSelfCheckErrors = Get-Content -Raw -LiteralPath (Join-Path $evidence 'selfcheck-english.stderr.txt')
+    Assert-LeanSelfTest ([int]$englishSelfCheck.exitCode -eq 1 -and -not [bool]$englishSelfCheck.timedOut) 'The Candidate-visible self-check must reject translated machine labels before Operator confirmation.'
+    Assert-LeanSelfTest ($englishSelfCheckErrors -match '变更类型' -and $englishSelfCheckErrors -match '受影响合同表面或消费者' -and $englishSelfCheckErrors -match '公开名称/签名' -and $englishSelfCheckErrors -match 'verification' -and $englishSelfCheckErrors -match 'open decisions') 'The self-check must return the public structural findings needed for the Spec Agent to repair its own artifact.'
+    Assert-LeanSelfTest ($englishSelfCheckErrors -notmatch 'PRIVATE-.*-CANARY') 'The Candidate-visible self-check must not expose private product material.'
     $redTypecheckJson = ([ordered]@{
         category='static-typing';argv=@($pwshPath,'-NoProfile','-File','checks/typecheck-red.ps1')
         env=[ordered]@{VISIBLE_KIND='typing'};cwd='.';timeoutSeconds=10
@@ -395,9 +427,10 @@ try {
     $overlayRecords = @()
     foreach ($entry in @(
         @{source='overlays/workflow.lean.yaml';destination='.matspec-cli/workflows/project.yaml'},
-        @{source='overlays/delta-spec.md';destination='matspec/templates/delta-spec.md'}
+        @{source='overlays/delta-spec.md';destination='matspec/templates/delta-spec.md'},
+        @{source='overlays/validate-lean-change-spec.ps1';destination='.agents/skills/matspec/scripts/validate-lean-change-spec.ps1'}
     )) {
-        $source = Join-Path (Join-Path $PSScriptRoot '..\..\..\packs\capabilities\matrixspec-lean-v1') $entry.source
+        $source = Join-Path $capabilityRoot $entry.source
         $destination = Join-Path $worktree $entry.destination
         [IO.Directory]::CreateDirectory((Split-Path -Parent $destination)) | Out-Null
         Copy-Item -LiteralPath $source -Destination $destination

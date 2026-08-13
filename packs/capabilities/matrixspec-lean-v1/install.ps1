@@ -40,10 +40,10 @@ foreach ($overlay in @($manifest.overlays)) {
         sha256=(Get-FileHash -LiteralPath $overlaySource -Algorithm SHA256).Hash.ToLowerInvariant()
     }
 }
-$requiredOverlayDestinations = @('.matspec-cli/workflows/project.yaml','matspec/templates/delta-spec.md')
+$requiredOverlayDestinations = @('.matspec-cli/workflows/project.yaml','matspec/templates/delta-spec.md','.agents/skills/matspec/scripts/validate-lean-change-spec.ps1')
 if (($overlayInputs.destination | Sort-Object -CaseSensitive | ConvertTo-Json -Compress) -ne
     ($requiredOverlayDestinations | Sort-Object -CaseSensitive | ConvertTo-Json -Compress)) {
-    throw 'MatrixSpec Lean capability must install exactly the workflow and Change Spec overlays.'
+    throw 'MatrixSpec Lean capability must install exactly the workflow, Change Spec, and Spec self-check overlays.'
 }
 
 $result = [ordered]@{

@@ -24,6 +24,7 @@ baseRevision: <controller-provided-base-revision>
 - 验证：{"category":"<obligation kind>","argv":["<executable>","<arg>"],"env":{},"cwd":".","timeoutSeconds":600}
 
 <!-- 每个 REQ 至少一条验证；按需重复验证或 REQ 块。验证由 Controller 以 shell=false 逐项执行；禁止 sh -c、cmd /c、pwsh -Command 等 command-string 模式，允许 pwsh -File。 -->
+<!-- 固定章节与字段标签是机器合同，不得翻译。仅当你认为 Change Spec 已完成、准备请求最终 Operator 确认时，运行 .agents/skills/matspec/scripts/validate-lean-change-spec.ps1；非零时按公开诊断自行修复并重跑。exit 0 只表示结构有效，不表示产品语义已确认。 -->
 
 ## 3. 必须保持不变的行为
 

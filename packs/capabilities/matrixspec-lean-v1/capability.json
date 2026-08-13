@@ -24,6 +24,10 @@
     {
       "source": "overlays/delta-spec.md",
       "destination": "matspec/templates/delta-spec.md"
+    },
+    {
+      "source": "overlays/validate-lean-change-spec.ps1",
+      "destination": ".agents/skills/matspec/scripts/validate-lean-change-spec.ps1"
     }
   ],
   "treatments": {

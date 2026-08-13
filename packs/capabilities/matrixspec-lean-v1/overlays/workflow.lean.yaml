@@ -6,7 +6,7 @@ stages:
     label: Change Spec
     command: matspec.lean-spec
     agentCommand: /matspec.lean-spec
-    objective: Produce one semantically closed, exact-digest confirmed behavioral Change Spec for direct implementation.
+    objective: Produce one semantically closed, exact-digest confirmed behavioral Change Spec for direct implementation. Only when you believe it is complete and are ready to request final Operator confirmation, run the Candidate-visible validate-lean-change-spec.ps1 self-check using stage.allowedWritePath; repair and rerun on nonzero exit. Exit zero proves structure only, not product semantics.
     template: matspec/templates/delta-spec.md
     inputs: []
     requiresFullSpec: false
