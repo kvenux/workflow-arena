@@ -104,7 +104,7 @@ try {
         throw 'Undeclared runtimeVersion source fallback was not preserved.'
     }
 
-    $campaign = Join-Path $testRoot 'judge-campaign'
+    $campaign = Join-Path $testRoot 'campaigns\judge-campaign'
     $baselineRoot = Join-Path $testRoot 'judge-baseline'
     foreach ($directory in @(
         $campaign,
@@ -119,14 +119,21 @@ try {
     Write-MatrixText (Join-Path $campaign 'ground-truth\contract.md') "# Contract`n"
     Write-MatrixText (Join-Path $campaign 'ground-truth\rubric.md') "# Rubric`n"
     Write-MatrixText (Join-Path $campaign 'evaluation\judge-prompt.md') "# Judge`n"
+    Write-MatrixText (Join-Path $campaign 'evaluation\judge-output.schema.json') "{}`n"
+    Write-MatrixText (Join-Path $campaign 'pricing.json') "{}`n"
+    Write-MatrixJson (Join-Path $campaign 'experiment.json') ([ordered]@{schemaVersion=1;id='judge-campaign';model='model';reasoningEffort='high'})
+    Write-MatrixJson (Join-Path $campaign 'runs\run-1\state.json') ([ordered]@{status='completed';runId='run-1';arm='LN';treatment='lean';profile='lean'})
     Write-MatrixText (Join-Path $campaign 'runs\run-1\product-code.diff') "diff --git a/a b/a`n"
     Write-MatrixText (Join-Path $campaign 'runs\run-1\tests.log') "EXIT_CODE: 0`n"
+    Write-MatrixEvidenceManifest (Join-Path $campaign 'runs\run-1')
     Write-MatrixText (Join-Path $baselineRoot 'src\entry.txt') "entry`n"
     Write-MatrixText (Join-Path $baselineRoot 'tests\nested\case.txt') "case`n"
 
     $context = [pscustomobject]@{
         workspace=$testRoot
         campaign=$campaign
+        experiment=[pscustomobject]@{id='judge-campaign';driverConfig=[pscustomobject]@{judgeReplicates=1}}
+        plan=[pscustomobject]@{rows=@([pscustomobject]@{runId='run-1';arm='LN';treatment='lean';factors=[pscustomobject]@{profile='lean'}})}
         task=[pscustomobject]@{
             baseline=[pscustomobject]@{checkout='judge-baseline'}
             validation=[pscustomobject]@{judgeContextPaths=@(
@@ -135,7 +142,8 @@ try {
             )}
         }
     }
-    $map = [pscustomobject]@{candidates=@([pscustomobject]@{candidate='Candidate-A';runId='run-1'})}
+    $map = Get-MatrixBlindMap $context
+    if (@($map.candidates).Count -ne 1 -or -not $map.selectionSha256) { throw 'Completed frozen run was not selected into the exact blind map.' }
     $package = Join-Path $campaign 'evaluation\candidates\Candidate-A'
     [IO.Directory]::CreateDirectory($package) | Out-Null
     Write-MatrixText (Join-Path $package 'stale.txt') "stale`n"
@@ -143,6 +151,7 @@ try {
     if (Test-Path -LiteralPath (Join-Path $package 'stale.txt')) { throw 'Judge package clean rebuild retained a stale file.' }
     if (-not (Test-Path -LiteralPath (Join-Path $package 'baseline\tests\nested\case.txt') -PathType Leaf)) { throw 'Judge context directory was not copied recursively.' }
     if (-not $manifest.packageHash) { throw 'Judge package manifest omitted packageHash.' }
+    if ($manifest.PSObject.Properties.Name -contains 'runId') { throw 'Judge package manifest leaked the physical run ID.' }
     $verified = Assert-MatrixJudgePackage $package
     if ([string]$verified.packageHash -ne [string]$manifest.packageHash) { throw 'Judge package preflight changed the package hash.' }
 
@@ -165,6 +174,23 @@ try {
     Write-MatrixJson $metadata ([ordered]@{candidate='Candidate-A';replicate=1;packageHash=[string]$rebuilt.packageHash})
     if (-not (Test-MatrixJudgeCache $final $metadata 'Candidate-A' 1 ([string]$rebuilt.packageHash))) { throw 'Matching Judge cache was not reusable.' }
     if (Test-MatrixJudgeCache $final $metadata 'Candidate-A' 1 'wrong-package-hash') { throw 'Judge cache ignored package hash drift.' }
+
+    Assert-Throws { $null = Get-MatrixJudgeReplicateCount ([pscustomobject]@{experiment=[pscustomobject]@{driverConfig=[pscustomobject]@{judgeReplicates=0}}}) } 'Judge accepted zero replicates.'
+    if ((Get-MatrixJudgeReplicateCount $context) -ne 1) { throw 'Judge replicate count rejected one replicate.' }
+
+    $jobDriver = Join-Path $testRoot 'judge-job-stub.ps1'
+    Write-MatrixText $jobDriver @'
+param($Action,$ExperimentPath,$PlanPath,$InternalCandidate,$JudgeReplicate)
+if ($InternalCandidate -eq 'Candidate-B') { throw 'stub-judge-failure' }
+'@
+    $jobOutcomes = @(Invoke-MatrixJudgeJobs @(
+        [pscustomobject]@{candidate='Candidate-A';replicate=1}
+        [pscustomobject]@{candidate='Candidate-B';replicate=2}
+    ) $jobDriver 'experiment.json' 'plan.json' 2)
+    $failedJob = @($jobOutcomes | Where-Object { -not $_.ok })
+    if ($failedJob.Count -ne 1 -or [string]$failedJob[0].candidate -ne 'Candidate-B' -or [int]$failedJob[0].replicate -ne 2 -or [string]$failedJob[0].error -notmatch 'stub-judge-failure') {
+        throw 'Judge parallel catch lost the original job after $_ became an ErrorRecord.'
+    }
 
     $axes = Get-MatrixAuditAxes ([pscustomobject]@{status='failed'}) @() @([pscustomobject]@{exitCode=1;timedOut=$false})
     if (-not $axes.evidenceIntegrityPassed -or -not $axes.passed) { throw 'Legacy Audit passed alias no longer represents evidence integrity.' }

@@ -1966,29 +1966,194 @@ function Invoke-MatrixSpecAudit {
     [pscustomobject]@{action='Audit';campaign=$context.campaign;runs=$audits.Count;status='complete'}
 }
 
+function Resolve-MatrixJudgeSourceCampaign($Context,[string]$Relative) {
+    $value = $Relative.Replace('\','/').Trim()
+    if (-not $value -or [IO.Path]::IsPathRooted($value) -or @($value -split '/' | Where-Object { $_ -in @('','..') }).Count) {
+        throw "Unsafe Judge source campaign: $Relative"
+    }
+    $campaignsRoot = [IO.Path]::GetFullPath((Join-Path $Context.workspace 'campaigns'))
+    $source = [IO.Path]::GetFullPath((Join-Path $Context.workspace $value))
+    if (-not (Test-ArenaPathWithin $source $campaignsRoot)) { throw "Judge source campaign escapes campaigns root: $Relative" }
+    if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw "Missing Judge source campaign: $Relative" }
+    [pscustomobject]@{relative=[IO.Path]::GetRelativePath($Context.workspace,$source).Replace('\','/');path=$source}
+}
+
+function Assert-MatrixJudgeSourceAssets($Context,[string]$SourceCampaign) {
+    foreach ($relative in @(
+        'task.md','ground-truth/contract.md','ground-truth/rubric.md',
+        'evaluation/judge-prompt.md','evaluation/judge-output.schema.json','pricing.json'
+    )) {
+        $current = Join-Path $Context.campaign $relative
+        $source = Join-Path $SourceCampaign $relative
+        if (-not (Test-Path -LiteralPath $current -PathType Leaf) -or -not (Test-Path -LiteralPath $source -PathType Leaf)) {
+            throw "Judge source campaign is missing a frozen input: $relative"
+        }
+        if ((Get-FileHash -LiteralPath $current -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash) {
+            throw "Judge source campaign input differs from the target campaign: $relative"
+        }
+    }
+    $currentExperiment = Read-MatrixJson (Join-Path $Context.campaign 'experiment.json')
+    $sourceExperiment = Read-MatrixJson (Join-Path $SourceCampaign 'experiment.json')
+    foreach ($field in @('model','reasoningEffort')) {
+        if ([string](Get-MatrixValue $sourceExperiment $field '') -ne [string](Get-MatrixValue $currentExperiment $field '')) {
+            throw "Judge source campaign differs from the target campaign: experiment.$field"
+        }
+    }
+    $true
+}
+
+function Assert-MatrixFrozenJudgeEvidence([string]$EvidenceRoot) {
+    $manifestPath = Join-Path $EvidenceRoot 'manifest.json'
+    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Judge evidence manifest is missing: $EvidenceRoot" }
+    $manifest = Read-MatrixJson $manifestPath
+    if ([int](Get-MatrixValue $manifest 'schemaVersion' 0) -ne 1) { throw "Unsupported Judge evidence manifest: $EvidenceRoot" }
+    $listed = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+    foreach ($entry in @($manifest.files)) {
+        $relative = ([string]$entry.path).Replace('\','/').Trim()
+        if (-not $relative -or [IO.Path]::IsPathRooted($relative) -or @($relative -split '/' | Where-Object { $_ -in @('','..') }).Count) {
+            throw "Unsafe Judge evidence manifest path: $relative"
+        }
+        if ($listed.ContainsKey($relative)) { throw "Duplicate Judge evidence manifest path: $relative" }
+        $path = [IO.Path]::GetFullPath((Join-Path $EvidenceRoot $relative))
+        if (-not (Test-ArenaPathWithin $path $EvidenceRoot) -or -not (Test-Path -LiteralPath $path -PathType Leaf)) {
+            throw "Judge evidence manifest file is missing: $relative"
+        }
+        $item = Get-Item -LiteralPath $path
+        $sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ([long]$item.Length -ne [long]$entry.bytes -or $sha256 -ne [string]$entry.sha256) {
+            throw "Judge evidence manifest is stale: $relative"
+        }
+        $listed.Add($relative,$entry)
+    }
+    foreach ($required in @('state.json','product-code.diff','tests.log')) {
+        if (-not $listed.ContainsKey($required)) { throw "Judge evidence manifest omitted required frozen file: $required" }
+    }
+    $state = Read-MatrixJson (Join-Path $EvidenceRoot 'state.json')
+    if ([string]$state.status -ne 'completed') { throw "Judge source run is not completed: $EvidenceRoot" }
+    [pscustomobject][ordered]@{
+        state=$state
+        manifestSha256=(Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        productDiffSha256=[string]$listed['product-code.diff'].sha256
+        testsLogSha256=[string]$listed['tests.log'].sha256
+    }
+}
+
+function Get-MatrixJudgeSelectionHash($Selection) {
+    $canonical = @($Selection | Sort-Object logicalRunId -CaseSensitive | ForEach-Object {
+        "$($_.logicalRunId)`t$($_.sourceCampaign)`t$($_.runId)`t$($_.evidenceManifestSha256)`t$($_.productDiffSha256)`t$($_.testsLogSha256)"
+    }) -join "`n"
+    Get-MatrixTextSha256 $canonical
+}
+
+function Get-MatrixJudgeSelection($Context) {
+    $rows = @($Context.plan.rows)
+    $logicalIds = @($rows | ForEach-Object { [string]$_.runId })
+    if (@($logicalIds | Sort-Object -Unique).Count -ne $logicalIds.Count) { throw 'Judge plan contains duplicate logical run IDs.' }
+    $selectionPath = Join-Path $Context.campaign 'evaluation\judge-selection.json'
+    $sourceEntries = if (Test-Path -LiteralPath $selectionPath -PathType Leaf) {
+        $selection = Read-MatrixJson $selectionPath
+        if ([int](Get-MatrixValue $selection 'schemaVersion' 0) -ne 1 -or [string]$selection.experimentId -ne [string]$Context.experiment.id) {
+            throw 'Judge selection manifest does not match this experiment.'
+        }
+        $entries = @($selection.entries)
+        $selectedLogicalIds = @($entries | ForEach-Object { [string]$_.logicalRunId })
+        if (($selectedLogicalIds | Sort-Object -CaseSensitive | ConvertTo-Json -Compress) -ne
+            ($logicalIds | Sort-Object -CaseSensitive | ConvertTo-Json -Compress)) {
+            throw 'Judge selection manifest must cover the exact logical plan set.'
+        }
+        $physical = @($entries | ForEach-Object { "$([string]$_.sourceCampaign)`t$([string]$_.runId)" })
+        if (@($physical | Sort-Object -Unique).Count -ne $physical.Count) { throw 'Judge selection manifest contains a duplicate physical source.' }
+        $entries
+    }
+    else {
+        $relativeCampaign = [IO.Path]::GetRelativePath($Context.workspace,$Context.campaign).Replace('\','/')
+        @($rows | ForEach-Object { [pscustomobject]@{logicalRunId=[string]$_.runId;sourceCampaign=$relativeCampaign;runId=[string]$_.runId} })
+    }
+    $records = foreach ($entry in $sourceEntries) {
+        $logicalRunId = [string]$entry.logicalRunId
+        $logicalRows = @($rows | Where-Object { [string]$_.runId -eq $logicalRunId })
+        if ($logicalRows.Count -ne 1) { throw "Unknown Judge logical run: $logicalRunId" }
+        $logicalRow = $logicalRows[0]
+        $runId = [string]$entry.runId
+        if ($runId -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "Unsafe Judge source run ID: $runId" }
+        $sourceCampaign = Resolve-MatrixJudgeSourceCampaign $Context ([string]$entry.sourceCampaign)
+        $null = Assert-MatrixJudgeSourceAssets $Context $sourceCampaign.path
+        $evidenceRoot = [IO.Path]::GetFullPath((Join-Path $sourceCampaign.path "runs/$runId"))
+        $runsRoot = [IO.Path]::GetFullPath((Join-Path $sourceCampaign.path 'runs'))
+        if (-not (Test-ArenaPathWithin $evidenceRoot $runsRoot)) { throw "Judge source run escapes its campaign: $runId" }
+        $frozen = Assert-MatrixFrozenJudgeEvidence $evidenceRoot
+        foreach ($binding in @(
+            @{name='runId';expected=$runId;actual=[string](Get-MatrixValue $frozen.state 'runId' '')},
+            @{name='arm';expected=[string]$logicalRow.arm;actual=[string](Get-MatrixValue $frozen.state 'arm' '')},
+            @{name='treatment';expected=[string]$logicalRow.treatment;actual=[string](Get-MatrixValue $frozen.state 'treatment' '')},
+            @{name='profile';expected=[string]$logicalRow.factors.profile;actual=[string](Get-MatrixValue $frozen.state 'profile' '')}
+        )) {
+            if ([string]$binding.actual -ne [string]$binding.expected) {
+                throw "Judge source run does not match logical row $logicalRunId`: $($binding.name)"
+            }
+        }
+        [pscustomobject][ordered]@{
+            logicalRunId=$logicalRunId;sourceCampaign=$sourceCampaign.relative;runId=$runId
+            evidenceManifestSha256=[string]$frozen.manifestSha256
+            productDiffSha256=[string]$frozen.productDiffSha256
+            testsLogSha256=[string]$frozen.testsLogSha256
+        }
+    }
+    $canonicalPhysical = @($records | ForEach-Object { "$($_.sourceCampaign)`t$($_.runId)" })
+    if (@($canonicalPhysical | Sort-Object -Unique).Count -ne $canonicalPhysical.Count) {
+        throw 'Judge selection manifest contains a duplicate canonical physical source.'
+    }
+    @($records)
+}
+
+function Resolve-MatrixJudgeSelectedSource($Context,$Entry) {
+    $logicalRunId = [string]$Entry.logicalRunId
+    $rows = @($Context.plan.rows | Where-Object { [string]$_.runId -eq $logicalRunId })
+    if ($rows.Count -ne 1) { throw "Judge selection cannot resolve logical run: $logicalRunId" }
+    $sourceCampaign = Resolve-MatrixJudgeSourceCampaign $Context ([string]$Entry.sourceCampaign)
+    $runId = [string]$Entry.runId
+    $evidenceRoot = [IO.Path]::GetFullPath((Join-Path $sourceCampaign.path "runs/$runId"))
+    $runsRoot = [IO.Path]::GetFullPath((Join-Path $sourceCampaign.path 'runs'))
+    if (-not (Test-ArenaPathWithin $evidenceRoot $runsRoot)) { throw "Judge source run escapes its campaign: $runId" }
+    [pscustomobject]@{row=$rows[0];logicalRunId=$logicalRunId;runId=$runId;sourceCampaign=$sourceCampaign;evidenceRoot=$evidenceRoot}
+}
+
 function Get-MatrixBlindMap($Context) {
+    $selection = @(Get-MatrixJudgeSelection $Context)
+    $selectionSha256 = Get-MatrixJudgeSelectionHash $selection
     $path = Join-Path $Context.campaign 'state\blind-map.json'
-    $existing = if (Test-Path -LiteralPath $path) { Read-MatrixJson $path } else { $null }
-    $entries = [Collections.Generic.List[object]]::new()
-    if ($null -ne $existing) {
-        foreach ($entry in @($existing.candidates)) { $entries.Add($entry) }
+    if (Test-Path -LiteralPath $path -PathType Leaf) {
+        $existing = Read-MatrixJson $path
+        $labels = @($existing.candidates | ForEach-Object { [string]$_.candidate })
+        if (@($labels | Sort-Object -Unique).Count -ne $labels.Count -or @($labels | Where-Object { $_ -notmatch '^Candidate-[A-Z]$' }).Count) {
+            throw 'Existing blind map has invalid or duplicate candidate labels.'
+        }
+        $existingSelection = @($existing.candidates | ForEach-Object { [pscustomobject]@{
+            logicalRunId=[string]$_.logicalRunId;sourceCampaign=[string]$_.sourceCampaign;runId=[string]$_.runId
+            evidenceManifestSha256=[string]$_.evidenceManifestSha256;productDiffSha256=[string]$_.productDiffSha256;testsLogSha256=[string]$_.testsLogSha256
+        } })
+        if ([string]$existing.selectionSha256 -ne $selectionSha256 -or
+            (Get-MatrixJudgeSelectionHash $existingSelection) -ne $selectionSha256 -or
+            $existingSelection.Count -ne $selection.Count) {
+            throw 'Existing blind map does not match the exact current Judge selection.'
+        }
+        return $existing
     }
-    $mappedRunIds = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-    foreach ($entry in $entries) { $null = $mappedRunIds.Add([string]$entry.runId) }
-    $missingRows = @($Context.plan.rows | Where-Object { -not $mappedRunIds.Contains([string]$_.runId) } | Sort-Object { [guid]::NewGuid() })
-    foreach ($row in $missingRows) {
-        $index = $entries.Count
-        if ($index -ge 26) { throw 'MatrixSpec blind map supports at most 26 candidates per campaign.' }
-        $entries.Add([ordered]@{candidate=('Candidate-' + [char]([int][char]'A' + $index));runId=[string]$row.runId})
+    if ($selection.Count -gt 26) { throw 'MatrixSpec blind map supports at most 26 candidates per campaign.' }
+    $shuffled = @($selection | Sort-Object { [guid]::NewGuid() })
+    $entries = for ($index = 0; $index -lt $shuffled.Count; $index++) {
+        $selected = $shuffled[$index]
+        [ordered]@{
+            candidate=('Candidate-' + [char]([int][char]'A' + $index))
+            logicalRunId=[string]$selected.logicalRunId;sourceCampaign=[string]$selected.sourceCampaign;runId=[string]$selected.runId
+            evidenceManifestSha256=[string]$selected.evidenceManifestSha256
+            productDiffSha256=[string]$selected.productDiffSha256;testsLogSha256=[string]$selected.testsLogSha256
+        }
     }
-    if ($null -ne $existing -and $missingRows.Count -eq 0) { return $existing }
-    $map = [ordered]@{
-        schemaVersion=1
-        generatedAtUtc=if ($null -ne $existing) { [string]$existing.generatedAtUtc } else { [DateTime]::UtcNow.ToString('o') }
-        updatedAtUtc=[DateTime]::UtcNow.ToString('o')
-        candidates=@($entries)
-    }
-    Write-MatrixJson $path $map
+    Write-MatrixJson $path ([ordered]@{
+        schemaVersion=1;generatedAtUtc=[DateTime]::UtcNow.ToString('o')
+        selectionSha256=$selectionSha256;candidates=@($entries)
+    })
     Read-MatrixJson $path
 }
 
@@ -2031,10 +2196,10 @@ function Get-MatrixJudgePackageHash($Files) {
     Get-MatrixTextSha256 $canonical
 }
 
-function Write-MatrixJudgePackageManifest([string]$Package,[string]$Candidate,[string]$RunId,$ContextSpecs) {
+function Write-MatrixJudgePackageManifest([string]$Package,[string]$Candidate,$ContextSpecs) {
     $files = @(Get-MatrixJudgePackageFiles $Package)
     $manifest = [ordered]@{
-        schemaVersion=1;candidate=$Candidate;runId=$RunId
+        schemaVersion=1;candidate=$Candidate
         context=@($ContextSpecs | ForEach-Object { [ordered]@{path=$_.path;type=$_.type;fileCount=$_.fileCount} })
         files=$files;packageHash=(Get-MatrixJudgePackageHash $files)
         generatedAtUtc=[DateTime]::UtcNow.ToString('o')
@@ -2089,7 +2254,15 @@ function New-MatrixJudgePackages($Context,$Map) {
     $manifests = @()
     foreach ($entry in @($Map.candidates)) {
         $label = [string]$entry.candidate
-        $runId = [string]$entry.runId
+        $source = Resolve-MatrixJudgeSelectedSource $Context $entry
+        $null = Assert-MatrixJudgeSourceAssets $Context $source.sourceCampaign.path
+        $evidenceRoot = $source.evidenceRoot
+        $frozen = Assert-MatrixFrozenJudgeEvidence $evidenceRoot
+        if ([string]$frozen.manifestSha256 -ne [string]$entry.evidenceManifestSha256 -or
+            [string]$frozen.productDiffSha256 -ne [string]$entry.productDiffSha256 -or
+            [string]$frozen.testsLogSha256 -ne [string]$entry.testsLogSha256) {
+            throw "Judge source evidence changed after blind selection: $label"
+        }
         if ($label -notmatch '^Candidate-[A-Z]$') { throw "Unsafe Judge candidate label: $label" }
         $package = [IO.Path]::GetFullPath((Join-Path $candidatesRoot $label))
         if (-not (Test-ArenaPathWithin $package $candidatesRoot)) { throw "Judge package escapes candidates root: $label" }
@@ -2100,8 +2273,8 @@ function New-MatrixJudgePackages($Context,$Map) {
             'contract.md'=Join-Path $Context.campaign 'ground-truth\contract.md'
             'rubric.md'=Join-Path $Context.campaign 'ground-truth\rubric.md'
             'judge-prompt.md'=Join-Path $Context.campaign 'evaluation\judge-prompt.md'
-            'product.diff'=Join-Path $Context.campaign "runs\$runId\product-code.diff"
-            'tests.log'=Join-Path $Context.campaign "runs\$runId\tests.log"
+            'product.diff'=Join-Path $evidenceRoot 'product-code.diff'
+            'tests.log'=Join-Path $evidenceRoot 'tests.log'
         }
         foreach ($copy in $copies.GetEnumerator()) {
             if (-not (Test-Path -LiteralPath $copy.Value -PathType Leaf)) { throw "Missing Judge package input: $($copy.Value)" }
@@ -2116,7 +2289,7 @@ function New-MatrixJudgePackages($Context,$Map) {
             else { Copy-Item -LiteralPath $spec.source -Destination $target -Force }
             $contextSpecs += $spec
         }
-        $null = Write-MatrixJudgePackageManifest $package $label $runId $contextSpecs
+        $null = Write-MatrixJudgePackageManifest $package $label $contextSpecs
         $manifests += Assert-MatrixJudgePackage $package
     }
     $manifests
@@ -2161,22 +2334,38 @@ function Invoke-MatrixOneJudge($Context,[string]$Candidate,[int]$Replicate) {
     Write-MatrixJson $metadata ([ordered]@{candidate=$Candidate;replicate=$Replicate;packageHash=[string]$packageManifest.packageHash;model=[string]$Context.experiment.model;reasoningEffort=[string]$Context.experiment.reasoningEffort;durationSeconds=$process.durationSeconds})
 }
 
+function Get-MatrixJudgeReplicateCount($Context) {
+    $replicates = [int](Get-MatrixValue $Context.experiment.driverConfig 'judgeReplicates' 0)
+    if ($replicates -lt 1) { throw 'MatrixSpec Judge requires driverConfig.judgeReplicates >= 1.' }
+    $replicates
+}
+
+function Invoke-MatrixJudgeJobs($Jobs,[string]$DriverPath,[string]$ExperimentPath,[string]$PlanPath,[int]$ThrottleLimit=6) {
+    @($Jobs | ForEach-Object -Parallel {
+        $job = $_
+        try {
+            $null = & $using:DriverPath -Action Judge -ExperimentPath $using:ExperimentPath -PlanPath $using:PlanPath -InternalCandidate ([string]$job.candidate) -JudgeReplicate ([int]$job.replicate)
+            [pscustomobject]@{candidate=[string]$job.candidate;replicate=[int]$job.replicate;ok=$true;error=$null}
+        }
+        catch {
+            [pscustomobject]@{candidate=[string]$job.candidate;replicate=[int]$job.replicate;ok=$false;error=$_.Exception.Message}
+        }
+    } -ThrottleLimit $ThrottleLimit)
+}
+
 function Invoke-MatrixSpecJudge {
     param($ExperimentPath,$PlanPath,$InternalRunId,$InternalCandidate,$JudgeReplicate,$Resume,$DriverPath)
     $context = Get-MatrixContext $ExperimentPath $PlanPath
+    $replicates = Get-MatrixJudgeReplicateCount $context
     $map = Get-MatrixBlindMap $context
     if ($InternalCandidate) {
-        if ($JudgeReplicate -lt 1) { throw 'Internal judge requires JudgeReplicate.' }
+        if ($JudgeReplicate -lt 1 -or $JudgeReplicate -gt $replicates) { throw 'Internal judge requires a configured JudgeReplicate.' }
         Invoke-MatrixOneJudge $context $InternalCandidate $JudgeReplicate
         return
     }
     $null = New-MatrixJudgePackages $context $map
-    $jobs = foreach ($replicate in 1..([int]$context.experiment.driverConfig.judgeReplicates)) { foreach ($entry in @($map.candidates)) { [pscustomobject]@{candidate=[string]$entry.candidate;replicate=$replicate} } }
-    $driverValue=$DriverPath;$experimentValue=$context.experimentPath;$planValue=$PlanPath
-    $outcomes=@($jobs|ForEach-Object -Parallel{
-        try { $null = & $using:driverValue -Action Judge -ExperimentPath $using:experimentValue -PlanPath $using:planValue -InternalCandidate $_.candidate -JudgeReplicate $_.replicate;[pscustomobject]@{candidate=$_.candidate;replicate=$_.replicate;ok=$true;error=$null} }
-        catch { [pscustomobject]@{candidate=$_.candidate;replicate=$_.replicate;ok=$false;error=$_.Exception.Message} }
-    } -ThrottleLimit 6)
+    $jobs = foreach ($replicate in 1..$replicates) { foreach ($entry in @($map.candidates)) { [pscustomobject]@{candidate=[string]$entry.candidate;replicate=$replicate} } }
+    $outcomes = @(Invoke-MatrixJudgeJobs $jobs $DriverPath $context.experimentPath $PlanPath)
     $failed=@($outcomes|Where-Object{-not $_.ok})
     if($failed.Count){throw "Judge failures: $(($failed|ForEach-Object{"$($_.candidate)/$($_.replicate): $($_.error)"})-join'; ')"}
     [pscustomobject]@{action='Judge';campaign=$context.campaign;judgments=$outcomes.Count;status='complete'}
@@ -2431,30 +2620,34 @@ function Get-MatrixBareReferences($Context) {
 function Invoke-MatrixSpecSummarize {
     param($ExperimentPath,$PlanPath,$InternalRunId,$InternalCandidate,$JudgeReplicate,$Resume,$DriverPath)
     $context = Get-MatrixContext $ExperimentPath $PlanPath
+    $replicates = Get-MatrixJudgeReplicateCount $context
     $map = Get-MatrixBlindMap $context
     $pricing = Read-MatrixJson (Join-Path $context.campaign 'pricing.json')
     $anonymous = @()
     $runs = @()
     foreach ($entry in @($map.candidates)) {
         $candidate = [string]$entry.candidate
-        $runId = [string]$entry.runId
+        $source = Resolve-MatrixJudgeSelectedSource $context $entry
+        $logicalRunId = [string]$source.logicalRunId
+        $physicalRunId = [string]$source.runId
+        $sourceCampaign = $source.sourceCampaign
+        $evidenceRoot = $source.evidenceRoot
         $scores = @()
-        foreach ($replicate in 1..([int]$context.experiment.driverConfig.judgeReplicates)) {
+        foreach ($replicate in 1..$replicates) {
             $result = Read-MatrixJson (Join-Path $context.campaign ("evaluation\results\judge-{0:d2}\$candidate\judge.final.json" -f $replicate))
             $scores += [int]$result.totalScore
         }
         $mean = [math]::Round(($scores | Measure-Object -Average).Average,2)
         $anonymous += [ordered]@{candidate=$candidate;judgeScores=$scores;mean=$mean}
-        $row = @($context.plan.rows | Where-Object { [string]$_.runId -eq $runId })[0]
+        $row = $source.row
         $baselineConfig = Get-MatrixBaselineConfiguration $row
-        $state = Read-MatrixJson (Join-Path $context.campaign "runs\$runId\state.json")
-        $audit = Read-MatrixJson (Join-Path $context.campaign "runs\$runId\treatment-audit.json")
-        $rawSessions = Join-Path $context.campaign "runs\$runId\raw-sessions"
+        $state = Read-MatrixJson (Join-Path $evidenceRoot 'state.json')
+        $audit = Read-MatrixJson (Join-Path $evidenceRoot 'treatment-audit.json')
+        $rawSessions = Join-Path $evidenceRoot 'raw-sessions'
         $usage = Get-MatrixRawSessionUsage $rawSessions @('operator','generation')
         $operatorUsage = Get-MatrixRawSessionUsage (Join-Path $rawSessions 'operator')
         $generationUsage = Get-MatrixRawSessionUsage (Join-Path $rawSessions 'generation')
-        $elapsed = Get-MatrixElapsedMetrics (Join-Path $context.campaign "runs\$runId")
-        $evidenceRoot = Join-Path $context.campaign "runs\$runId"
+        $elapsed = Get-MatrixElapsedMetrics $evidenceRoot
         $totalActiveSeconds = Get-MatrixActiveSeconds $evidenceRoot -ExcludeActors @('')
         $nonOperatorActiveSeconds = Get-MatrixActiveSeconds $evidenceRoot -ExcludeActors @('operator')
         $nonGenerationActiveSeconds = Get-MatrixActiveSeconds $evidenceRoot -ExcludeActors @('generation')
@@ -2462,7 +2655,9 @@ function Invoke-MatrixSpecSummarize {
         $operatorActiveSeconds = [math]::Max(0,$totalActiveSeconds-$nonOperatorActiveSeconds)
         $generationActiveSeconds = [math]::Max(0,$totalActiveSeconds-$nonGenerationActiveSeconds)
         $runs += [ordered]@{
-            runId=$runId;candidate=$candidate;arm=[string]$row.arm;treatment=[string]$row.treatment
+            runId=$logicalRunId;selectedPhysicalRunId=$physicalRunId;sourceCampaign=[string]$sourceCampaign.relative
+            selectionProvenance=if($logicalRunId -eq $physicalRunId -and [IO.Path]::GetFullPath($sourceCampaign.path) -eq [IO.Path]::GetFullPath($context.campaign)){'original'}else{'replacement'}
+            candidate=$candidate;arm=[string]$row.arm;treatment=[string]$row.treatment
             profile=[string]$row.factors.profile;baselineMode=$baselineConfig.mode;baselineProtocol=$baselineConfig.protocol;fullBaseline=($baselineConfig.mode -eq 'full-docs');status=[string]$state.status;judgeScores=$scores;blindScore=$mean
             activeMinutes=[math]::Round($candidateActiveSeconds/60,2)
             operatorActiveMinutes=[math]::Round($operatorActiveSeconds/60,2)
@@ -2582,14 +2777,14 @@ function Invoke-MatrixSpecSummarize {
     $lines.Add('')
     $lines.Add('## Evidence boundary')
     $lines.Add('')
-    $lines.Add('- MatrixSpec results are fresh runs from this campaign. Ground Truth operator and full-spec generation time, tokens, tools, and credits are preserved separately but excluded from candidate arm cost.')
+    $lines.Add('- MatrixSpec results are the exact completed, frozen Judge selection. Ground Truth operator and full-spec generation time, tokens, tools, and credits are preserved separately but excluded from candidate arm cost.')
     $lines.Add("- Every MatrixSpec arm used the experiment's frozen one-commit baseline, task, model, effort, focused tests, product diff scope, rubric, and two-judge protocol.")
     if (@($arms | Where-Object { $_.baselineProtocol -eq 'spec-only-v1' }).Count) {
         $lines.Add('- L1 spec-only arms exposed spec.md before the feature request, sealed it immediately after delta-spec confirmation, and restored it only for terminal merge. L0 spec-only arms had no pre-existing spec. Per-run treatment audit records any attempted full-document or design-document adoption violation.')
     } else {
         $lines.Add('- Full-baseline arms generated and applied spec.md/design.md before the feature request. No-baseline arms kept them absent through review, then created them only for the mandatory done finalization gate.')
     }
-    $lines.Add('- Blind scores include every predeclared trajectory, including terminal workflow failures; workflow completion is reported separately and no replacement run was selected.')
+    $lines.Add('- Blind scores use the exact completed, frozen Judge selection. Any replacement is bound to its original logical run in the hidden blind map and reported by physical-run provenance in JSON.')
     $lines.Add('- Wall time is recomputed from process timestamps. GT operator active time, full-spec generation active time, and gaps over five minutes between recorded subprocesses are excluded from candidate wall time and retained separately.')
     $lines.Add('- Tool-call comparisons use action calls and exclude scheduler-only `wait` polling. Raw tool calls and wait polls remain in JSON. Observed tokens and credits are never rewritten; novel tokens exclude cached-input replay and are reported only as a trajectory sensitivity metric.')
     $lines.Add("- This is a one-task comparison with $($runs.Count) fresh run(s), and the bare data were executed earlier, so report task-specific effects rather than a universal causal claim.")
