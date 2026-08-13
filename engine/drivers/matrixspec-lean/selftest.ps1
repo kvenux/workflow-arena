@@ -209,6 +209,12 @@ exit 0
     Write-MatrixText (Join-Path $checksRoot 'runtime-green.ps1') $runtimeGreenScript
     Write-MatrixText (Join-Path $checksRoot 'timeout.ps1') "Start-Sleep -Seconds 3`nexit 0`n"
     $pwshPath = (Get-Command pwsh -ErrorAction Stop).Source
+    if (-not $IsWindows) {
+        $preparedPython = Get-ArenaVenvPython (Join-Path $worktree '.venv')
+        [IO.Directory]::CreateDirectory((Split-Path -Parent $preparedPython)) | Out-Null
+        $null = New-Item -ItemType SymbolicLink -Path $preparedPython -Target $pwshPath
+        Assert-LeanSelfTest ((Get-LeanVerificationExecutable 'python' $worktree $paths) -eq [IO.Path]::GetFullPath($preparedPython)) 'Bare python verification must resolve to the run-prepared virtualenv interpreter.'
+    }
     $capabilityRoot = Join-Path $PSScriptRoot '..\..\..\packs\capabilities\matrixspec-lean-v1'
     $validatorSource = Join-Path $capabilityRoot 'overlays/validate-lean-change-spec.ps1'
     $validatorPath = Join-Path $worktree '.agents/skills/matspec/scripts/validate-lean-change-spec.ps1'
@@ -254,6 +260,10 @@ exit 0
     $timeoutJson = ([ordered]@{
         category='runtime-timeout';argv=@($pwshPath,'-NoProfile','-File','checks/timeout.ps1')
         env=[ordered]@{};cwd='.';timeoutSeconds=1
+    } | ConvertTo-Json -Compress -Depth 8)
+    $missingExecutableJson = ([ordered]@{
+        category='runtime-missing';argv=@('lean-selftest-missing-executable')
+        env=[ordered]@{};cwd='.';timeoutSeconds=10
     } | ConvertTo-Json -Compress -Depth 8)
     $defaultVerification = '- 验证：{"category":"runtime-api","argv":["/usr/bin/true"],"env":{},"cwd":".","timeoutSeconds":10}'
     $visibleSpec = $validSpec.Replace($defaultVerification,"- 验证：$redTypecheckJson`n- 验证：$greenRuntimeJson")
@@ -424,6 +434,18 @@ exit 0
     $greenBinding = New-LeanConfirmedSpecBinding $paths $greenArtifact 'change-1' 'base-1'
     $greenCheckpoint = Write-LeanFocusedVerificationReceipt $context $paths 'logical-change-id' $greenBinding
     Assert-LeanSelfTest ($greenCheckpoint.status -eq 'green' -and [bool](Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $greenBinding $greenCheckpoint).passed) 'All independent visible commands green must produce current productVerification=passed evidence.'
+
+    $startFailureSpec = $validSpec.Replace($defaultVerification,"- 验证：$missingExecutableJson`n- 验证：$greenRuntimeJson")
+    Write-MatrixText $specPath $startFailureSpec
+    $startFailureArtifact = Get-MatrixStageArtifact $paths 'delta-spec'
+    $startFailureBinding = New-LeanConfirmedSpecBinding $paths $startFailureArtifact 'change-1' 'base-1'
+    $startFailureCheckpoint = Write-LeanFocusedVerificationReceipt $context $paths 'logical-change-id' $startFailureBinding
+    $startFailureReceipt = Read-MatrixJson (Join-Path $worktree ([string]$startFailureCheckpoint.receiptPath))
+    Assert-LeanSelfTest ($startFailureCheckpoint.status -eq 'red' -and @($startFailureReceipt.results).Count -eq 2 -and
+        -not [bool]$startFailureReceipt.results[0].started -and [int]$startFailureReceipt.results[0].exitCode -eq 127 -and
+        -not [string]::IsNullOrWhiteSpace([string]$startFailureReceipt.results[0].startError) -and
+        [bool]$startFailureReceipt.results[1].started -and [int]$startFailureReceipt.results[1].exitCode -eq 0) 'A missing executable must become one auditable red result without preventing later declarations from running.'
+    Assert-LeanSelfTest (-not [bool](Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $startFailureBinding $startFailureCheckpoint).passed) 'A complete current process-start failure receipt must remain valid and product-red.'
 
     $timeoutSpec = $validSpec.Replace($defaultVerification,"- 验证：$timeoutJson")
     Write-MatrixText $specPath $timeoutSpec

@@ -382,7 +382,13 @@ function Get-LeanVerificationWorkingDirectory($Paths,[string]$RelativePath) {
     $workingDirectory
 }
 
-function Get-LeanVerificationExecutable([string]$Value,[string]$WorkingDirectory) {
+function Get-LeanVerificationExecutable([string]$Value,[string]$WorkingDirectory,$Paths=$null) {
+    if ($Value -ceq 'python' -and $null -ne $Paths) {
+        $venvPython = Get-ArenaVenvPython (Join-Path ([string]$Paths.worktree) '.venv')
+        if (Test-Path -LiteralPath $venvPython -PathType Leaf) {
+            return [IO.Path]::GetFullPath($venvPython)
+        }
+    }
     if ([IO.Path]::IsPathRooted($Value)) {
         if (-not (Test-Path -LiteralPath $Value -PathType Leaf)) { throw "Lean verification executable does not exist: $Value" }
         return [IO.Path]::GetFullPath($Value)
@@ -449,15 +455,35 @@ function Invoke-LeanVerificationDeclarations($Context,$Paths,$Declarations,[stri
     foreach ($declaration in @($Declarations)) {
         $ordinal++
         $workingDirectory = Get-LeanVerificationWorkingDirectory $Paths ([string]$declaration.cwd)
-        $executable = Get-LeanVerificationExecutable ([string]$declaration.argv[0]) $workingDirectory
         $arguments = @($declaration.argv | Select-Object -Skip 1 | ForEach-Object { [string]$_ })
         $stdoutName = 'lean-visible-{0}-{1:d2}.stdout.txt' -f $ExecutionId,$ordinal
         $stderrName = 'lean-visible-{0}-{1:d2}.stderr.txt' -f $ExecutionId,$ordinal
         $stdoutPath = Join-Path $Paths.evidence $stdoutName
         $stderrPath = Join-Path $Paths.evidence $stderrName
-        $result = Invoke-MatrixProcess -Executable $executable -Arguments $arguments -WorkingDirectory $workingDirectory `
-            -StdoutPath $stdoutPath -StderrPath $stderrPath -TimeoutSeconds ([int]$declaration.timeoutSeconds) `
-            -Environment (Get-LeanVerificationEnvironment $Context $Paths $declaration)
+        $processStarted = $true
+        $startError = $null
+        try {
+            $executable = Get-LeanVerificationExecutable ([string]$declaration.argv[0]) $workingDirectory $Paths
+            $result = Invoke-MatrixProcess -Executable $executable -Arguments $arguments -WorkingDirectory $workingDirectory `
+                -StdoutPath $stdoutPath -StderrPath $stderrPath -TimeoutSeconds ([int]$declaration.timeoutSeconds) `
+                -Environment (Get-LeanVerificationEnvironment $Context $Paths $declaration)
+        }
+        catch {
+            $baseError = $_.Exception.GetBaseException()
+            $isStartFailure = $baseError -is [ComponentModel.Win32Exception] -or
+                $_.Exception.Message -match '^Lean verification executable does not exist:|^Failed to start:'
+            if (-not $isStartFailure) { throw }
+            $processStarted = $false
+            $startError = $baseError.Message
+            $failedAt = [DateTime]::UtcNow
+            Write-MatrixText $stdoutPath ''
+            Write-MatrixText $stderrPath ($startError + "`n")
+            $result = [pscustomobject]@{
+                exitCode=127;timedOut=$false
+                startedAtUtc=$failedAt.ToString('o');endedAtUtc=$failedAt.ToString('o')
+                durationSeconds=0
+            }
+        }
         $static = Get-LeanResultDeclaration $declaration
         $results.Add([pscustomobject][ordered]@{
             requirementId=$static.requirementId
@@ -470,6 +496,8 @@ function Invoke-LeanVerificationDeclarations($Context,$Paths,$Declarations,[stri
             startedAtUtc=[string]$result.startedAtUtc
             finishedAtUtc=[string]$result.endedAtUtc
             durationSeconds=[double]$result.durationSeconds
+            started=$processStarted
+            startError=$startError
             exitCode=[int]$result.exitCode
             timedOut=[bool]$result.timedOut
             stdout=Get-LeanEvidenceFileIdentity $stdoutPath $stdoutName
@@ -494,7 +522,7 @@ function Write-LeanFocusedVerificationReceipt($Context,$Paths,[string]$ChangeId,
     $executionId = [guid]::NewGuid().ToString('N')
     $results = @(Invoke-LeanVerificationDeclarations $Context $Paths $declarations $executionId)
     $projection = Get-LeanDeclaredProductProjection $Context $Paths
-    $passed = $results.Count -gt 0 -and @($results | Where-Object { $_.timedOut -or $_.exitCode -ne 0 }).Count -eq 0
+    $passed = $results.Count -gt 0 -and @($results | Where-Object { -not $_.started -or $_.timedOut -or $_.exitCode -ne 0 }).Count -eq 0
     $receipt = [pscustomobject][ordered]@{
         schemaVersion=1
         changeId=$ChangeId
@@ -564,7 +592,10 @@ function Assert-LeanCurrentFocusedVerification($Context,$Paths,[string]$ChangeId
             }
         }
     }
-    $passed = $results.Count -gt 0 -and @($results | Where-Object { [bool]$_.timedOut -or [int]$_.exitCode -ne 0 }).Count -eq 0
+    $passed = $results.Count -gt 0 -and @($results | Where-Object {
+        ($null -ne $_.PSObject.Properties['started'] -and -not [bool]$_.started) -or
+        [bool]$_.timedOut -or [int]$_.exitCode -ne 0
+    }).Count -eq 0
     if ([bool]$receipt.passed -ne $passed) { throw 'Lean focused verification receipt has an inconsistent passed result.' }
     $expectedStatus = if ($passed) { 'green' } else { 'red' }
     if ($checkpointStatus -ne $expectedStatus) { throw 'Lean focused verification checkpoint status does not match its receipt.' }
