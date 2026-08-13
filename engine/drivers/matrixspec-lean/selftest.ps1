@@ -169,6 +169,14 @@ try {
     Write-MatrixText $specPath $validSpec
     $artifact = Get-MatrixStageArtifact $paths 'delta-spec'
 
+    $exhaustedLog = Join-Path $evidence 'candidate-spec-turn-01.jsonl'
+    Write-MatrixText $exhaustedLog "{`"type`":`"thread.started`",`"thread_id`":`"exhausted-spec-thread`"}`n"
+    $exhaustedContext = [pscustomobject]@{experiment=[pscustomobject]@{driverConfig=[pscustomobject]@{maxTurns=1}}}
+    $exhausted = Invoke-LeanSpecificationStage $exhaustedContext $paths 'unused prompt'
+    Assert-LeanSelfTest ($exhausted.threadId -eq 'exhausted-spec-thread' -and $exhausted.operator.decision -eq 'EXHAUSTED') 'Spec turn exhaustion must hand off the current artifact without fabricating CONFIRM.'
+    $exhaustedRecord = (Get-Content -LiteralPath (Join-Path $evidence 'operator-decisions.jsonl') | Select-Object -Last 1) | ConvertFrom-Json
+    Assert-LeanSelfTest ([string]$exhaustedRecord.artifactSha256 -eq [string]$artifact.sha256 -and -not [bool]$exhaustedRecord.workflowBlocking) 'Exhausted Spec handoff must bind the current digest and remain non-blocking.'
+
     $script:acceptCalls = 0
     function Accept-MatrixStage {
         param($Context,$Paths,[string]$Name,[bool]$AllowFailure=$false)

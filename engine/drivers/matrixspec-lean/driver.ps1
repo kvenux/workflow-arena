@@ -139,12 +139,18 @@ function Invoke-LeanOneRun($Context, $Row, [bool]$Resume = $false) {
             }
             else { New-LeanSpecificationPrompt $task $changeId $baseRevision }
             $operatorCriteria = Get-LeanOperatorConfirmationCriteria
-            $specification = Invoke-MatrixDocumentStage $Context $paths 'delta-spec' 'candidate-spec' 'generation' $specPrompt $specThread $operatorCriteria
+            $specification = Invoke-LeanSpecificationStage $Context $paths $specPrompt $specThread $operatorCriteria
             $specThread = [string]$specification.threadId
             $acceptedSpec = Invoke-LeanChangeSpecAcceptance $Context $paths $specThread $specification.artifact $changeId $baseRevision
             $specThread = [string]$acceptedSpec.threadId
             $specBinding = New-LeanConfirmedSpecBinding $paths $acceptedSpec.confirmedArtifact $changeId $baseRevision
             $specBinding | Add-Member -NotePropertyName structureFindings -NotePropertyValue @($acceptedSpec.structureFindings) -Force
+            $operatorDecision = [string](Get-MatrixValue $specification.operator 'decision' '')
+            $specBinding | Add-Member -NotePropertyName operatorConfirmation -NotePropertyValue ([ordered]@{
+                status=if ($operatorDecision -eq 'CONFIRM') { 'confirmed' } else { 'exhausted' }
+                decision=$operatorDecision
+                workflowBlocking=$false
+            }) -Force
             if ([string]$acceptedSpec.payload.continuation.nextAction -ne 'implement-from-spec') {
                 throw 'Lean did not hand the confirmed delta-spec directly to implementation.'
             }
@@ -312,9 +318,19 @@ function Invoke-LeanAudit($ExperimentPath, $PlanPath) {
                 try { $decisionRecords += $line | ConvertFrom-Json } catch { $findings += 'operator-decision-parse-error' }
             }
         }
-        $confirmedDecision = @($decisionRecords | Where-Object { [string]$_.stage -eq 'delta-spec' -and [string]$_.decision -eq 'CONFIRM' } | Select-Object -Last 1)
-        if ($confirmedDecision.Count -ne 1 -or [string]$confirmedDecision[0].artifactSha256 -ne $confirmedSha256) {
-            $findings += 'operator-confirmed-spec-digest-mismatch'
+        $operatorConfirmation = Get-MatrixValue $confirmedSpec 'operatorConfirmation' $null
+        if ([string](Get-MatrixValue $operatorConfirmation 'status' '') -eq 'exhausted') {
+            $exhaustedDecision = @($decisionRecords | Where-Object { [string]$_.stage -eq 'delta-spec' -and [string]$_.decision -eq 'EXHAUSTED' } | Select-Object -Last 1)
+            if ($exhaustedDecision.Count -ne 1 -or [string]$exhaustedDecision[0].artifactSha256 -ne $confirmedSha256) {
+                $findings += 'operator-exhausted-spec-digest-mismatch'
+            }
+            $findings += 'operator-spec-confirmation-exhausted'
+        }
+        else {
+            $confirmedDecision = @($decisionRecords | Where-Object { [string]$_.stage -eq 'delta-spec' -and [string]$_.decision -eq 'CONFIRM' } | Select-Object -Last 1)
+            if ($confirmedDecision.Count -ne 1 -or [string]$confirmedDecision[0].artifactSha256 -ne $confirmedSha256) {
+                $findings += 'operator-confirmed-spec-digest-mismatch'
+            }
         }
         $frozenSpecPath = Join-Path $paths.evidence ([string](Get-MatrixValue $confirmedSpec 'frozenEvidencePath' ''))
         if (-not (Test-Path -LiteralPath $frozenSpecPath -PathType Leaf) -or

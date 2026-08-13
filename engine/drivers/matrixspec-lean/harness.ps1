@@ -355,6 +355,50 @@ function Assert-LeanChangeSpecArtifact($Artifact,[string]$ChangeId,[string]$Base
     Assert-LeanChangeSpec ([string]$Artifact.content) $ChangeId $BaseRevision
 }
 
+function Invoke-LeanSpecificationStage {
+    param(
+        $Context,$Paths,[string]$Prompt,[string]$ThreadId='',[string]$OperatorCriteria=''
+    )
+    try {
+        return Invoke-MatrixDocumentStage $Context $Paths 'delta-spec' 'candidate-spec' 'generation' $Prompt $ThreadId $OperatorCriteria
+    }
+    catch {
+        if ($_.Exception.Message -notmatch '^MatrixSpec run exceeded \d+ candidate turns\.$') { throw }
+
+        $artifact = Get-MatrixStageArtifact $Paths 'delta-spec'
+        if ($null -eq $artifact) { throw 'Lean cannot continue after Spec turn exhaustion without a Change Spec artifact.' }
+        $specLogs = @(Get-ChildItem -LiteralPath $Paths.evidence -Filter 'candidate-spec-*.jsonl' -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -ExpandProperty FullName)
+        $summary = Get-MatrixLogSummary $specLogs
+        $thread = if ([string]::IsNullOrWhiteSpace($ThreadId)) { [string]$summary.threadId } else { $ThreadId }
+        if ([string]::IsNullOrWhiteSpace($thread)) { throw 'Lean cannot continue after Spec turn exhaustion without the Spec thread identity.' }
+
+        $decisionPath = Join-Path $Paths.evidence 'operator-decisions.jsonl'
+        $existingHandoff = @()
+        if (Test-Path -LiteralPath $decisionPath -PathType Leaf) {
+            foreach ($line in Get-Content -LiteralPath $decisionPath) {
+                try {
+                    $record = $line | ConvertFrom-Json
+                    if ([string]$record.stage -eq 'delta-spec' -and [string]$record.decision -eq 'EXHAUSTED' -and
+                        [string]$record.artifactSha256 -eq [string]$artifact.sha256) { $existingHandoff += $record }
+                }
+                catch { }
+            }
+        }
+        if ($existingHandoff.Count -eq 0) {
+            ([ordered]@{
+                timestampUtc=[DateTime]::UtcNow.ToString('o');stage='delta-spec';actor='candidate-spec'
+                candidateTurn=$specLogs.Count;decision='EXHAUSTED';artifactExists=$true
+                artifactPath=[string]$artifact.relativePath;artifactSha256=[string]$artifact.sha256
+                rawDecision='CONTINUE';normalizedReason='max-turns-exhausted';workflowBlocking=$false
+            } | ConvertTo-Json -Compress) | Add-Content -LiteralPath $decisionPath -Encoding utf8NoBOM
+        }
+        [pscustomobject]@{
+            threadId=$thread;artifact=$artifact
+            operator=[pscustomobject]@{decision='EXHAUSTED';rawDecision='CONTINUE';normalizedReason='max-turns-exhausted';workflowBlocking=$false}
+        }
+    }
+}
+
 function Assert-LeanStageBeforeAccept([string]$ExpectedStage,[int]$Attempt,$Context,$Paths) {
     Assert-LeanRuntimeStage $Context $Paths $ExpectedStage "pre-accept-$ExpectedStage-$Attempt"
 }
