@@ -6,7 +6,7 @@ stages:
     label: Change Spec
     command: matspec.lean-spec
     agentCommand: /matspec.lean-spec
-    objective: Produce one confirmed behavioral Change Spec for direct implementation.
+    objective: Produce one semantically closed, exact-digest confirmed behavioral Change Spec for direct implementation.
     template: matspec/templates/delta-spec.md
     inputs: []
     requiresFullSpec: false
@@ -42,6 +42,21 @@ stages:
         type: must_match_regex
         value: "\\bREQ-[A-Za-z0-9][A-Za-z0-9._-]*\\b"
         message: Change Spec must contain at least one stable REQ identifier.
+        enforceOnAccept: false
+      - code: H060101
+        type: must_match_regex
+        value: "受影响合同表面或消费者[：:]"
+        message: Every REQ must identify its affected public surface or consumer.
+        enforceOnAccept: false
+      - code: H060102
+        type: must_match_regex
+        value: "公开名称/签名[：:]"
+        message: Every REQ must close its public name or signature contract.
+        enforceOnAccept: false
+      - code: H060103
+        type: must_match_regex
+        value: "验证[：:]\\s*\\{"
+        message: Every REQ must declare Candidate-visible structured verification.
         enforceOnAccept: false
   - key: implementation
     label: 实现与验证

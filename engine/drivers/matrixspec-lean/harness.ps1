@@ -22,12 +22,31 @@ semi-fixed Change Spec template. The exact metadata values are:
 - changeId: $ChangeId
 - baseRevision: $BaseRevision
 
-Every changed obligation must use a unique REQ-* block and identify its change
-kind, affected public contract surface or consumer, complete effective behavior,
-end-to-end observation path, and decidable observable acceptance. Keep internal
-design, patch structure, tasks, development order, and concrete test commands
-out of the product contract. Do not create proposal, design, tasks, validation,
-review, or full-spec documents. Do not accept the stage.
+Every changed obligation must use a unique REQ-* block. Identify the affected
+public surface or consumer and give its exact public name/signature. If a
+specific implementation name is genuinely outside the product contract, write
+not-product-contract: <repository-supported reason> while still identifying
+the affected public surface or consumer. State the effective behavior,
+end-to-end observation path, and observable acceptance.
+
+Every REQ must declare at least one Candidate-visible verification command in
+the template's structured JSON form. Use argv/env/cwd/timeoutSeconds, not a
+free-form shell command. Do not use shell command-string entry modes such as
+sh -c, cmd /c, or pwsh -Command; direct pwsh -File is allowed. Keep
+adjacent preserved behavior in its existing section. In the shared semantics section, state the applicable defaults,
+ordering, precedence/conflict, failure/fallback, docs, and changelog decisions
+that can change implementation; do not manufacture N/A rows or a matrix.
+
+Keep internal design, patch structure, tasks, and development order out of the
+product contract. Do not create proposal, design, tasks, validation, review, or
+full-spec documents. Do not accept the stage.
+
+Use only the frozen request, public authorized input from the Operator, and
+public behavior or repository facts visible in this checkout to close product
+decisions. Hidden evaluators, hidden tests, Judge-only oracles, and reference-
+only symbol names must never supply a product decision. If a decision can
+change the implementation result and those allowed sources do not determine it,
+record it as an open decision and ask the Operator; do not write 开放决策：无.
 
 When the complete artifact has no open product decision or known contract
 conflict, request product-owner confirmation with exactly:
@@ -61,11 +80,13 @@ feature request, a full Spec, Proposal, Design, Tasks, Spec/Operator transcripts
 or other change documents. Repository code and tests are current facts and the
 implementation surface; they are not a second product contract.
 
-Choose the internal design and work order yourself. Develop, add useful tests,
-run focused local verification, and repair implementation or test defects in
-this session. Do not call `matspec implement`; Lean has no tasks.md. Do not use
-subagents or collaboration tools. Do not accept or archive the change; the
-controller owns those transitions.
+Choose the internal design and work order yourself. Develop and add useful
+tests. The Controller will run every Candidate-visible structured verification
+declaration from the confirmed Change Spec independently; do not replace those
+commands with task validation hooks or hidden checks. You may run the same
+visible commands while developing. Do not call `matspec implement`; Lean has no
+tasks.md. Do not use subagents or collaboration tools. Do not accept or archive
+the change; the controller owns those transitions.
 
 Before finishing, check every REQ-* item against the resulting product code and
 tests. End with exactly:
@@ -75,14 +96,28 @@ MATSPEC_STAGE_READY
 
 function Get-LeanOperatorConfirmationCriteria {
     @"
-For the Lean Change Spec, evaluate all six semantic questions against the exact
+For this Lean stage, do not use hidden evaluators, hidden tests, Judge-only
+oracles, private reference-only behavior, or reference-only symbol names to
+supply a product decision. A decision is closed only by the frozen public
+request, authorized Operator input, or public behavior/repository facts that
+the Candidate can inspect. If those sources do not determine a decision that
+can change implementation, return CONTINUE and require an explicit open decision.
+
+Evaluate all seven semantic questions against the exact
 artifact bytes and SHA-256 shown above:
-1. Does every affected public surface state its complete effective behavior?
-2. Are adjacent behaviors that must remain unchanged explicit?
-3. Are real input, default, ordering, precedence, failure, and fallback choices closed?
-4. Does every changed obligation have a decidable observable acceptance result?
-5. Is there one internally consistent contract, explicit non-goals, no open decision, and no known conflict?
-6. Does every unique REQ bind a public surface or consumer, necessary end-to-end observation path, and oracle?
+1. Does every affected public surface or consumer have an exact identity, such
+   as a public API name/signature, or a true not-product-contract reason?
+2. Does every affected surface state its complete effective behavior?
+3. Are affected adjacent behaviors that must remain unchanged explicit rather
+   than hidden behind a generic "everything else is unchanged" statement?
+4. Are applicable default, ordering, precedence/conflict, failure/fallback,
+   docs, and changelog decisions that can change implementation explicit?
+5. Does every unique REQ bind a decidable observable result and the necessary
+   end-to-end observation path?
+6. Does every REQ declare Candidate-visible structured verification whose
+   category and command genuinely test its stated acceptance?
+7. Is there one internally consistent contract, explicit non-goals, no open
+   decision, and no known conflict?
 
 Return CONTINUE with all concrete corrections if any answer is no. Return CONFIRM
 only for the exact digest shown above. On CONFIRM, the OPERATOR_ANSWER must only
@@ -139,102 +174,110 @@ function Test-LeanConcreteValue([string]$Value) {
         $Value -notmatch '^\s*<[^>]+>\s*$|(?i)\b(?:TBD|TODO)\b|待定|待补充'
 }
 
-function Get-LeanSharedSemanticsFindings([string[]]$Lines) {
-    $findings = [Collections.Generic.List[string]]::new()
-    $items = @($Lines | Where-Object {
-        -not [string]::IsNullOrWhiteSpace($_) -and $_ -notmatch '^\s*<!--.*-->\s*$'
-    } | ForEach-Object { [pscustomobject]@{raw=$_;trim=$_.Trim()} })
-    if (-not $items.Count) { return @('shared-semantics: section must not be empty') }
-    $text = (@($items.trim) -join "`n").Trim()
-    if ($text -match '^(?i)N/A\s*$') { return @('shared-semantics: N/A requires a reason') }
-    if ($text -match '^(?i)N/A\s*[：:]') {
-        if ($items.Count -eq 1 -and $text -match '^(?i)N/A\s*[：:]\s*\S.+$') { return @() }
-        return @('shared-semantics: justified N/A must be the only section entry')
-    }
+function Test-LeanPublicNameSignature([string]$Value) {
+    if (-not (Test-LeanConcreteValue $Value)) { return $false }
+    if ($Value -notmatch '^not-product-contract\s*[：:]') { return $true }
+    $reason = [regex]::Match($Value,'^not-product-contract\s*[：:]\s*(.+)$').Groups[1].Value
+    Test-LeanConcreteValue $reason
+}
 
-    $tableItems = @($items | Where-Object trim -match '^\|.*\|$')
-    if ($tableItems.Count) {
-        if ($tableItems.Count -ne $items.Count) { return @('shared-semantics: table rules cannot mix with unscoped prose') }
-        $rows = @($tableItems | ForEach-Object {
-            ,@($_.trim.Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
-        })
-        $separatorIndex = -1
-        for ($index = 0; $index -lt $rows.Count; $index++) {
-            if (@($rows[$index] | Where-Object { $_ -notmatch '^:?-{3,}:?$' }).Count -eq 0) { $separatorIndex = $index; break }
-        }
-        if ($separatorIndex -ne 1) { return @('shared-semantics: table requires one header row and one separator row') }
-        $scopeColumn = -1
-        for ($column = 0; $column -lt $rows[0].Count; $column++) {
-            if ([string]$rows[0][$column] -match '适用于|适用范围') { $scopeColumn = $column; break }
-        }
-        if ($scopeColumn -lt 0) { return @('shared-semantics: table requires an applicability column') }
-        if ($rows.Count -le 2) { return @('shared-semantics: table requires at least one rule') }
-        for ($rowIndex = 2; $rowIndex -lt $rows.Count; $rowIndex++) {
-            $row = @($rows[$rowIndex])
-            if ($scopeColumn -ge $row.Count -or -not (Test-LeanConcreteValue ([string]$row[$scopeColumn]))) {
-                $findings.Add("shared-semantics: rule $($rowIndex - 1) is missing applicability")
-            }
-            $semanticCells = @(for ($column = 0; $column -lt $row.Count; $column++) {
-                if ($column -ne $scopeColumn) { [string]$row[$column] }
-            })
-            if (-not (Test-LeanConcreteValue (($semanticCells -join ' ').Trim()))) {
-                $findings.Add("shared-semantics: rule $($rowIndex - 1) is missing semantics")
-            }
-        }
-        return @($findings)
+function Get-LeanRequirementBlocks([string]$Content) {
+    $lines = @($Content -split '\r?\n')
+    $section = Get-LeanSectionRange $lines '^ {0,3}##\s+2\.\s+变更义务\s*$'
+    if ($null -eq $section) { throw 'Lean Change Spec has no unique requirement section.' }
+    $requirementLines = @($section.body)
+    $headers = @()
+    for ($index = 0; $index -lt $requirementLines.Count; $index++) {
+        $match = [regex]::Match($requirementLines[$index],'^ {0,3}###\s+(REQ-[A-Za-z0-9][A-Za-z0-9._-]*)\s*$')
+        if ($match.Success) { $headers += [pscustomobject]@{id=$match.Groups[1].Value;index=$index} }
     }
+    $blocks = for ($headerIndex = 0; $headerIndex -lt $headers.Count; $headerIndex++) {
+        $start = [int]$headers[$headerIndex].index + 1
+        $end = if ($headerIndex + 1 -lt $headers.Count) { [int]$headers[$headerIndex + 1].index } else { $requirementLines.Count }
+        [pscustomobject][ordered]@{
+            id=[string]$headers[$headerIndex].id
+            body=if ($start -lt $end) { @($requirementLines[$start..($end - 1)]) } else { @() }
+        }
+    }
+    @($blocks)
+}
 
-    $index = 0
-    $ruleCount = 0
-    while ($index -lt $items.Count) {
-        if ($items[$index].trim -match '^#{3,6}\s+') { $index++; continue }
-        $combined = [regex]::Match($items[$index].trim,'^(?:-\s*)?适用于\s*[：:]\s*(.+?)\s*[；;]\s*共享语义\s*[：:]\s*(.+)$')
-        if ($combined.Success) {
-            $ruleCount++
-            if (-not (Test-LeanConcreteValue $combined.Groups[1].Value) -or -not (Test-LeanConcreteValue $combined.Groups[2].Value)) {
-                $findings.Add("shared-semantics: rule $ruleCount has incomplete applicability or semantics")
-            }
-            $index++
-            continue
-        }
-        $inline = [regex]::Match($items[$index].trim,'^(?:-\s*)?适用于\s+(.+?)\s*[：:]\s*(.+)$')
-        if ($inline.Success) {
-            $ruleCount++
-            if (-not (Test-LeanConcreteValue $inline.Groups[1].Value) -or -not (Test-LeanConcreteValue $inline.Groups[2].Value)) {
-                $findings.Add("shared-semantics: rule $ruleCount has incomplete applicability or semantics")
-            }
-            $index++
-            continue
-        }
-        $scope = Get-LeanLabeledValue @($items[$index].raw) '适用于'
-        if (-not (Test-LeanConcreteValue $scope)) {
-            $findings.Add("shared-semantics: rule $($ruleCount + 1) is missing applicability")
-            $index++
-            continue
-        }
-        $ruleCount++
-        $index++
-        if ($index -ge $items.Count) {
-            $findings.Add("shared-semantics: rule $ruleCount is missing semantics")
-            break
-        }
-        $fieldLines = [Collections.Generic.List[string]]::new()
-        $fieldLines.Add($items[$index].raw)
-        $next = $index + 1
-        while ($next -lt $items.Count -and $items[$next].raw -match '^\s{2,}\S') {
-            $fieldLines.Add($items[$next].raw)
-            $next++
-        }
-        $semantics = Get-LeanLabeledValue @($fieldLines) '共享语义'
-        if (-not (Test-LeanConcreteValue $semantics)) {
-            $findings.Add("shared-semantics: rule $ruleCount is missing semantics")
-            $index++
-            continue
-        }
-        $index = $next
+function Assert-LeanVerificationCommandMode([string[]]$Argv,[string]$RequirementId,[int]$Index) {
+    $executable = [IO.Path]::GetFileName(([string]$Argv[0]).Replace('\\','/')).ToLowerInvariant()
+    $arguments = @($Argv | Select-Object -Skip 1)
+    $usesShellCommand =
+        ($executable -in @('sh','bash','zsh','fish') -and $arguments.Count -gt 0 -and $arguments[0] -eq '-c') -or
+        ($executable -in @('cmd','cmd.exe') -and $arguments.Count -gt 0 -and $arguments[0] -eq '/c') -or
+        ($executable -in @('powershell','powershell.exe','pwsh','pwsh.exe') -and
+            @($arguments | Where-Object { $_ -in @('-c','-command','-encodedcommand','-enc') }).Count -gt 0)
+    if ($usesShellCommand) { throw "$RequirementId verification $Index uses a forbidden shell command-string mode." }
+}
+
+function ConvertFrom-LeanVerificationJson([string]$Json,[string]$RequirementId,[int]$Index) {
+    try { $declaration = $Json | ConvertFrom-Json -ErrorAction Stop }
+    catch { throw "$RequirementId verification $Index is not valid JSON: $($_.Exception.Message)" }
+    if ($null -eq $declaration -or $declaration -is [Array] -or $declaration -is [string] -or $declaration -is [ValueType]) {
+        throw "$RequirementId verification $Index must be a JSON object."
     }
-    if (-not $ruleCount) { $findings.Add('shared-semantics: at least one scoped rule is required') }
-    @($findings)
+    $required = @('category','argv','env','cwd','timeoutSeconds')
+    $names = @($declaration.PSObject.Properties.Name)
+    $missing = @($required | Where-Object { $_ -notin $names })
+    $extra = @($names | Where-Object { $_ -notin $required })
+    if ($missing.Count -or $extra.Count) {
+        throw "$RequirementId verification $Index must contain exactly category, argv, env, cwd, and timeoutSeconds."
+    }
+    if ($declaration.category -isnot [string]) { throw "$RequirementId verification $Index category must be a string." }
+    $category = [string]$declaration.category
+    if (-not (Test-LeanConcreteValue $category)) { throw "$RequirementId verification $Index has an empty category." }
+    if ($declaration.argv -is [string] -or $declaration.argv -isnot [Collections.IEnumerable]) {
+        throw "$RequirementId verification $Index argv must be a JSON string array."
+    }
+    $argv = @($declaration.argv)
+    if (-not $argv.Count -or @($argv | Where-Object { $_ -isnot [string] -or [string]::IsNullOrWhiteSpace([string]$_) }).Count) {
+        throw "$RequirementId verification $Index argv must be a non-empty JSON string array."
+    }
+    if ($null -eq $declaration.env -or $declaration.env -is [Array] -or $declaration.env -is [string] -or $declaration.env -is [ValueType]) {
+        throw "$RequirementId verification $Index env must be a JSON object with string values."
+    }
+    $environment = [ordered]@{}
+    foreach ($property in @($declaration.env.PSObject.Properties | Sort-Object Name -CaseSensitive)) {
+        if ($property.Value -isnot [string]) { throw "$RequirementId verification $Index env values must be strings." }
+        $environment[[string]$property.Name] = [string]$property.Value
+    }
+    if ($declaration.cwd -isnot [string]) { throw "$RequirementId verification $Index cwd must be a string." }
+    $cwd = Get-LeanSafeRelativePath ([string]$declaration.cwd)
+    if ($declaration.timeoutSeconds -is [string] -or $declaration.timeoutSeconds -is [bool] -or $declaration.timeoutSeconds -isnot [ValueType]) {
+        throw "$RequirementId verification $Index timeoutSeconds must be a positive integer."
+    }
+    try { $timeoutSeconds = [int]$declaration.timeoutSeconds }
+    catch { throw "$RequirementId verification $Index timeoutSeconds must be a positive integer." }
+    if ($timeoutSeconds -le 0 -or [double]$declaration.timeoutSeconds -ne [double]$timeoutSeconds) {
+        throw "$RequirementId verification $Index timeoutSeconds must be a positive integer."
+    }
+    Assert-LeanVerificationCommandMode $argv $RequirementId $Index
+    [pscustomobject][ordered]@{
+        requirementId=$RequirementId
+        sequence=$Index
+        category=$category
+        argv=@($argv | ForEach-Object { [string]$_ })
+        env=[pscustomobject]$environment
+        cwd=$cwd
+        timeoutSeconds=$timeoutSeconds
+    }
+}
+
+function Get-LeanVerificationDeclarations([string]$Content) {
+    $declarations = [Collections.Generic.List[object]]::new()
+    foreach ($block in @(Get-LeanRequirementBlocks $Content)) {
+        $verificationLines = @($block.body | Where-Object { $_ -match '^\s*-\s*验证\s*[：:]' })
+        if (-not $verificationLines.Count) { throw "$($block.id) must declare at least one verification command." }
+        for ($index = 0; $index -lt $verificationLines.Count; $index++) {
+            $match = [regex]::Match($verificationLines[$index],'^\s*-\s*验证\s*[：:]\s*(\{.*\})\s*$')
+            if (-not $match.Success) { throw "$($block.id) verification $($index + 1) must be one inline JSON object." }
+            $declarations.Add((ConvertFrom-LeanVerificationJson $match.Groups[1].Value ([string]$block.id) ($index + 1)))
+        }
+    }
+    @($declarations)
 }
 
 function Get-LeanChangeSpecFindings([string]$Content,[string]$ChangeId,[string]$BaseRevision) {
@@ -308,7 +351,6 @@ function Get-LeanChangeSpecFindings([string]$Content,[string]$ChangeId,[string]$
     if (-not $headers.Count) { $findings.Add('requirements: at least one REQ-* block is required') }
     $duplicates = @($headers | Group-Object id | Where-Object Count -gt 1)
     foreach ($duplicate in $duplicates) { $findings.Add("requirements: duplicate $($duplicate.Name)") }
-    $requirementIds = @($headers | ForEach-Object { [string]$_.id })
     for ($headerIndex = 0; $headerIndex -lt $headers.Count; $headerIndex++) {
         $start = [int]$headers[$headerIndex].index + 1
         $end = if ($headerIndex + 1 -lt $headers.Count) { [int]$headers[$headerIndex + 1].index } else { $requirementLines.Count }
@@ -320,27 +362,29 @@ function Get-LeanChangeSpecFindings([string]$Content,[string]$ChangeId,[string]$
             $value = Get-LeanLabeledValue $body $label
             if (-not (Test-LeanConcreteValue $value)) { $findings.Add("${id}: missing concrete $label") }
         }
+        $publicNameSignature = Get-LeanLabeledValue $body '公开名称/签名'
+        if (-not (Test-LeanPublicNameSignature $publicNameSignature)) {
+            $findings.Add("${id}: 公开名称/签名 must be concrete or not-product-contract with a reason")
+        }
     }
+    try { $null = Get-LeanVerificationDeclarations $Content }
+    catch { $findings.Add("verification: $($_.Exception.Message)") }
 
     $preserved = (@($sections[2].body | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join "`n").Trim()
     if (-not $preserved) { $findings.Add('preserved: section must not be empty') }
     elseif ($preserved -match '^(?i)\s*(?:无|N/A)\s*$') { $findings.Add('preserved: N/A requires a reason') }
 
     $shared = (@($sections[3].body | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join "`n").Trim()
-    foreach ($sharedFinding in @(Get-LeanSharedSemanticsFindings $sections[3].body)) { $findings.Add($sharedFinding) }
-    foreach ($reference in @([regex]::Matches($shared,'\bREQ-[A-Za-z0-9][A-Za-z0-9._-]*\b') | ForEach-Object Value | Select-Object -Unique)) {
-        if ($reference -notin $requirementIds) { $findings.Add("shared-semantics: unknown requirement reference $reference") }
-    }
+    if (-not $shared) { $findings.Add('shared-semantics: section must not be empty') }
 
     $closure = @($sections[4].body | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_.Trim() })
-    if ((Get-LeanLabeledValue $closure '开放决策') -ne '无' -or (Get-LeanLabeledValue $closure '已知合同冲突') -ne '无') {
-        $findings.Add('closure: 开放决策 and 已知合同冲突 must both be 无')
+    $openDecisions = Get-LeanLabeledValue $closure '开放决策'
+    $knownConflicts = Get-LeanLabeledValue $closure '已知合同冲突'
+    if ($openDecisions -ne '无') {
+        $findings.Add('closure: open decisions remain unconfirmed; keep the artifact but do not accept it')
     }
-    $closureScaffolding = @($closure | Where-Object {
-        $_ -notmatch '开放决策|已知合同冲突' -and $_ -notmatch '^\s*\|?\s*:?-{3}'
-    })
-    if ($closureScaffolding.Count -gt 1 -or ($closureScaffolding.Count -eq 1 -and $closureScaffolding[0] -notmatch '^\|.*\|$')) {
-        $findings.Add('closure: section must not restate product behavior')
+    if ($knownConflicts -ne '无') {
+        $findings.Add('closure: known contract conflicts remain unconfirmed; keep the artifact but do not accept it')
     }
     @($findings)
 }
@@ -360,7 +404,7 @@ function Invoke-LeanSpecificationStage {
         $Context,$Paths,[string]$Prompt,[string]$ThreadId='',[string]$OperatorCriteria=''
     )
     try {
-        return Invoke-MatrixDocumentStage $Context $Paths 'delta-spec' 'candidate-spec' 'generation' $Prompt $ThreadId $OperatorCriteria
+        return Invoke-MatrixDocumentStage $Context $Paths 'delta-spec' 'candidate-spec' 'generation' $Prompt $ThreadId $OperatorCriteria 'public-repository'
     }
     catch {
         if ($_.Exception.Message -notmatch '^MatrixSpec run exceeded \d+ candidate turns\.$') { throw }
@@ -389,14 +433,53 @@ function Invoke-LeanSpecificationStage {
                 timestampUtc=[DateTime]::UtcNow.ToString('o');stage='delta-spec';actor='candidate-spec'
                 candidateTurn=$specLogs.Count;decision='EXHAUSTED';artifactExists=$true
                 artifactPath=[string]$artifact.relativePath;artifactSha256=[string]$artifact.sha256
-                rawDecision='CONTINUE';normalizedReason='max-turns-exhausted';workflowBlocking=$false
+                rawDecision='CONTINUE';normalizedReason='max-turns-exhausted';workflowBlocking=$true
             } | ConvertTo-Json -Compress) | Add-Content -LiteralPath $decisionPath -Encoding utf8NoBOM
         }
         [pscustomobject]@{
             threadId=$thread;artifact=$artifact
-            operator=[pscustomobject]@{decision='EXHAUSTED';rawDecision='CONTINUE';normalizedReason='max-turns-exhausted';workflowBlocking=$false}
+            operator=[pscustomobject]@{decision='EXHAUSTED';rawDecision='CONTINUE';normalizedReason='max-turns-exhausted';workflowBlocking=$true}
         }
     }
+}
+
+function Get-LeanSpecificationOutcome($Specification) {
+    $operator = Get-MatrixValue $Specification 'operator' $null
+    $decision = [string](Get-MatrixValue $operator 'decision' '')
+    $artifact = Get-MatrixValue $Specification 'artifact' $null
+    $confirmed = $decision -eq 'CONFIRM'
+    $status = if ($confirmed) { 'confirmed' } elseif ($decision -eq 'EXHAUSTED') { 'exhausted' } else { 'unconfirmed' }
+    [pscustomobject]@{
+        status=$status
+        decision=$decision
+        confirmed=$confirmed
+        workflowBlocking=(-not $confirmed)
+        artifactPath=if ($null -eq $artifact) { $null } else { [string](Get-MatrixValue $artifact 'relativePath' '') }
+        artifactSha256=if ($null -eq $artifact) { $null } else { [string](Get-MatrixValue $artifact 'sha256' '') }
+        normalizedReason=[string](Get-MatrixValue $operator 'normalizedReason' '')
+    }
+}
+
+function Assert-LeanRunTerminalized($Run) {
+    $status = [string](Get-MatrixValue $Run 'status' '')
+    if ($status -ne 'completed') { throw "Lean run remains workflow-blocking at status '$status'." }
+    $Run
+}
+
+function Assert-LeanCampaignResumeIntent($Context,[bool]$Resume) {
+    if ($Resume) { return $true }
+    $partialRunIds = [Collections.Generic.List[string]]::new()
+    foreach ($row in @($Context.plan.rows)) {
+        $paths = Get-MatrixRunPaths $Context ([string]$row.runId)
+        $statePath = Join-Path $paths.evidence 'state.json'
+        if (-not (Test-Path -LiteralPath $statePath -PathType Leaf)) { continue }
+        $state = Read-MatrixJson $statePath
+        if ([string]$state.status -ne 'completed') { $partialRunIds.Add([string]$row.runId) }
+    }
+    if ($partialRunIds.Count) {
+        throw "Lean campaign has partial workflow-blocking state for $($partialRunIds -join ', '); pass -Resume."
+    }
+    $true
 }
 
 function Assert-LeanStageBeforeAccept([string]$ExpectedStage,[int]$Attempt,$Context,$Paths) {
@@ -407,12 +490,15 @@ function Invoke-LeanChangeSpecAcceptance {
     param($Context,$Paths,[string]$ThreadId,$Artifact,[string]$ChangeId,[string]$BaseRevision,[int]$MaxRepairs=2)
     if ($null -eq $Artifact) { throw 'Lean Change Spec is missing after Operator confirmation.' }
     $findings = @(Get-LeanChangeSpecFindings ([string]$Artifact.content) $ChangeId $BaseRevision)
+    if ($findings.Count) {
+        throw "Lean Change Spec cannot be accepted while semantic closure is incomplete:`n- $($findings -join "`n- ")"
+    }
     $accepted = Invoke-MatrixStageAcceptance $Context $Paths 'delta-spec' $ThreadId 'candidate-spec' 'generation' `
         -MaxRepairs 0 -ConfirmedArtifact $Artifact -OperatorCriteria (Get-LeanOperatorConfirmationCriteria) `
         -PreAcceptValidatorName 'Assert-LeanStageBeforeAccept' `
         -PreAcceptValidatorArguments @($Context,$Paths)
     if ($null -eq $accepted.confirmedArtifact) { throw 'Lean Change Spec acceptance lost the Operator-confirmed artifact identity.' }
-    $accepted | Add-Member -NotePropertyName structureFindings -NotePropertyValue $findings -Force
+    $accepted | Add-Member -NotePropertyName structureFindings -NotePropertyValue @() -Force
     $accepted
 }
 
@@ -545,28 +631,136 @@ function Get-LeanDeclaredProductProjection($Context,$Paths) {
     }
 }
 
-function Write-LeanFocusedVerificationReceipt($Context,$Paths,[string]$ChangeId,$SpecBinding) {
-    $commands = @((Get-MatrixValue (Get-MatrixValue $Context.task 'validation') 'focusedTests' @()) | ForEach-Object { [string]$_ })
-    if (-not $commands.Count) { throw 'Lean controller evidence requires at least one focused test command.' }
-    $testsLogName = 'implementation-focused-tests.log'
-    $results = @(Invoke-MatrixFocusedTests $Context $Paths $commands $testsLogName)
-    $testsLogPath = Join-Path $Paths.evidence $testsLogName
-    if (-not (Test-Path -LiteralPath $testsLogPath -PathType Leaf)) { throw 'Lean focused verification produced no implementation test log.' }
-    $projection = Get-LeanDeclaredProductProjection $Context $Paths
-    $receipt = [pscustomobject][ordered]@{
-        changeId=$ChangeId
-        deltaSpecPath=[string]$SpecBinding.path
-        deltaSpecSha256=[string]$SpecBinding.sha256
-        productProjectionSha256=[string]$projection.sha256
-        commands=@($commands)
-        results=@($results)
-        passed=($results.Count -gt 0 -and (Test-MatrixFocusedTestsPassed $results))
-        testsLogPath=$testsLogName
-        testsLogSha256=(Get-FileHash -LiteralPath $testsLogPath -Algorithm SHA256).Hash.ToLowerInvariant()
+function Get-LeanVerificationWorkingDirectory($Paths,[string]$RelativePath) {
+    $relative = Get-LeanSafeRelativePath $RelativePath
+    $root = [IO.Path]::GetFullPath([string]$Paths.worktree)
+    $workingDirectory = [IO.Path]::GetFullPath((Join-Path $root $relative))
+    $rootPrefix = $root.TrimEnd([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+    if ($workingDirectory -ne $root -and -not $workingDirectory.StartsWith($rootPrefix,[StringComparison]::Ordinal)) {
+        throw "Lean verification cwd escapes the worktree: $RelativePath"
     }
+    if (-not (Test-Path -LiteralPath $workingDirectory -PathType Container)) {
+        throw "Lean verification cwd does not exist: $RelativePath"
+    }
+    $workingDirectory
+}
+
+function Get-LeanVerificationExecutable([string]$Value,[string]$WorkingDirectory) {
+    if ([IO.Path]::IsPathRooted($Value)) {
+        if (-not (Test-Path -LiteralPath $Value -PathType Leaf)) { throw "Lean verification executable does not exist: $Value" }
+        return [IO.Path]::GetFullPath($Value)
+    }
+    if ($Value -match '[/\\]') {
+        $path = [IO.Path]::GetFullPath((Join-Path $WorkingDirectory $Value))
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Lean verification executable does not exist: $Value" }
+        return $path
+    }
+    $Value
+}
+
+function Get-LeanVerificationEnvironment($Context,$Paths,$Declaration) {
+    $environment = @{}
+    foreach ($entry in (Get-MatrixTaskRuntimeEnvironment $Context $Paths.worktree).GetEnumerator()) {
+        $environment[[string]$entry.Key] = [string]$entry.Value
+    }
+    foreach ($property in @($Declaration.env.PSObject.Properties)) {
+        $environment[[string]$property.Name] = [string]$property.Value
+    }
+    foreach ($entry in @{
+        GOPROXY='off';HTTP_PROXY='http://127.0.0.1:9';HTTPS_PROXY='http://127.0.0.1:9'
+        ALL_PROXY='http://127.0.0.1:9';NO_PROXY=''
+    }.GetEnumerator()) {
+        $environment[[string]$entry.Key] = [string]$entry.Value
+    }
+    $environment
+}
+
+function Get-LeanEvidenceFileIdentity([string]$Path,[string]$RelativePath) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Lean verification evidence file is missing: $RelativePath" }
+    [pscustomobject][ordered]@{
+        path=$RelativePath
+        bytes=(Get-Item -LiteralPath $Path).Length
+        sha256=(Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+}
+
+function Get-LeanResultDeclaration($Result) {
+    $environment = [ordered]@{}
+    foreach ($property in @((Get-MatrixValue $Result 'env' ([pscustomobject]@{})).PSObject.Properties | Sort-Object Name -CaseSensitive)) {
+        $environment[[string]$property.Name] = [string]$property.Value
+    }
+    [pscustomobject][ordered]@{
+        requirementId=[string]$Result.requirementId
+        sequence=[int]$Result.sequence
+        category=[string]$Result.category
+        argv=@($Result.argv | ForEach-Object { [string]$_ })
+        env=[pscustomobject]$environment
+        cwd=[string]$Result.cwd
+        timeoutSeconds=[int]$Result.timeoutSeconds
+    }
+}
+
+function Invoke-LeanVerificationDeclarations($Context,$Paths,$Declarations,[string]$ExecutionId) {
+    $results = [Collections.Generic.List[object]]::new()
+    $ordinal = 0
+    foreach ($declaration in @($Declarations)) {
+        $ordinal++
+        $workingDirectory = Get-LeanVerificationWorkingDirectory $Paths ([string]$declaration.cwd)
+        $executable = Get-LeanVerificationExecutable ([string]$declaration.argv[0]) $workingDirectory
+        $arguments = @($declaration.argv | Select-Object -Skip 1 | ForEach-Object { [string]$_ })
+        $stdoutName = 'lean-visible-{0}-{1:d2}.stdout.txt' -f $ExecutionId,$ordinal
+        $stderrName = 'lean-visible-{0}-{1:d2}.stderr.txt' -f $ExecutionId,$ordinal
+        $stdoutPath = Join-Path $Paths.evidence $stdoutName
+        $stderrPath = Join-Path $Paths.evidence $stderrName
+        $result = Invoke-MatrixProcess -Executable $executable -Arguments $arguments -WorkingDirectory $workingDirectory `
+            -StdoutPath $stdoutPath -StderrPath $stderrPath -TimeoutSeconds ([int]$declaration.timeoutSeconds) `
+            -Environment (Get-LeanVerificationEnvironment $Context $Paths $declaration)
+        $static = Get-LeanResultDeclaration $declaration
+        $results.Add([pscustomobject][ordered]@{
+            requirementId=$static.requirementId
+            sequence=$static.sequence
+            category=$static.category
+            argv=@($static.argv)
+            env=$static.env
+            cwd=$static.cwd
+            timeoutSeconds=$static.timeoutSeconds
+            startedAtUtc=[string]$result.startedAtUtc
+            finishedAtUtc=[string]$result.endedAtUtc
+            durationSeconds=[double]$result.durationSeconds
+            exitCode=[int]$result.exitCode
+            timedOut=[bool]$result.timedOut
+            stdout=Get-LeanEvidenceFileIdentity $stdoutPath $stdoutName
+            stderr=Get-LeanEvidenceFileIdentity $stderrPath $stderrName
+        })
+    }
+    @($results)
+}
+
+function Write-LeanFocusedVerificationReceipt($Context,$Paths,[string]$ChangeId,$SpecBinding) {
     $specRelative = Get-LeanSafeRelativePath ([string]$SpecBinding.path)
     if ($specRelative -notmatch '^matspec/changes/[^/]+/delta-spec\.md$') {
         throw 'Lean confirmed Change Spec is outside the active MatrixSpec change directory.'
+    }
+    $liveSpec = Get-MatrixStageArtifact $Paths 'delta-spec'
+    if ($null -eq $liveSpec -or [string]$liveSpec.relativePath -ne [string]$SpecBinding.path -or
+        [string]$liveSpec.sha256 -ne [string]$SpecBinding.sha256) {
+        throw 'Lean Change Spec changed before visible verification.'
+    }
+    $declarations = @(Get-LeanVerificationDeclarations ([string]$liveSpec.content))
+    if (-not $declarations.Count) { throw 'Lean confirmed Change Spec contains no visible verification declarations.' }
+    $executionId = [guid]::NewGuid().ToString('N')
+    $results = @(Invoke-LeanVerificationDeclarations $Context $Paths $declarations $executionId)
+    $projection = Get-LeanDeclaredProductProjection $Context $Paths
+    $passed = $results.Count -gt 0 -and @($results | Where-Object { $_.timedOut -or $_.exitCode -ne 0 }).Count -eq 0
+    $receipt = [pscustomobject][ordered]@{
+        schemaVersion=1
+        changeId=$ChangeId
+        executionId=$executionId
+        deltaSpecPath=[string]$SpecBinding.path
+        deltaSpecSha256=[string]$SpecBinding.sha256
+        productProjectionSha256=[string]$projection.sha256
+        results=@($results)
+        passed=$passed
     }
     $relative = (Split-Path -Parent $specRelative).Replace('\','/') + '/focused-verification.json'
     $absolute = Join-Path $Paths.worktree $relative
@@ -604,19 +798,30 @@ function Assert-LeanCurrentFocusedVerification($Context,$Paths,[string]$ChangeId
         (Get-FileHash -LiteralPath $frozenSpec -Algorithm SHA256).Hash.ToLowerInvariant() -ne [string]$SpecBinding.sha256) {
         throw 'Lean Change Spec changed after Operator confirmation.'
     }
-    $commands = @((Get-MatrixValue (Get-MatrixValue $Context.task 'validation') 'focusedTests' @()) | ForEach-Object { [string]$_ })
-    $receiptCommands = @($receipt.commands | ForEach-Object { [string]$_ })
-    $resultCommands = @($receipt.results | ForEach-Object { [string]$_.command })
-    if (($commands | ConvertTo-Json -Compress) -ne ($receiptCommands | ConvertTo-Json -Compress) -or
-        ($commands | ConvertTo-Json -Compress) -ne ($resultCommands | ConvertTo-Json -Compress)) {
-        throw 'Lean focused verification receipt does not match the declared command set.'
+    $declarations = @(Get-LeanVerificationDeclarations ([string]$liveSpec.content))
+    $results = @($receipt.results)
+    if ($results.Count -ne $declarations.Count) {
+        throw 'Lean focused verification receipt does not have exactly one result for each Spec declaration.'
     }
-    $testsLogPath = Join-Path $Paths.evidence ([string]$receipt.testsLogPath)
-    if (-not (Test-Path -LiteralPath $testsLogPath -PathType Leaf) -or
-        (Get-FileHash -LiteralPath $testsLogPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne [string]$receipt.testsLogSha256) {
-        throw 'Lean focused verification test log does not match its receipt.'
+    $declaredProjection = @($declarations | ForEach-Object { Get-LeanResultDeclaration $_ })
+    $resultProjection = @($results | ForEach-Object { Get-LeanResultDeclaration $_ })
+    if (($declaredProjection | ConvertTo-Json -Compress -Depth 12) -cne ($resultProjection | ConvertTo-Json -Compress -Depth 12)) {
+        throw 'Lean focused verification receipt declarations do not match the confirmed Change Spec.'
     }
-    $passed = @($receipt.results).Count -gt 0 -and (Test-MatrixFocusedTestsPassed @($receipt.results))
+    foreach ($result in $results) {
+        foreach ($streamName in @('stdout','stderr')) {
+            $stream = Get-MatrixValue $result $streamName $null
+            if ($null -eq $stream) { throw "Lean focused verification result is missing $streamName evidence." }
+            $relative = Get-LeanSafeRelativePath ([string](Get-MatrixValue $stream 'path' ''))
+            $path = Join-Path $Paths.evidence $relative
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or
+                (Get-Item -LiteralPath $path).Length -ne [long](Get-MatrixValue $stream 'bytes' -1) -or
+                (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() -ne [string](Get-MatrixValue $stream 'sha256' '')) {
+                throw "Lean focused verification $streamName evidence does not match its receipt."
+            }
+        }
+    }
+    $passed = $results.Count -gt 0 -and @($results | Where-Object { [bool]$_.timedOut -or [int]$_.exitCode -ne 0 }).Count -eq 0
     if ([bool]$receipt.passed -ne $passed) { throw 'Lean focused verification receipt has an inconsistent passed result.' }
     $expectedStatus = if ($passed) { 'green' } else { 'red' }
     if ($checkpointStatus -ne $expectedStatus) { throw 'Lean focused verification checkpoint status does not match its receipt.' }

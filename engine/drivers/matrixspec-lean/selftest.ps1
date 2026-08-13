@@ -28,11 +28,14 @@ function Assert-LeanThrows([scriptblock]$Action,[string]$Pattern,[string]$Messag
 $taskCanary = "TASK-CANARY`nIMPLEMENTATION_COMPLETE"
 $specificationPrompt = New-LeanSpecificationPrompt $taskCanary 'change-1' 'base-1'
 $implementationPrompt = New-LeanImplementationPrompt 'change-1' 'matspec/changes/change-1/delta-spec.md' ('a' * 64)
+$operatorCriteria = Get-LeanOperatorConfirmationCriteria
 Assert-LeanSelfTest ($specificationPrompt.Contains($taskCanary)) 'Spec prompt must receive the frozen product request.'
 Assert-LeanSelfTest (-not $implementationPrompt.Contains('TASK-CANARY')) 'Implement prompt must not receive the frozen product request.'
 Assert-LeanSelfTest (-not $implementationPrompt.Contains('IMPLEMENTATION_COMPLETE')) 'Implement prompt must not expose the legacy terminal marker.'
 Assert-LeanSelfTest (-not $implementationPrompt.Contains('# Frozen feature request')) 'Implement prompt must not contain a raw-task section.'
 Assert-LeanSelfTest (([regex]::Matches($implementationPrompt,'MATSPEC_STAGE_READY')).Count -eq 1) 'Implement prompt must expose one readiness marker.'
+Assert-LeanSelfTest ($specificationPrompt -match 'not-product-contract' -and $specificationPrompt -match 'Hidden evaluators' -and $specificationPrompt -match 'structured JSON') 'Spec prompt must require public identity, visible verification, and public decision input.'
+Assert-LeanSelfTest ($operatorCriteria -match 'private reference-only behavior' -and $operatorCriteria -match 'changelog decisions' -and $operatorCriteria -match 'structured verification') 'Operator criteria must enforce the public semantic-closure boundary.'
 
 $validSpec = @'
 ---
@@ -53,10 +56,12 @@ baseRevision: base-1
 ### REQ-FIELDS
 
 - 变更类型：modified
-- 受影响合同表面或消费者：CLI list JSON consumer。
+- 受影响合同表面或消费者：公开 CLI `list --fields` 及其 JSON stdout consumer。
+- 公开名称/签名：`list --fields <field,...>`
 - 修改后的有效行为：返回请求的字段且保持顺序。
 - 端到端观测路径：CLI argument → list projection → JSON stdout。
 - 可观察验收：输入 --fields id,name 时输出只有 id,name 且顺序相同。
+- 验证：{"category":"runtime-api","argv":["/usr/bin/true"],"env":{},"cwd":".","timeoutSeconds":10}
 
 ## 3. 必须保持不变的行为
 
@@ -64,8 +69,9 @@ baseRevision: base-1
 
 ## 4. 跨义务语义
 
-- 适用于：REQ-FIELDS / CLI list JSON
-- 共享语义：字段顺序以用户输入为准；空值使用现有默认字段。
+- REQ-FIELDS 的字段顺序以用户输入为准；未传参数时保持现有默认值。
+- `show-all` 与 `cat` 的 precedence 和输出保持不变。
+- CLI reference 与 changelog 都必须记录本次用户可见行为。
 
 ## 5. 决策闭合
 
@@ -73,6 +79,38 @@ baseRevision: base-1
 - 已知合同冲突：无
 '@
 Assert-LeanSelfTest (@(Get-LeanChangeSpecFindings $validSpec 'change-1' 'base-1').Count -eq 0) 'A complete semi-fixed Change Spec must pass structural closure.'
+$genericIdentitySpec = $validSpec.Replace('`list --fields <field,...>`','generic submission method')
+Assert-LeanSelfTest (@(Get-LeanChangeSpecFindings $genericIdentitySpec 'change-1' 'base-1').Count -eq 0) 'Controller structure checks must not pretend to decide whether a generic identity is semantically sufficient.'
+$internalIdentitySpec = $validSpec.Replace('`list --fields <field,...>`','not-product-contract：the internal helper name is not public; the affected public surface is the documented CLI consumer above。')
+Assert-LeanSelfTest (@(Get-LeanChangeSpecFindings $internalIdentitySpec 'change-1' 'base-1').Count -eq 0) 'A concrete reason may establish that an internal name is not a product contract.'
+$missingIdentityReasonSpec = $validSpec.Replace('`list --fields <field,...>`','not-product-contract：TBD')
+Assert-LeanThrows { Assert-LeanChangeSpec $missingIdentityReasonSpec 'change-1' 'base-1' } '公开名称/签名' 'not-product-contract must include a real reason.'
+$openDecisionSpec = $validSpec.Replace('- 开放决策：无','- 开放决策：公开提交方法名称会改变调用合同，现有公开输入无法决定。')
+Assert-LeanThrows { Assert-LeanChangeSpec $openDecisionSpec 'change-1' 'base-1' } 'open decisions remain unconfirmed' 'Open product decisions may remain in the artifact but must block confirmation.'
+foreach ($field in @(
+    '- 受影响合同表面或消费者：公开 CLI `list --fields` 及其 JSON stdout consumer。',
+    '- 公开名称/签名：`list --fields <field,...>`',
+    '- 修改后的有效行为：返回请求的字段且保持顺序。',
+    '- 端到端观测路径：CLI argument → list projection → JSON stdout。',
+    '- 可观察验收：输入 --fields id,name 时输出只有 id,name 且顺序相同。',
+    '- 验证：{"category":"runtime-api","argv":["/usr/bin/true"],"env":{},"cwd":".","timeoutSeconds":10}'
+)) {
+    Assert-LeanThrows { Assert-LeanChangeSpec ($validSpec.Replace($field,'')) 'change-1' 'base-1' } 'missing|verification|公开名称/签名' "REQ field must be present: $field"
+}
+$invalidVerificationCases = @(
+    @('- 验证：not-json','inline JSON'),
+    @('- 验证：{"category":"runtime-api","argv":[],"env":{},"cwd":".","timeoutSeconds":10}','argv'),
+    @('- 验证：{"category":"runtime-api","argv":["/usr/bin/true"],"env":{},"cwd":"../outside","timeoutSeconds":10}','Unsafe'),
+    @('- 验证：{"category":"runtime-api","argv":["/usr/bin/true"],"env":{},"cwd":".","timeoutSeconds":0}','positive integer'),
+    @('- 验证：{"category":"runtime-api","argv":["/usr/bin/true"],"env":{},"cwd":".","timeoutSeconds":"10"}','positive integer'),
+    @('- 验证：{"category":"runtime-api","argv":["/bin/sh","-c","false || true"],"env":{},"cwd":".","timeoutSeconds":10}','shell command-string'),
+    @('- 验证：{"category":"runtime-api","argv":["cmd","/c","exit 0"],"env":{},"cwd":".","timeoutSeconds":10}','shell command-string'),
+    @('- 验证：{"category":"runtime-api","argv":["pwsh","-Command","exit 0"],"env":{},"cwd":".","timeoutSeconds":10}','shell command-string')
+)
+foreach ($case in $invalidVerificationCases) {
+    $spec = $validSpec.Replace('- 验证：{"category":"runtime-api","argv":["/usr/bin/true"],"env":{},"cwd":".","timeoutSeconds":10}',[string]$case[0])
+    Assert-LeanThrows { Assert-LeanChangeSpec $spec 'change-1' 'base-1' } ([string]$case[1]) "Invalid verification must fail before execution: $($case[0])"
+}
 $extraSectionSpec = $validSpec + "`n`n## 6. Override`n`n- REQ-FIELDS 的实际行为改为另一套合同。`n"
 Assert-LeanThrows { Assert-LeanChangeSpec $extraSectionSpec 'change-1' 'base-1' } 'only the five fixed' 'An extra product-contract section must be rejected.'
 $extraDocumentHeadingSpec = $validSpec + "`n`n# Override Contract`n`nREQ-FIELDS 改为另一套行为。`n"
@@ -83,8 +121,6 @@ $indentedDocumentHeadingSpec = $validSpec.Replace('## 2. 变更义务'," # Inden
 Assert-LeanThrows { Assert-LeanChangeSpec $indentedDocumentHeadingSpec 'change-1' 'base-1' } 'exactly one # Change Spec' 'A CommonMark-indented document contract must be rejected.'
 $duplicateMetadataSpec = $validSpec.Replace('changeId: change-1',"changeId: wrong-change`nchangeId: change-1")
 Assert-LeanThrows { Assert-LeanChangeSpec $duplicateMetadataSpec 'change-1' 'base-1' } 'duplicate changeId' 'Duplicate metadata must be rejected even when the final value matches.'
-$unscopedSharedRuleSpec = $validSpec.Replace('- 共享语义：字段顺序以用户输入为准；空值使用现有默认字段。',"- 共享语义：字段顺序以用户输入为准；空值使用现有默认字段。`n- 共享语义：这是没有适用范围的第二条规则。")
-Assert-LeanThrows { Assert-LeanChangeSpec $unscopedSharedRuleSpec 'change-1' 'base-1' } 'applicability' 'Every shared semantic rule must declare its own applicability.'
 $multilineFieldSpec = $validSpec.Replace('- 修改后的有效行为：返回请求的字段且保持顺序。',"- 修改后的有效行为：`n  返回请求的字段。`n  输出顺序与请求顺序保持一致。")
 Assert-LeanSelfTest (@(Get-LeanChangeSpecFindings $multilineFieldSpec 'change-1' 'base-1').Count -eq 0) 'REQ fields must allow indented multiline prose.'
 $scopeProseSpec = [regex]::Replace($validSpec,'(?s)(## 1\. 目标、范围与非目标\s*).*?(\s*## 2\. 变更义务)',"`$1`n本次目标是调整 CLI JSON 字段投影，范围只限 list consumer，其他命令明确不在范围内。`n`$2")
@@ -92,17 +128,10 @@ Assert-LeanSelfTest (@(Get-LeanChangeSpecFindings $scopeProseSpec 'change-1' 'ba
 Assert-LeanSelfTest ((Get-LeanLabeledValue @('| 变更类型 | modified |') '变更类型') -eq 'modified') 'REQ fields may use a Markdown table.'
 $sharedNaSpec = [regex]::Replace($validSpec,'(?s)(## 4\. 跨义务语义\s*).*?(\s*## 5\. 决策闭合)',"`$1`nN/A：本变更只有一个 REQ，不存在跨义务共享语义。`n`$2")
 Assert-LeanSelfTest (@(Get-LeanChangeSpecFindings $sharedNaSpec 'change-1' 'base-1').Count -eq 0) 'A reasoned cross-obligation N/A must be accepted.'
-$sharedNaEscapeSpec = $sharedNaSpec.Replace('N/A：本变更只有一个 REQ，不存在跨义务共享语义。',"N/A：本变更只有一个 REQ。`n- 共享语义：隐藏规则。")
-Assert-LeanThrows { Assert-LeanChangeSpec $sharedNaEscapeSpec 'change-1' 'base-1' } 'only section entry' 'A justified N/A must not hide additional rules.'
-$sharedTableSpec = [regex]::Replace($validSpec,'(?s)(## 4\. 跨义务语义\s*).*?(\s*## 5\. 决策闭合)',"`$1`n| 适用于 | 共享语义 |`n|---|---|`n| REQ-FIELDS / CLI list | 空值使用现有默认字段 |`n`$2")
-Assert-LeanSelfTest (@(Get-LeanChangeSpecFindings $sharedTableSpec 'change-1' 'base-1').Count -eq 0) 'Cross-obligation rules may use a scoped Markdown table.'
-$combinedSharedBulletSpec = $validSpec.Replace("- 适用于：REQ-FIELDS / CLI list JSON`n- 共享语义：字段顺序以用户输入为准；空值使用现有默认字段。",'- 适用于：REQ-FIELDS / CLI list JSON；共享语义：字段顺序以用户输入为准；空值使用现有默认字段。')
-Assert-LeanSelfTest (@(Get-LeanChangeSpecFindings $combinedSharedBulletSpec 'change-1' 'base-1').Count -eq 0) 'A scoped shared-semantics rule may keep both labels in one bullet.'
 $closureTableSpec = [regex]::Replace($validSpec,'(?s)(## 5\. 决策闭合\s*).*$',"`$1`n| 项目 | 状态 |`n|---|---|`n| 开放决策 | 无 |`n| 已知合同冲突 | 无 |")
 Assert-LeanSelfTest (@(Get-LeanChangeSpecFindings $closureTableSpec 'change-1' 'base-1').Count -eq 0) 'Decision closure may use a Markdown table without creating another authority.'
 Assert-LeanThrows { Assert-LeanChangeSpec ($validSpec.Replace('baseRevision: base-1',"baseRevision: base-1`nauthority: second")) 'change-1' 'base-1' } 'unsupported fields' 'Extra operational authority metadata must be rejected.'
 Assert-LeanThrows { Assert-LeanChangeSpec ($validSpec.Replace('- 变更类型：modified','- 变更类型：TBD')) 'change-1' 'base-1' } '变更类型' 'Incomplete REQ fields must be rejected.'
-Assert-LeanThrows { Assert-LeanChangeSpec ($validSpec.Replace('- 开放决策：无',"- 开放决策：无`n- 产品行为：重述")) 'change-1' 'base-1' } 'closure' 'Decision closure must not become a second product contract.'
 
 $sharedHarnessPath = (Resolve-Path (Join-Path $PSScriptRoot '..\matrixspec-profiled\harness.ps1')).Path
 $leanHarnessPath = (Resolve-Path (Join-Path $PSScriptRoot 'harness.ps1')).Path
@@ -157,7 +186,7 @@ Assert-LeanThrows { Assert-LeanSpecificationResumeAllowed @{} @{} $resumeState }
 $script:runtimeStage = 'delta-spec'
 Assert-LeanThrows { Assert-LeanSpecificationResumeAllowed @{} @{} ([pscustomobject]@{confirmedSpec=[pscustomobject]@{sha256='x'};mainThreadId=''}) } 'confirmed handoff' 'A persisted Spec handoff must not re-enter the Spec session.'
 
-$temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) ("workarean-h052-selftest-" + [guid]::NewGuid().ToString('N'))
+$temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) ("workarean-h0601-selftest-" + [guid]::NewGuid().ToString('N'))
 try {
     $worktree = Join-Path $temporaryRoot 'worktree'
     $evidence = Join-Path $temporaryRoot 'evidence'
@@ -165,17 +194,97 @@ try {
     [IO.Directory]::CreateDirectory($changeRoot) | Out-Null
     [IO.Directory]::CreateDirectory($evidence) | Out-Null
     $paths = [pscustomobject]@{worktree=$worktree;evidence=$evidence}
+    $checksRoot = Join-Path $worktree 'checks'
+    [IO.Directory]::CreateDirectory($checksRoot) | Out-Null
+    Write-MatrixText (Join-Path $checksRoot 'typecheck-red.ps1') "[Console]::Out.WriteLine('typecheck-out')`n[Console]::Error.WriteLine('typecheck-err')`nexit 7`n"
+    Write-MatrixText (Join-Path $checksRoot 'runtime-green.ps1') "[Console]::Out.WriteLine('runtime-out')`n[Console]::Error.WriteLine('runtime-err')`nexit 0`n"
+    Write-MatrixText (Join-Path $checksRoot 'timeout.ps1') "Start-Sleep -Seconds 3`nexit 0`n"
+    $pwshPath = (Get-Command pwsh -ErrorAction Stop).Source
+    $redTypecheckJson = ([ordered]@{
+        category='static-typing';argv=@($pwshPath,'-NoProfile','-File','checks/typecheck-red.ps1')
+        env=[ordered]@{VISIBLE_KIND='typing'};cwd='.';timeoutSeconds=10
+    } | ConvertTo-Json -Compress -Depth 8)
+    $greenRuntimeJson = ([ordered]@{
+        category='runtime-api';argv=@($pwshPath,'-NoProfile','-File','checks/runtime-green.ps1')
+        env=[ordered]@{};cwd='.';timeoutSeconds=10
+    } | ConvertTo-Json -Compress -Depth 8)
+    $greenTypecheckJson = ([ordered]@{
+        category='static-typing';argv=@($pwshPath,'-NoProfile','-File','checks/runtime-green.ps1')
+        env=[ordered]@{VISIBLE_KIND='typing'};cwd='.';timeoutSeconds=10
+    } | ConvertTo-Json -Compress -Depth 8)
+    $timeoutJson = ([ordered]@{
+        category='runtime-timeout';argv=@($pwshPath,'-NoProfile','-File','checks/timeout.ps1')
+        env=[ordered]@{};cwd='.';timeoutSeconds=1
+    } | ConvertTo-Json -Compress -Depth 8)
+    $defaultVerification = '- 验证：{"category":"runtime-api","argv":["/usr/bin/true"],"env":{},"cwd":".","timeoutSeconds":10}'
+    $visibleSpec = $validSpec.Replace($defaultVerification,"- 验证：$redTypecheckJson`n- 验证：$greenRuntimeJson")
     $specPath = Join-Path $changeRoot 'delta-spec.md'
-    Write-MatrixText $specPath $validSpec
+    Write-MatrixText $specPath $visibleSpec
     $artifact = Get-MatrixStageArtifact $paths 'delta-spec'
+
+    $operatorCampaign = Join-Path $temporaryRoot 'operator-campaign'
+    [IO.Directory]::CreateDirectory((Join-Path $operatorCampaign 'ground-truth')) | Out-Null
+    Write-MatrixText (Join-Path $operatorCampaign 'task.md') 'PUBLIC-TASK-CANARY'
+    Write-MatrixText (Join-Path $operatorCampaign 'ground-truth/operator-guide.md') 'PRIVATE-GROUND-TRUTH-CANARY'
+    $script:capturedOperatorInvocation = $null
+    function Invoke-MatrixCodexTurn {
+        param(
+            [string]$Worktree,[string]$CodexHome,[string]$Prompt,[string]$LogRoot,
+            [string]$Actor,[int]$Turn,[string]$Model,[string]$Effort,
+            [int]$TimeoutMinutes,[string]$ThreadId='',[string]$Permissions=':workspace',
+            [hashtable]$RuntimeEnvironment=@{}
+        )
+        $script:capturedOperatorInvocation = [pscustomobject]@{worktree=$Worktree;prompt=$Prompt}
+        $stdout = Join-Path $LogRoot 'operator-turn-01.jsonl'
+        $events = @(
+            ([ordered]@{type='thread.started';thread_id='operator-thread'} | ConvertTo-Json -Compress),
+            ([ordered]@{type='item.completed';item=[ordered]@{type='agent_message';text="OPERATOR_ANSWER: Keep the unresolved public decision open.`nOPERATOR_DECISION: CONTINUE"}} | ConvertTo-Json -Compress -Depth 5)
+        )
+        Write-MatrixText $stdout (($events -join "`n") + "`n")
+        [pscustomobject]@{
+            stdoutPath=$stdout;stderrPath=(Join-Path $LogRoot 'operator-turn-01.stderr.txt')
+            startedAtUtc=[DateTime]::UtcNow.ToString('o');endedAtUtc=[DateTime]::UtcNow.ToString('o')
+            durationSeconds=0;exitCode=0;timedOut=$false
+        }
+    }
+    $operatorContext = [pscustomobject]@{
+        campaign=$operatorCampaign;referenceRoot=(Join-Path $temporaryRoot 'reference-must-not-be-used')
+        experiment=[pscustomobject]@{model='test';reasoningEffort='low';driverConfig=[pscustomobject]@{candidateTimeoutMinutes=1}}
+    }
+    $operatorPaths = [pscustomobject]@{worktree=$worktree;evidence=$evidence;homeRoot=(Join-Path $temporaryRoot 'homes')}
+    $publicOperator = Invoke-MatrixOperatorAnswer $operatorContext $operatorPaths 'candidate question' 'delta-spec-product-owner' 'delta-spec' $artifact ':workspace' $operatorCriteria 'public-repository'
+    Assert-LeanSelfTest ($publicOperator.decision -eq 'CONTINUE' -and $script:capturedOperatorInvocation.worktree -eq $worktree) 'Lean Operator must run against the Candidate-visible checkout.'
+    Assert-LeanSelfTest ($script:capturedOperatorInvocation.prompt -match 'PUBLIC-TASK-CANARY' -and $script:capturedOperatorInvocation.prompt -match 'Candidate-visible public symbols' -and $script:capturedOperatorInvocation.prompt -notmatch 'PRIVATE-GROUND-TRUTH-CANARY' -and $script:capturedOperatorInvocation.prompt -notmatch 'complete frozen reference implementation' -and $script:capturedOperatorInvocation.prompt -notmatch 'against Ground Truth' -and $script:capturedOperatorInvocation.prompt -notmatch 'Do not reveal code, paths, symbols') 'Lean Operator input must exclude hidden authority while allowing necessary Candidate-visible public identity corrections.'
 
     $exhaustedLog = Join-Path $evidence 'candidate-spec-turn-01.jsonl'
     Write-MatrixText $exhaustedLog "{`"type`":`"thread.started`",`"thread_id`":`"exhausted-spec-thread`"}`n"
     $exhaustedContext = [pscustomobject]@{experiment=[pscustomobject]@{driverConfig=[pscustomobject]@{maxTurns=1}}}
     $exhausted = Invoke-LeanSpecificationStage $exhaustedContext $paths 'unused prompt'
     Assert-LeanSelfTest ($exhausted.threadId -eq 'exhausted-spec-thread' -and $exhausted.operator.decision -eq 'EXHAUSTED') 'Spec turn exhaustion must hand off the current artifact without fabricating CONFIRM.'
+    $exhaustedOutcome = Get-LeanSpecificationOutcome $exhausted
+    Assert-LeanSelfTest ($exhaustedOutcome.status -eq 'exhausted' -and -not $exhaustedOutcome.confirmed -and $exhaustedOutcome.workflowBlocking) 'Exhausted Spec must remain honestly unconfirmed and workflow-blocking.'
     $exhaustedRecord = (Get-Content -LiteralPath (Join-Path $evidence 'operator-decisions.jsonl') | Select-Object -Last 1) | ConvertFrom-Json
-    Assert-LeanSelfTest ([string]$exhaustedRecord.artifactSha256 -eq [string]$artifact.sha256 -and -not [bool]$exhaustedRecord.workflowBlocking) 'Exhausted Spec handoff must bind the current digest and remain non-blocking.'
+    Assert-LeanSelfTest ([string]$exhaustedRecord.artifactSha256 -eq [string]$artifact.sha256 -and [bool]$exhaustedRecord.workflowBlocking) 'Exhausted Spec evidence must bind the current digest without authorizing acceptance.'
+    $continueOutcome = Get-LeanSpecificationOutcome ([pscustomobject]@{
+        artifact=$artifact;operator=[pscustomobject]@{decision='CONTINUE';normalizedReason='open-decisions'}
+    })
+    Assert-LeanSelfTest ($continueOutcome.status -eq 'unconfirmed' -and $continueOutcome.workflowBlocking) 'CONTINUE must remain an unconfirmed workflow blocker.'
+    Assert-LeanThrows { Assert-LeanRunTerminalized ([pscustomobject]@{status='specification-unconfirmed'}) } 'workflow-blocking' 'An unconfirmed Spec must fail the Run action instead of masquerading as workflow completion.'
+    $confirmedOutcome = Get-LeanSpecificationOutcome ([pscustomobject]@{
+        artifact=$artifact;operator=[pscustomobject]@{decision='CONFIRM'}
+    })
+    Assert-LeanSelfTest ($confirmedOutcome.status -eq 'confirmed' -and $confirmedOutcome.confirmed -and -not $confirmedOutcome.workflowBlocking) 'Only CONFIRM may authorize Change Spec acceptance.'
+    Assert-LeanSelfTest ([string](Assert-LeanRunTerminalized ([pscustomobject]@{status='completed'})).status -eq 'completed') 'Only a completed run may pass the outer lifecycle terminalization gate.'
+    $resumeCampaign = Join-Path $temporaryRoot 'resume-campaign'
+    $resumeContext = [pscustomobject]@{
+        campaign=$resumeCampaign
+        plan=[pscustomobject]@{rows=@([pscustomobject]@{runId='run-exhausted'})}
+    }
+    $resumePaths = Get-MatrixRunPaths $resumeContext 'run-exhausted'
+    [IO.Directory]::CreateDirectory($resumePaths.evidence) | Out-Null
+    Write-MatrixJson (Join-Path $resumePaths.evidence 'state.json') ([ordered]@{status='specification-exhausted'})
+    Assert-LeanThrows { Assert-LeanCampaignResumeIntent $resumeContext $false } 'partial workflow-blocking state' 'A second non-Resume Run must not skip an exhausted row and report false success.'
+    Assert-LeanSelfTest (Assert-LeanCampaignResumeIntent $resumeContext $true) 'Resume may explicitly re-enter a partial workflow at its actual MatrixSpec stage.'
 
     $script:acceptCalls = 0
     function Accept-MatrixStage {
@@ -190,12 +299,12 @@ try {
     $script:runtimeStage = 'delta-spec'
     $accepted = Invoke-MatrixStageAcceptance @{} $paths 'delta-spec' 'specification-thread' 'candidate-spec' 'generation' 2 $artifact
     Assert-LeanSelfTest ($script:acceptCalls -eq 1 -and $accepted.confirmedArtifact.sha256 -eq $artifact.sha256) 'Unchanged Operator-confirmed bytes must be accepted with the same digest.'
-    Write-MatrixText $specPath ($validSpec.Replace('列表命令','另一命令'))
+    Write-MatrixText $specPath ($visibleSpec.Replace('列表命令','另一命令'))
     $script:acceptCalls = 0
     Assert-LeanThrows { Invoke-MatrixStageAcceptance @{} $paths 'delta-spec' 'specification-thread' 'candidate-spec' 'generation' 2 $artifact } 'changed after Operator confirmation' 'Spec mutation after confirmation must fail before accept.'
     Assert-LeanSelfTest ($script:acceptCalls -eq 0) 'Mutated confirmed bytes must not reach MatrixSpec accept.'
 
-    Write-MatrixText $specPath ($validSpec.Replace('- 变更类型：modified','- 变更类型：TBD'))
+    Write-MatrixText $specPath ($visibleSpec.Replace('- 变更类型：modified','- 变更类型：TBD'))
     $artifact = Get-MatrixStageArtifact $paths 'delta-spec'
     $script:acceptCalls = 0
     $script:runtimeStage = 'delta-spec'
@@ -204,11 +313,14 @@ try {
         $script:acceptCalls++
         [pscustomobject]@{ok=$true;completed=$false}
     }
-    $acceptedWithFinding = Invoke-LeanChangeSpecAcceptance @{} $paths 'specification-thread' $artifact 'change-1' 'base-1'
-    Assert-LeanSelfTest ($script:acceptCalls -eq 1) 'A Controller structure finding must not stop the Spec handoff.'
-    Assert-LeanSelfTest (@($acceptedWithFinding.structureFindings | Where-Object { $_ -match '变更类型' }).Count -eq 1) 'A non-blocking Spec structure finding must remain recorded.'
+    Assert-LeanThrows { Invoke-LeanChangeSpecAcceptance @{} $paths 'specification-thread' $artifact 'change-1' 'base-1' } 'semantic closure is incomplete' 'A structurally incomplete Spec must not reach acceptance.'
+    Assert-LeanSelfTest ($script:acceptCalls -eq 0) 'A semantic closure finding must fail before MatrixSpec accept.'
 
-    $specBinding = New-LeanConfirmedSpecBinding $paths $acceptedWithFinding.confirmedArtifact 'change-1' 'base-1'
+    Write-MatrixText $specPath $visibleSpec
+    $artifact = Get-MatrixStageArtifact $paths 'delta-spec'
+    $acceptedSpec = Invoke-LeanChangeSpecAcceptance @{} $paths 'specification-thread' $artifact 'change-1' 'base-1'
+    Assert-LeanSelfTest ($script:acceptCalls -eq 1 -and @($acceptedSpec.structureFindings).Count -eq 0) 'Only a semantically closed exact artifact may be accepted.'
+    $specBinding = New-LeanConfirmedSpecBinding $paths $acceptedSpec.confirmedArtifact 'change-1' 'base-1'
     $repairedSpec = Get-Content -Raw -LiteralPath $specPath
     $productRoot = Join-Path $worktree 'src'
     [IO.Directory]::CreateDirectory($productRoot) | Out-Null
@@ -216,44 +328,61 @@ try {
     Write-MatrixText $productFile "green`n"
     $context = [pscustomobject]@{
         workspace=$temporaryRoot
-        task=[pscustomobject]@{validation=[pscustomobject]@{focusedTests=@('exit 0');productDiffPaths=@('src')}}
+        task=[pscustomobject]@{validation=[pscustomobject]@{focusedTests=@("throw 'HIDDEN-CANARY'");productDiffPaths=@('src')}}
     }
     $checkpoint = Write-LeanFocusedVerificationReceipt $context $paths 'logical-change-id' $specBinding
-    Assert-LeanSelfTest ($checkpoint.status -eq 'green') 'Controller focused verification must produce a green checkpoint for passing commands.'
+    Assert-LeanSelfTest ($checkpoint.status -eq 'red') 'A failing typing command plus a passing runtime command must preserve a red visible checkpoint.'
     Assert-LeanSelfTest ($checkpoint.receiptPath -eq 'matspec/changes/change-1/focused-verification.json') 'Receipt storage must follow the active Spec directory rather than the logical change ID.'
+    $receiptPath = Join-Path $worktree $checkpoint.receiptPath
+    $visibleReceipt = Read-MatrixJson $receiptPath
+    Assert-LeanSelfTest (@($visibleReceipt.results).Count -eq 2) 'Every Spec verification declaration must have one ordered result.'
+    Assert-LeanSelfTest ([string]$visibleReceipt.results[0].category -eq 'static-typing' -and [int]$visibleReceipt.results[0].exitCode -eq 7 -and -not [bool]$visibleReceipt.results[0].timedOut) 'Typing evidence must retain its own real failure.'
+    Assert-LeanSelfTest ([string]$visibleReceipt.results[1].category -eq 'runtime-api' -and [int]$visibleReceipt.results[1].exitCode -eq 0) 'A later runtime success must not mask an earlier typing failure.'
+    $receiptText = Get-Content -Raw -LiteralPath $receiptPath
+    Assert-LeanSelfTest ($receiptText -notmatch 'HIDDEN-CANARY') 'task.validation.focusedTests must not enter Candidate-visible verification evidence.'
+    $typingStdoutPath = Join-Path $evidence ([string]$visibleReceipt.results[0].stdout.path)
+    $typingStderrPath = Join-Path $evidence ([string]$visibleReceipt.results[0].stderr.path)
+    Assert-LeanSelfTest ((Get-Content -Raw -LiteralPath $typingStdoutPath) -match 'typecheck-out' -and (Get-Content -Raw -LiteralPath $typingStderrPath) -match 'typecheck-err') 'stdout and stderr must be captured independently.'
+    Assert-LeanSelfTest ([long]$visibleReceipt.results[0].stdout.bytes -eq (Get-Item -LiteralPath $typingStdoutPath).Length -and [string]$visibleReceipt.results[0].stdout.sha256 -eq (Get-FileHash -LiteralPath $typingStdoutPath -Algorithm SHA256).Hash.ToLowerInvariant()) 'Per-item stdout bytes and hash must be auditable.'
     Assert-LeanSelfTest (Test-LeanLoggedFileRead '/bin/zsh -lc "sed -n ''1,240p'' .agents/skills/matspec/SKILL.md"' '\.agents[/\\]+skills[/\\]+matspec[/\\]+SKILL\.md') 'Audit must recognize a sed-based skill read.'
     Assert-LeanSelfTest (Test-LeanLoggedFileRead '/bin/zsh -lc "sed -n ''1,260p'' matspec/changes/change-1/delta-spec.md"' 'delta-spec\.md') 'Audit must recognize a sed-based Change Spec read.'
     Assert-LeanSelfTest (Test-LeanLoggedFileRead '/bin/zsh -lc ''tee /private/tmp/spec.md < matspec/changes/change-1/delta-spec.md''' 'delta-spec\.md') 'Audit must recognize an input-redirection Change Spec read.'
     Assert-LeanSelfTest (-not (Test-LeanLoggedFileRead '/bin/zsh -lc "printf delta-spec.md"' 'delta-spec\.md')) 'Audit must not treat a path mention as a file read.'
-    Assert-LeanSelfTest ([bool](Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint).passed) 'Current receipt and product projection must pass the terminal gate.'
+    $currentRedReceipt = Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint
+    Assert-LeanSelfTest (-not [bool]$currentRedReceipt.passed) 'A complete current red receipt must pass integrity checks while preserving productVerification=failed.'
     Write-MatrixText (Join-Path $worktree 'outside-declared-projection.txt') "unrelated`n"
-    Assert-LeanSelfTest ([bool](Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint).passed) 'Files outside declared productDiffPaths must not stale focused evidence.'
-    $implementationLogPath = Join-Path $evidence 'implementation-focused-tests.log'
-    $implementationLog = Get-Content -Raw -LiteralPath $implementationLogPath
-    Write-MatrixText $implementationLogPath 'tampered log'
-    Assert-LeanThrows { Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint } 'test log' 'Focused test log mutation must invalidate the receipt.'
-    Write-MatrixText $implementationLogPath $implementationLog
-    $changedCommandContext = [pscustomobject]@{
-        workspace=$temporaryRoot
-        task=[pscustomobject]@{validation=[pscustomobject]@{focusedTests=@('exit 0','exit 0');productDiffPaths=@('src')}}
-    }
-    Assert-LeanThrows { Assert-LeanCurrentFocusedVerification $changedCommandContext $paths 'logical-change-id' $specBinding $checkpoint } 'command set' 'A changed focused command contract must invalidate old evidence.'
+    Assert-LeanSelfTest (-not [bool](Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint).passed) 'Files outside productDiffPaths must not stale visible evidence.'
+    $typingStdout = Get-Content -Raw -LiteralPath $typingStdoutPath
+    Write-MatrixText $typingStdoutPath 'tampered stdout'
+    Assert-LeanThrows { Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint } 'stdout evidence' 'Per-item stdout mutation must invalidate the receipt.'
+    Write-MatrixText $typingStdoutPath $typingStdout
+    $typingStderr = Get-Content -Raw -LiteralPath $typingStderrPath
+    Write-MatrixText $typingStderrPath 'tampered stderr'
+    Assert-LeanThrows { Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint } 'stderr evidence' 'Per-item stderr mutation must invalidate the receipt.'
+    Write-MatrixText $typingStderrPath $typingStderr
     Write-MatrixText $productFile "drift`n"
     Assert-LeanThrows { Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint } 'product projection' 'Product drift must stale focused evidence.'
     Write-MatrixText $productFile "green`n"
     Write-MatrixText $specPath ($repairedSpec + "`n")
     Assert-LeanThrows { Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint } 'Change Spec changed' 'Spec drift must stale implementation and focused evidence.'
     Write-MatrixText $specPath $repairedSpec
-    Add-Content -LiteralPath (Join-Path $worktree $checkpoint.receiptPath) -Value ' ' -Encoding utf8NoBOM
+    Add-Content -LiteralPath $receiptPath -Value ' ' -Encoding utf8NoBOM
     Assert-LeanThrows { Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $specBinding $checkpoint } 'receipt changed' 'Receipt mutation must invalidate the controller checkpoint.'
-    $redContext = [pscustomobject]@{
-        workspace=$temporaryRoot
-        task=[pscustomobject]@{validation=[pscustomobject]@{focusedTests=@('exit 7');productDiffPaths=@('src')}}
-    }
-    $redCheckpoint = Write-LeanFocusedVerificationReceipt $redContext $paths 'logical-change-id' $specBinding
-    Assert-LeanSelfTest ($redCheckpoint.status -eq 'red') 'A failed controller test command must produce a red checkpoint.'
-    $redReceipt = Assert-LeanCurrentFocusedVerification $redContext $paths 'logical-change-id' $specBinding $redCheckpoint
-    Assert-LeanSelfTest (-not [bool]$redReceipt.passed) 'A current red receipt must pass evidence-integrity checks while preserving passed=false.'
+
+    $greenSpec = $validSpec.Replace($defaultVerification,"- 验证：$greenTypecheckJson`n- 验证：$greenRuntimeJson")
+    Write-MatrixText $specPath $greenSpec
+    $greenArtifact = Get-MatrixStageArtifact $paths 'delta-spec'
+    $greenBinding = New-LeanConfirmedSpecBinding $paths $greenArtifact 'change-1' 'base-1'
+    $greenCheckpoint = Write-LeanFocusedVerificationReceipt $context $paths 'logical-change-id' $greenBinding
+    Assert-LeanSelfTest ($greenCheckpoint.status -eq 'green' -and [bool](Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $greenBinding $greenCheckpoint).passed) 'All independent visible commands green must produce current productVerification=passed evidence.'
+
+    $timeoutSpec = $validSpec.Replace($defaultVerification,"- 验证：$timeoutJson")
+    Write-MatrixText $specPath $timeoutSpec
+    $timeoutArtifact = Get-MatrixStageArtifact $paths 'delta-spec'
+    $timeoutBinding = New-LeanConfirmedSpecBinding $paths $timeoutArtifact 'change-1' 'base-1'
+    $timeoutCheckpoint = Write-LeanFocusedVerificationReceipt $context $paths 'logical-change-id' $timeoutBinding
+    $timeoutReceipt = Assert-LeanCurrentFocusedVerification $context $paths 'logical-change-id' $timeoutBinding $timeoutCheckpoint
+    Assert-LeanSelfTest ($timeoutCheckpoint.status -eq 'red' -and [bool]$timeoutReceipt.results[0].timedOut -and -not [bool]$timeoutReceipt.passed) 'Declared timeoutSeconds must be enforced and recorded as honest red evidence.'
 
     $overlayRecords = @()
     foreach ($entry in @(

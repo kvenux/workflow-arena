@@ -215,9 +215,13 @@ function Invoke-MatrixProcess {
         [string]$StdoutPath,
         [string]$StderrPath,
         [int]$TimeoutMinutes,
+        [int]$TimeoutSeconds = 0,
         [string]$InputText = '',
         [hashtable]$Environment = @{}
     )
+    if ($TimeoutSeconds -le 0 -and $TimeoutMinutes -le 0) {
+        throw 'A positive process timeout is required.'
+    }
     [IO.Directory]::CreateDirectory((Split-Path -Parent $StdoutPath)) | Out-Null
     [IO.Directory]::CreateDirectory((Split-Path -Parent $StderrPath)) | Out-Null
     $info = [Diagnostics.ProcessStartInfo]::new()
@@ -242,7 +246,8 @@ function Invoke-MatrixProcess {
     $process.StandardInput.Close()
     $stdoutTask = $process.StandardOutput.ReadToEndAsync()
     $stderrTask = $process.StandardError.ReadToEndAsync()
-    $timedOut = -not $process.WaitForExit($TimeoutMinutes * 60 * 1000)
+    $timeoutMilliseconds = if ($TimeoutSeconds -gt 0) { $TimeoutSeconds * 1000 } else { $TimeoutMinutes * 60 * 1000 }
+    $timedOut = -not $process.WaitForExit($timeoutMilliseconds)
     if ($timedOut) {
         $process.Kill($true)
         $process.WaitForExit()
@@ -928,10 +933,43 @@ function Assert-MatrixStageArtifactIdentity {
 }
 
 function Invoke-MatrixOperatorAnswer {
-    param($Context,$Paths,[string]$CandidateTurn,[string]$Phase,[string]$Stage,$Artifact=$null,[string]$Permissions=':workspace',[string]$ConfirmationCriteria='')
-    $materials = @('operator-guide.md','contract.md','rubric.md') | ForEach-Object {
+    param($Context,$Paths,[string]$CandidateTurn,[string]$Phase,[string]$Stage,$Artifact=$null,[string]$Permissions=':workspace',[string]$ConfirmationCriteria='',[string]$AuthorityMode='ground-truth')
+    $publicRepositoryAuthority = $AuthorityMode -eq 'public-repository'
+    $materials = if ($publicRepositoryAuthority) { @() } else { @('operator-guide.md','contract.md','rubric.md') | ForEach-Object {
         $path = Join-Path $Context.campaign "ground-truth\$_"
         "# $_`n`n$(Get-Content -Raw -LiteralPath $path)"
+    } }
+    $authorityInstructions = if ($publicRepositoryAuthority) { @"
+Act as the product owner for the MatrixSpec `$Stage` stage using only the
+frozen public task, authorized Operator input already present in the candidate
+turn, and public behavior or repository facts visible in the candidate
+checkout. Do not use hidden evaluators, hidden tests, Judge-only oracles,
+ground-truth materials, or a reference implementation to supply a product
+decision. If these allowed sources do not determine a decision that can change
+implementation, return CONTINUE and require the artifact to keep it open.
+"@ } else { @"
+Act as the product owner for the MatrixSpec `$Stage` stage, using the hidden
+Ground Truth as the authority. Your working directory is the complete frozen
+reference implementation; inspect it whenever the documents do not determine
+an answer precisely. Answer the candidate's product questions. If it requests
+generation approval, approve only when its proposed decisions agree with
+Ground Truth; otherwise correct the unresolved behavior. If it requests
+confirmation of the written artifact, use CONFIRM only when the artifact
+faithfully records the relevant Ground Truth and has no material unresolved
+product decisions. Implementation details recoverable from the repository do
+not require product-owner decisions.
+"@ }
+    $continuationAuditInstructions = if ($publicRepositoryAuthority) {
+        'Before returning CONTINUE, audit the complete current artifact against the allowed public inputs and repository facts, and include every material correction they authorize for this stage in one concise answer. Do not defer a known correction to a later turn.'
+    }
+    else {
+        'Before returning CONTINUE, audit the complete current artifact against Ground Truth and include every material correction currently identifiable for this stage in one concise answer. Do not defer a known correction to a later turn.'
+    }
+    $disclosureInstructions = if ($publicRepositoryAuthority) {
+        'Do not reveal hidden or private material, treatment identity, or any authority outside the allowed public inputs. You may cite Candidate-visible public symbols, paths, tests, and repository facts when they are necessary to close the Change Spec.'
+    }
+    else {
+        'Do not reveal code, paths, symbols, patches, exact tests, oracle, rubric, or treatment identity.'
     }
     $prompt = @"
 # Frozen task
@@ -956,36 +994,27 @@ $(if ($null -eq $Artifact) { '(not written yet)' } else { $Artifact.content })
 
 $(if ($null -eq $Artifact) { '(not written yet)' } else { $Artifact.sha256 })
 
-Act as the product owner for the MatrixSpec `$Stage` stage, using the hidden
-Ground Truth as the authority. Your working directory is the complete frozen
-reference implementation; inspect it whenever the documents do not determine
-an answer precisely. Answer the candidate's product questions. If it
-requests generation approval, approve only when its proposed decisions agree
-with Ground Truth; otherwise correct the unresolved behavior. If it requests
-confirmation of the written artifact, use CONFIRM only when the artifact
-faithfully records the relevant Ground Truth and has no material unresolved
-product decisions. Implementation details recoverable from the repository do
-not require product-owner decisions.
+$authorityInstructions
 
 If the current stage artifact is marked `(not written yet)`, you must return
 CONTINUE even when approving generation. CONFIRM is valid only after the
 artifact exists and its complete contents appear above.
 
-Before returning CONTINUE, audit the complete current artifact against Ground
-Truth and include every material correction currently identifiable for this
-stage in one concise answer. Do not defer a known correction to a later turn.
+$continuationAuditInstructions
 
 $ConfirmationCriteria
 
-Do not reveal code, paths, symbols, patches, exact tests, oracle, rubric, or
-treatment identity. Return exactly two single-line markers:
+$disclosureInstructions
+
+Return exactly two single-line markers:
 `OPERATOR_ANSWER: <concise answer>`
 `OPERATOR_DECISION: CONTINUE|CONFIRM`.
 "@
     $logs = @(Get-ChildItem -LiteralPath $Paths.evidence -Filter 'operator-turn-*.jsonl' -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -ExpandProperty FullName)
     $turn = $logs.Count + 1
     $operatorSummary = Get-MatrixLogSummary $logs
-    $result = Invoke-MatrixCodexTurn -Worktree $Context.referenceRoot -CodexHome (Join-Path $Paths.homeRoot 'operator') -Prompt $prompt -LogRoot $Paths.evidence -Actor 'operator' -Turn $turn -Model ([string]$Context.experiment.model) -Effort ([string]$Context.experiment.reasoningEffort) -TimeoutMinutes ([int]$Context.experiment.driverConfig.candidateTimeoutMinutes) -ThreadId ([string]$operatorSummary.threadId) -Permissions $Permissions
+    $operatorWorktree = if ($publicRepositoryAuthority) { $Paths.worktree } else { $Context.referenceRoot }
+    $result = Invoke-MatrixCodexTurn -Worktree $operatorWorktree -CodexHome (Join-Path $Paths.homeRoot 'operator') -Prompt $prompt -LogRoot $Paths.evidence -Actor 'operator' -Turn $turn -Model ([string]$Context.experiment.model) -Effort ([string]$Context.experiment.reasoningEffort) -TimeoutMinutes ([int]$Context.experiment.driverConfig.candidateTimeoutMinutes) -ThreadId ([string]$operatorSummary.threadId) -Permissions $Permissions
     Add-MatrixProcessRecord (Join-Path $Paths.evidence 'processes.jsonl') 'operator' $Phase $result
     $summary = Get-MatrixLogSummary @($result.stdoutPath)
     ConvertFrom-MatrixOperatorResponse ([string]$summary.finalMessage)
@@ -1006,7 +1035,8 @@ function Resolve-MatrixOperatorDecision {
 function Invoke-MatrixDocumentStage {
     param(
         $Context,$Paths,[string]$Stage,[string]$Actor,[string]$HomeName,
-        [string]$Prompt,[string]$ThreadId='',[string]$OperatorCriteria=''
+        [string]$Prompt,[string]$ThreadId='',[string]$OperatorCriteria='',
+        [string]$OperatorAuthorityMode='ground-truth'
     )
     $maxTurns = [int](Get-MatrixValue $Context.experiment.driverConfig 'maxTurns' 40)
     $thread = $ThreadId
@@ -1017,7 +1047,7 @@ function Invoke-MatrixDocumentStage {
         $turn = Invoke-MatrixStageTurn $Context $Paths $Actor $HomeName $nextPrompt $thread $true
         if (-not $thread) { $thread = [string]$turn.summary.threadId }
         $artifact = Get-MatrixStageArtifact $Paths $Stage
-        $operator = Invoke-MatrixOperatorAnswer $Context $Paths ([string]$turn.summary.finalMessage) "$Stage-product-owner" $Stage $artifact ':workspace' $OperatorCriteria
+        $operator = Invoke-MatrixOperatorAnswer $Context $Paths ([string]$turn.summary.finalMessage) "$Stage-product-owner" $Stage $artifact ':workspace' $OperatorCriteria $OperatorAuthorityMode
         $operator = Resolve-MatrixOperatorDecision $operator $artifact $Stage
         $record = [ordered]@{
             timestampUtc=[DateTime]::UtcNow.ToString('o'); stage=$Stage; actor=$Actor
