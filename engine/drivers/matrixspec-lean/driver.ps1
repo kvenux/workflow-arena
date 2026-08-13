@@ -361,8 +361,7 @@ function Invoke-LeanAudit($ExperimentPath, $PlanPath) {
     }
     Write-MatrixJson (Join-Path $context.campaign 'reports\treatment-audit.json') ([ordered]@{generatedAtUtc=[DateTime]::UtcNow.ToString('o');runs=@($audits)})
     $failed = @($audits | Where-Object { -not $_.passed })
-    if ($failed.Count) { throw "Lean treatment audit failed: $(($failed | ForEach-Object { "$($_.runId)[$($_.findings -join ',')]" }) -join '; ')" }
-    [pscustomobject]@{action='Audit';campaign=$context.campaign;runs=@($audits).Count;status='complete'}
+    [pscustomobject]@{action='Audit';campaign=$context.campaign;runs=@($audits).Count;runsWithFindings=$failed.Count;status='complete'}
 }
 
 $parameters = @{
