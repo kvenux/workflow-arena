@@ -34,8 +34,8 @@ Assert-LeanSelfTest (-not $implementationPrompt.Contains('TASK-CANARY')) 'Implem
 Assert-LeanSelfTest (-not $implementationPrompt.Contains('IMPLEMENTATION_COMPLETE')) 'Implement prompt must not expose the legacy terminal marker.'
 Assert-LeanSelfTest (-not $implementationPrompt.Contains('# Frozen feature request')) 'Implement prompt must not contain a raw-task section.'
 Assert-LeanSelfTest (([regex]::Matches($implementationPrompt,'MATSPEC_STAGE_READY')).Count -eq 1) 'Implement prompt must expose one readiness marker.'
-Assert-LeanSelfTest ($specificationPrompt -match 'not-product-contract' -and $specificationPrompt -match 'Hidden evaluators' -and $specificationPrompt -match 'structured JSON') 'Spec prompt must require public identity, visible verification, and public decision input.'
-Assert-LeanSelfTest ($operatorCriteria -match 'private reference-only behavior' -and $operatorCriteria -match 'changelog decisions' -and $operatorCriteria -match 'structured verification') 'Operator criteria must enforce the public semantic-closure boundary.'
+Assert-LeanSelfTest ($specificationPrompt -match 'not-product-contract' -and $specificationPrompt -match 'authorized product-owner input' -and $specificationPrompt -match 'Hidden evaluator cases' -and $specificationPrompt -match 'structured JSON') 'Spec prompt must require public identity, visible verification, authorized Operator decisions, and evaluator isolation.'
+Assert-LeanSelfTest ($operatorCriteria -match 'authorized private or public' -and $operatorCriteria -match 'test/evaluator failures' -and $operatorCriteria -match 'changelog decisions' -and $operatorCriteria -match 'structured verification') 'Operator criteria must allow private product authority while preserving semantic and hidden-evaluator boundaries.'
 
 $validSpec = @'
 ---
@@ -225,7 +225,11 @@ try {
     $operatorCampaign = Join-Path $temporaryRoot 'operator-campaign'
     [IO.Directory]::CreateDirectory((Join-Path $operatorCampaign 'ground-truth')) | Out-Null
     Write-MatrixText (Join-Path $operatorCampaign 'task.md') 'PUBLIC-TASK-CANARY'
-    Write-MatrixText (Join-Path $operatorCampaign 'ground-truth/operator-guide.md') 'PRIVATE-GROUND-TRUTH-CANARY'
+    Write-MatrixText (Join-Path $operatorCampaign 'ground-truth/operator-guide.md') 'PRIVATE-OPERATOR-GUIDE-CANARY'
+    Write-MatrixText (Join-Path $operatorCampaign 'ground-truth/contract.md') 'PRIVATE-CONTRACT-CANARY'
+    Write-MatrixText (Join-Path $operatorCampaign 'ground-truth/rubric.md') 'PRIVATE-RUBRIC-CANARY'
+    $referenceRoot = Join-Path $temporaryRoot 'operator-reference'
+    [IO.Directory]::CreateDirectory($referenceRoot) | Out-Null
     $script:capturedOperatorInvocation = $null
     function Invoke-MatrixCodexTurn {
         param(
@@ -238,7 +242,7 @@ try {
         $stdout = Join-Path $LogRoot 'operator-turn-01.jsonl'
         $events = @(
             ([ordered]@{type='thread.started';thread_id='operator-thread'} | ConvertTo-Json -Compress),
-            ([ordered]@{type='item.completed';item=[ordered]@{type='agent_message';text="OPERATOR_ANSWER: Keep the unresolved public decision open.`nOPERATOR_DECISION: CONTINUE"}} | ConvertTo-Json -Compress -Depth 5)
+            ([ordered]@{type='item.completed';item=[ordered]@{type='agent_message';text="OPERATOR_ANSWER: Confirmed exact artifact digest.`nOPERATOR_DECISION: CONFIRM"}} | ConvertTo-Json -Compress -Depth 5)
         )
         Write-MatrixText $stdout (($events -join "`n") + "`n")
         [pscustomobject]@{
@@ -248,13 +252,17 @@ try {
         }
     }
     $operatorContext = [pscustomobject]@{
-        campaign=$operatorCampaign;referenceRoot=(Join-Path $temporaryRoot 'reference-must-not-be-used')
+        campaign=$operatorCampaign;referenceRoot=$referenceRoot
         experiment=[pscustomobject]@{model='test';reasoningEffort='low';driverConfig=[pscustomobject]@{candidateTimeoutMinutes=1}}
     }
     $operatorPaths = [pscustomobject]@{worktree=$worktree;evidence=$evidence;homeRoot=(Join-Path $temporaryRoot 'homes')}
-    $publicOperator = Invoke-MatrixOperatorAnswer $operatorContext $operatorPaths 'candidate question' 'delta-spec-product-owner' 'delta-spec' $artifact ':workspace' $operatorCriteria 'public-repository'
-    Assert-LeanSelfTest ($publicOperator.decision -eq 'CONTINUE' -and $script:capturedOperatorInvocation.worktree -eq $worktree) 'Lean Operator must run against the Candidate-visible checkout.'
-    Assert-LeanSelfTest ($script:capturedOperatorInvocation.prompt -match 'PUBLIC-TASK-CANARY' -and $script:capturedOperatorInvocation.prompt -match 'Candidate-visible public symbols' -and $script:capturedOperatorInvocation.prompt -notmatch 'PRIVATE-GROUND-TRUTH-CANARY' -and $script:capturedOperatorInvocation.prompt -notmatch 'complete frozen reference implementation' -and $script:capturedOperatorInvocation.prompt -notmatch 'against Ground Truth' -and $script:capturedOperatorInvocation.prompt -notmatch 'Do not reveal code, paths, symbols') 'Lean Operator input must exclude hidden authority while allowing necessary Candidate-visible public identity corrections.'
+    $script:stubFinalMessage = 'OPERATOR_QUESTION: Please confirm the completed Lean Change Spec artifact.'
+    $script:stubThreadId = 'private-authority-spec-thread'
+    $privateSpecification = Invoke-LeanSpecificationStage $operatorContext $operatorPaths 'CANDIDATE-PROMPT-CANARY' '' $operatorCriteria
+    Assert-LeanSelfTest ($privateSpecification.operator.decision -eq 'CONFIRM' -and $privateSpecification.threadId -eq 'private-authority-spec-thread' -and $script:capturedOperatorInvocation.worktree -eq $referenceRoot) 'Lean stage must preserve the historical automatic Operator in the configured reference checkout.'
+    Assert-LeanSelfTest ($script:capturedInvocation.prompt -match 'CANDIDATE-PROMPT-CANARY' -and $script:capturedInvocation.prompt -notmatch 'PRIVATE-.*-CANARY') 'Private product materials must not enter the Candidate prompt.'
+    Assert-LeanSelfTest ($script:capturedOperatorInvocation.prompt -match 'PUBLIC-TASK-CANARY' -and $script:capturedOperatorInvocation.prompt -match 'PRIVATE-OPERATOR-GUIDE-CANARY' -and $script:capturedOperatorInvocation.prompt -match 'PRIVATE-CONTRACT-CANARY' -and $script:capturedOperatorInvocation.prompt -match 'PRIVATE-RUBRIC-CANARY' -and $script:capturedOperatorInvocation.prompt -match 'using the hidden\s+Ground Truth as the authority' -and $script:capturedOperatorInvocation.prompt -match 'Do not reveal code, paths, symbols' -and $script:capturedOperatorInvocation.prompt -match 'test/evaluator failures are terminal measurement') 'Lean Operator must retain historical private product authority while receiving the H0601 no-raw-hidden/evaluator boundary.'
+    Assert-LeanSelfTest ([string]$privateSpecification.operator.raw -notmatch 'PRIVATE-.*-CANARY') 'Only the sanitized behavior-level Operator answer may return to the Candidate session.'
 
     $exhaustedLog = Join-Path $evidence 'candidate-spec-turn-01.jsonl'
     Write-MatrixText $exhaustedLog "{`"type`":`"thread.started`",`"thread_id`":`"exhausted-spec-thread`"}`n"

@@ -41,12 +41,15 @@ Keep internal design, patch structure, tasks, and development order out of the
 product contract. Do not create proposal, design, tasks, validation, review, or
 full-spec documents. Do not accept the stage.
 
-Use only the frozen request, public authorized input from the Operator, and
-public behavior or repository facts visible in this checkout to close product
-decisions. Hidden evaluators, hidden tests, Judge-only oracles, and reference-
-only symbol names must never supply a product decision. If a decision can
-change the implementation result and those allowed sources do not determine it,
-record it as an open decision and ask the Operator; do not write 开放决策：无.
+Use only the frozen request, authorized product-owner input returned by the
+Operator, and public behavior or repository facts visible in this checkout to
+close product decisions. The Operator may derive its behavior-level answer from
+experiment-authorized private product materials; do not ask for or expose those
+raw materials. Hidden evaluator cases, hidden test failures, Judge-only oracles,
+and reference-only implementation symbols must never be copied into the Change
+Spec. If the authorized product sources do not determine a decision that can
+change implementation, record it as open and ask the Operator; do not write
+开放决策：无.
 
 When the complete artifact has no open product decision or known contract
 conflict, request product-owner confirmation with exactly:
@@ -96,12 +99,16 @@ MATSPEC_STAGE_READY
 
 function Get-LeanOperatorConfirmationCriteria {
     @"
-For this Lean stage, do not use hidden evaluators, hidden tests, Judge-only
-oracles, private reference-only behavior, or reference-only symbol names to
-supply a product decision. A decision is closed only by the frozen public
-request, authorized Operator input, or public behavior/repository facts that
-the Candidate can inspect. If those sources do not determine a decision that
-can change implementation, return CONTINUE and require an explicit open decision.
+For this Lean stage, experiment-authorized private product materials may supply
+behavior-level product-owner decisions. Answer Candidate clarification from
+that authority without revealing raw private text, paths, implementation
+symbols, tests, evaluator cases, rubric details, or Judge-only oracles. Hidden
+test/evaluator failures are terminal measurement, never Spec or repair input.
+A decision is closed by the frozen request, authorized private or public
+product-owner input, or public behavior/repository facts. A reference-only
+implementation choice is not a product decision unless the product authority
+explicitly requires its observable behavior. If these sources do not determine
+a decision that can change implementation, return CONTINUE and keep it open.
 
 Evaluate all seven semantic questions against the exact
 artifact bytes and SHA-256 shown above:
@@ -404,7 +411,7 @@ function Invoke-LeanSpecificationStage {
         $Context,$Paths,[string]$Prompt,[string]$ThreadId='',[string]$OperatorCriteria=''
     )
     try {
-        return Invoke-MatrixDocumentStage $Context $Paths 'delta-spec' 'candidate-spec' 'generation' $Prompt $ThreadId $OperatorCriteria 'public-repository'
+        return Invoke-MatrixDocumentStage $Context $Paths 'delta-spec' 'candidate-spec' 'generation' $Prompt $ThreadId $OperatorCriteria
     }
     catch {
         if ($_.Exception.Message -notmatch '^MatrixSpec run exceeded \d+ candidate turns\.$') { throw }
